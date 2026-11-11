@@ -1,0 +1,9 @@
+build/
+__pycache__/
+.pytest_cache/
+*.pyc
+# Chave de anonimização e pacotes com nomes reais NUNCA entram aqui
+chave*
+*PRIVADA*
+*_superficies.json
+!dados/superficies_publicas.json

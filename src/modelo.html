@@ -21,21 +21,36 @@
 
 <main>
   <section class="palco">
-    <canvas id="tela3d" tabindex="0"></canvas>
-    <p class="aviso" id="sem-webgl" hidden data-t="sem_webgl"></p>
-    <p class="dica" data-t="dica_mouse"></p>
-    <div class="legenda" id="legenda">
-      <span id="leg-min"></span><div class="barra"></div><span id="leg-max"></span>
-      <span class="unidade" data-t="altura_mm"></span>
+    <div class="vista3d">
+      <canvas id="tela3d" tabindex="0"></canvas>
+      <p class="aviso" id="sem-webgl" hidden data-t="sem_webgl"></p>
+      <p class="dica" data-t="dica_mouse"></p>
+      <div class="legenda" id="legenda">
+        <span id="leg-min"></span><div class="barra"></div><span id="leg-max"></span>
+        <span class="unidade" data-t="altura_mm"></span>
+      </div>
+      <div class="legenda" id="legenda-pressao" hidden>
+        <span>0</span><div class="barra pressao"></div><span id="leg-pmax"></span>
+        <span class="unidade" data-t="pressao_mpa"></span>
+      </div>
+      <div class="legenda" id="legenda-agua" hidden>
+        <span class="amostra ligada"></span><span data-t="agua_ligada"></span>
+        <span class="amostra presa"></span><span data-t="agua_presa"></span>
+        <span class="amostra seca"></span><span data-t="agua_seca"></span>
+      </div>
     </div>
-    <div class="legenda" id="legenda-pressao" hidden>
-      <span>0</span><div class="barra pressao"></div><span id="leg-pmax"></span>
-      <span class="unidade" data-t="pressao_mpa"></span>
-    </div>
-    <div class="legenda" id="legenda-agua" hidden>
-      <span class="amostra ligada"></span><span data-t="agua_ligada"></span>
-      <span class="amostra presa"></span><span data-t="agua_presa"></span>
-      <span class="amostra seca"></span><span data-t="agua_seca"></span>
+    <div class="faixa" data-aba="borracha">
+      <figure class="quadro">
+        <figcaption data-t="borracha_pneu_titulo"></figcaption>
+        <canvas id="tela-pneu"></canvas>
+      </figure>
+      <figure class="quadro">
+        <figcaption data-t="borracha_corte_titulo"></figcaption>
+        <canvas id="tela-corte"></canvas>
+        <label class="corte-pos"><span data-t="borracha_corte_pos"></span>
+          <input type="range" id="borracha-corte" min="0" max="1" step="0.01" value="0.5">
+        </label>
+      </figure>
     </div>
   </section>
 
@@ -71,15 +86,33 @@
     <div data-aba="borracha">
       <h3 data-t="aba_borracha"></h3>
       <p class="sub" data-t="borracha_explica"></p>
-      <label class="campo linha"><span data-t="borracha_pressao"></span>
-        <input type="range" id="borracha-pressao" min="0" max="1" step="0.01">
+      <label class="campo empilhado"><span data-t="borracha_preset"></span>
+        <select id="borracha-preset">
+          <option value="carro" data-t="borracha_preset_carro"></option>
+          <option value="caminhao" data-t="borracha_preset_caminhao"></option>
+          <option value="livre" data-t="borracha_preset_livre"></option>
+        </select>
+      </label>
+      <label class="campo linha dupla"><span data-t="borracha_pressao"></span>
+        <input type="range" id="borracha-pressao" min="0.02" max="1" step="0.01">
         <output id="borracha-pressao-valor" class="largo"></output>
       </label>
-      <label class="campo linha"><span data-t="borracha_k"></span>
-        <input type="range" id="borracha-k" min="-1" max="1" step="0.05">
-        <output id="borracha-k-valor" class="largo"></output>
+      <label class="campo linha dupla"><span data-t="borracha_kn"></span>
+        <input type="range" id="borracha-kn" min="1" max="40" step="0.5">
+        <output id="borracha-kn-valor" class="largo"></output>
       </label>
-      <p class="sub" data-t="borracha_k_nota"></p>
+      <label class="campo linha dupla"><span data-t="borracha_e"></span>
+        <input type="range" id="borracha-e" min="0" max="2" step="0.02">
+        <output id="borracha-e-valor" class="largo"></output>
+      </label>
+      <p class="sub" data-t="borracha_e_nota"></p>
+      <label class="campo empilhado"><span data-t="borracha_modelo"></span>
+        <select id="borracha-modelo">
+          <option value="solido" data-t="borracha_modelo_solido"></option>
+          <option value="winkler" data-t="borracha_modelo_winkler"></option>
+        </select>
+      </label>
+      <p class="sub estado-calculo" id="borracha-estado"></p>
       <label class="campo empilhado"><span data-t="borracha_vista"></span>
         <select id="borracha-vista">
           <option value="pavimento" data-t="borracha_vista_pavimento"></option>

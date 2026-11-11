@@ -196,3 +196,44 @@ def test_contato_de_winkler_bate_com_numpy():
         assert js["vazio_mm"] == pytest.approx(np.clip(c - z, 0, None).mean(), abs=1e-6)
     cheio = json.loads(r.stdout)[-1]                                  # 1 MPa com k = 0,1: contato total
     assert cheio["fracao_contato"] == 1 and cheio["vazio_mm"] == 0
+
+
+# ------------------------------------------------------------------ aba Borracha: geometria do pneu e página
+
+PNEU_JS = Path(__file__).resolve().parent.parent / "src" / "pneu.js"
+
+
+def test_geometria_da_pegada():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("sem Node.js para rodar pneu.js")
+    corpo = ("const p = require(process.argv[1]);"
+             "console.log(JSON.stringify({carro: p.pegada(4, 0.22, 205), caminhao: p.pegada(30, 0.8, 295),"
+             " dobro: p.pegada(4, 0.44, 205), zero: p.pegada(4, 0, 205), plano: p.achatamento(316, 0),"
+             " cheio: p.achatamento(300, 1e6)}));")
+    r = subprocess.run([node, "-e", corpo, str(PNEU_JS)], capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, r.stderr
+    d = json.loads(r.stdout)
+    assert d["carro"]["area_mm2"] == pytest.approx(4000 / 0.22)                     # A = F / p
+    assert d["carro"]["comprimento_mm"] == pytest.approx(4000 / 0.22 / 205)
+    assert d["caminhao"]["area_mm2"] == pytest.approx(37500)
+    assert d["dobro"]["area_mm2"] == pytest.approx(d["carro"]["area_mm2"] / 2)       # o dobro da pressão, metade da pegada
+    assert np.isfinite(d["zero"]["area_mm2"])                                        # pressão nula não dá pegada infinita
+    assert d["plano"] == 0 and d["cheio"] == pytest.approx(300)                      # chassi nunca passa do raio
+
+
+def test_aba_borracha_no_chrome(tmp_path):
+    chrome = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
+    if not chrome:
+        pytest.skip("sem Chrome para abrir a página")
+    pk = tmp_path / "p.json"
+    pk.write_text(json.dumps(pacote_sintetico()))
+    saida = tmp_path / "sim.html"
+    gerar.main([str(pk), "-o", str(saida)])
+    for query, esperado in [("aba=borracha", "solved in"), ("aba=borracha&modelo=winkler&preset=caminhao", "Nominal footprint")]:
+        r = subprocess.run([chrome, "--headless=new", "--no-sandbox", "--use-angle=swiftshader",
+                            "--enable-unsafe-swiftshader", "--virtual-time-budget=8000", "--dump-dom",
+                            f"file://{saida}?lang=en&{query}"], capture_output=True, text=True, timeout=120, cwd=tmp_path)
+        assert re.search(r'data-estado="(ok|sem-webgl)"', r.stdout), query
+        assert re.search(r'id="erro"[^>]*hidden', r.stdout), re.search(r'id="erro"[^>]*>([^<]*)', r.stdout)
+        assert esperado in r.stdout, query

@@ -47,6 +47,11 @@ Limite conhecido: uma das pistas de ensaio ISO (ISO 4) não tem pêndulo, então
 ## 4. As quatro simulações (fase ilustrativa)
 
 ### 4.1 Borracha sobre a textura
+
+> **Atualização 2026-11-11:** o modelo de molas (Winkler) descrito abaixo continua na página como "modelo simples",
+> mas o padrão agora é o **sólido elástico** (meio-espaço, FFT e gradiente conjugado de Polonsky–Keer em `src/contato.js`,
+> verificado contra Hertz e contra um programa quadrático do SciPy). A aba ganhou o desenho do pneu (pegada A = F ÷ p, contato real)
+> e um corte da borracha sobre o perfil. Controles: veículo (carro/caminhão), pressão, carga, módulo E.
 - **Modelo:** fundação elástica de Winkler. Cada ponto da borracha é uma mola independente; a pressão local é proporcional à penetração. A aproximação do bloco é ajustada até a pressão média bater com a escolhida.
 - **Controles:** pressão média (0,05–1 MPa) e rigidez da borracha.
 - **Saídas:** mapa de pressão sobre o 3D, área de contato (%), penetração máxima, e a posição correspondente na curva de Abbott.

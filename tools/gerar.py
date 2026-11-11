@@ -15,7 +15,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 MODELO = RAIZ / "src"
-SCRIPTS = ["i18n.js", "gl.js", "agua.js", "borracha.js", "app.js"]         # ordem de inclusão na página
+SCRIPTS = ["i18n.js", "gl.js", "agua.js", "borracha.js", "contato.js", "pneu.js", "desenho_borracha.js", "app.js"]         # ordem de inclusão na página
 
 
 def montar_html(dados: dict) -> str:

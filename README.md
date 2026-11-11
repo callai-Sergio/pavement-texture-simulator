@@ -8,7 +8,7 @@ Tabs (work in progress):
 | Tab | Status | What it shows |
 |---|---|---|
 | Water | done | water level filling a 3D surface; water that stays after run-off; Abbott curve |
-| Rubber | done | rubber block pressed on the surface (Winkler contact): contact area, pressure map |
+| Rubber | done | rubber pressed on the surface like a piece of a tyre footprint: elastic-solid contact (FFT, validated against Hertz) next to a simple spring model; tyre drawing with footprint A = load ÷ pressure, real contact area, pressure map and a section through the rubber |
 | Filters | planned | how a raw profile becomes MPD / Rsk / spectrum, with adjustable cut-offs |
 | Pendulum | planned | SRT pendulum slider sliding over a real profile |
 

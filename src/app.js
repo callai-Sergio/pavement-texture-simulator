@@ -1,6 +1,8 @@
 // app.js – estado da página, seletor de pavimento, abas e painel.
 // Endereço: ?lang=pt|en|de &aba=superficie|agua|borracha &sup=<índice>
-//           água: &modo=nivel|retida &nivel=<mm>     borracha: &pressao=<MPa> &k=<MPa/mm> &vista=pavimento|borracha
+//           água: &modo=nivel|retida &nivel=<mm>
+//           borracha: &preset=carro|caminhao|livre &pressao=<MPa> &carga=<kN> &e=<MPa> &modelo=solido|winkler
+//                     &vista=pavimento|borracha &corte=<0–1>
 "use strict";
 
 const ABAS = [
@@ -30,7 +32,11 @@ const estado = {
   indice: 0, aba: "superficie", exagero: 1, cor: "altura",
   z: null, ordenado: null, faixa: [0, 1],
   agua: { modo: "nivel", nivel: 0, tocando: false, retida: null, resumo: null },
-  borracha: { pressao: 0.3, k: 2, vista: "pavimento", tocando: false, prep: null, resumo: null },
+  borracha: {
+    preset: "carro", geo: PNEUS.carro, pressao: PNEUS.carro.pressao_MPa, carga: PNEUS.carro.carga_kN, E: 10,
+    modelo: "solido", vista: "pavimento", corte: 0.5, tocando: false, grade: null, solver: null, chave: "",
+    agendado: false, mascara: null, resumo: null,
+  },
 };
 let visao = null;
 
@@ -152,24 +158,103 @@ function alternarChuva(ligar) {
 
 // ---------------------------------------------------------------- aba Borracha
 
+const NY_C = 64, NX_C = 256;                 // malha do contato (potências de 2 para a FFT): ≈ 0,5 × 0,4 mm
+const ESPESSURA_MM = 5;                       // modelo de molas: k = E / espessura (E = 10 MPa → 2 MPa/mm)
+const MAX_ITER_CONTATO = 600, ORCAMENTO_MS = 22;
+
+// Recorte reduzido à malha do contato e preparado para o modelo de molas (comparação, corte e pegada usam esta malha).
+function prepararGradeContato() {
+  const b = estado.borracha, sup = DADOS.superficies[estado.indice];
+  const z = Float64Array.from(reamostrarMedia(estado.z, sup.ny, sup.nx, NY_C, NX_C));
+  b.grade = {
+    z, n: z.length, dx: sup.nx * sup.passo_mm / NX_C, dy: sup.ny * sup.passo_mm / NY_C,
+    prep: prepararContato(Float64Array.from(z).sort()), bufP: new Float32Array(estado.z.length),
+    bufU: new Float32Array(estado.z.length), pW: new Float64Array(z.length), bordaW: new Float64Array(NX_C),
+  };
+  b.solver = null; b.chave = "";
+}
+
+function construirMascara(p, escala) {                       // imagem ny × nx do contato (sentido da via na vertical)
+  const b = estado.borracha;
+  if (!b.mascara) { b.mascara = document.createElement("canvas"); b.mascara.width = NY_C; b.mascara.height = NX_C; }
+  const ctx = b.mascara.getContext("2d"), img = ctx.createImageData(NY_C, NX_C), cor = new Float32Array(3);
+  for (let ky = 0; ky < NY_C; ky++) {
+    for (let kx = 0; kx < NX_C; kx++) {
+      const v = p[ky * NX_C + kx], o = (kx * NY_C + ky) * 4;
+      if (v > 0) { corPressao(v / escala, cor, 0); img.data[o] = cor[0] * 255; img.data[o + 1] = cor[1] * 255; img.data[o + 2] = cor[2] * 255; img.data[o + 3] = 255; }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return b.mascara;
+}
+
 function renderizarBorracha() {
-  const z = estado.z, n = z.length, b = estado.borracha;
-  if (!b.prep) b.prep = prepararContato(estado.ordenado);
-  const c = cotaDaBorracha(b.prep, b.pressao / b.k);
-  b.resumo = resumirContato(z, c, b.k);
-  // Topo da escala de cores: pressão no quantil 99,5 % das alturas, para um pico isolado não apagar o resto.
-  const topo = b.k * (quantil(0.995) - c);
-  b.escala = topo > 0 ? topo : (b.resumo.pressao_max_MPa || 1);
-  const pmax = b.escala, face = b.vista === "borracha";
-  const mostrado = new Float32Array(n), rgb = new Float32Array(n * 3);
-  for (let p = 0; p < n; p++) {
-    const d = z[p] - c, k = p * 3;
-    if (d > 0) { mostrado[p] = z[p]; corPressao(b.k * d / pmax, rgb, k); }
-    else if (face) { mostrado[p] = c; rgb[k] = COR_BORRACHA[0]; rgb[k + 1] = COR_BORRACHA[1]; rgb[k + 2] = COR_BORRACHA[2]; }
-    else { mostrado[p] = z[p]; rgb[k] = rgb[k + 1] = rgb[k + 2] = CINZA; }
+  const b = estado.borracha, sup = DADOS.superficies[estado.indice], z = estado.z, n = z.length;
+  if (!b.grade) prepararGradeContato();
+  const g = b.grade, k = b.E / ESPESSURA_MM, P = b.pressao;
+
+  // Modelo de molas na malha do contato: é o modelo escolhido ou a comparação com o sólido elástico.
+  const cW = cotaDaBorracha(g.prep, P / k), resW = resumirContato(g.z, cW, k);
+  let c = cW, resumo = resW, campoP = g.pW, campoU = null;
+  for (let i = 0; i < g.n; i++) g.pW[i] = k * Math.max(g.z[i] - cW, 0);
+  if (b.modelo === "solido") {
+    if (!b.solver) b.solver = criarContato({ z: g.z, nx: NX_C, ny: NY_C, dx: g.dx, dy: g.dy, E_MPa: b.E });
+    const chave = P + "|" + b.E;
+    if (chave !== b.chave) { b.solver.definir(P, b.E); b.chave = chave; }
+    const t0 = performance.now();
+    while (!b.solver.convergiu && b.solver.iteracoes < MAX_ITER_CONTATO && performance.now() - t0 < ORCAMENTO_MS) b.solver.iterar(2);
+    const campos = b.solver.campos();
+    c = campos.c; resumo = campos.resumo; campoP = b.solver.p; campoU = campos.u;
+    if (!b.solver.convergiu && b.solver.iteracoes < MAX_ITER_CONTATO && !b.agendado) {
+      b.agendado = true;                                      // continua o cálculo no próximo quadro, sem travar a página
+      requestAnimationFrame(() => { b.agendado = false; if (estado.aba === "borracha" && b.modelo === "solido") renderizar(); });
+    }
+  }
+  const peg = pegada(b.carga, P, b.geo.largura_mm);
+  b.resumo = { ...resumo, pegada: peg, area_real_cm2: resumo.fracao_contato * peg.area_mm2 / 100, winkler_fracao: resW.fracao_contato };
+
+  // Topo da escala de cores: quantil 99,5 % da pressão, para um pico isolado não apagar o resto.
+  const ordenado = Float64Array.from(campoP).sort();
+  let pmax = ordenado[Math.min(ordenado.length - 1, Math.round(0.995 * (ordenado.length - 1)))];
+  if (!(pmax > 0)) pmax = ordenado[ordenado.length - 1] || 1;
+  b.escala = pmax;
+
+  // 3D: pavimento com o contato (ou a face da borracha). No sólido, p e u são interpolados da malha do contato.
+  const face = b.vista === "borracha", mostrado = new Float32Array(n), rgb = new Float32Array(n * 3);
+  let pF = null, uF = null;
+  if (campoU) { pF = interpolarGrade(campoP, NY_C, NX_C, sup.ny, sup.nx, g.bufP); uF = interpolarGrade(campoU, NY_C, NX_C, sup.ny, sup.nx, g.bufU); }
+  for (let i = 0; i < n; i++) {
+    const o = i * 3, pv = pF ? pF[i] : k * Math.max(z[i] - cW, 0);
+    if (pv > 1e-9) { mostrado[i] = z[i]; corPressao(pv / pmax, rgb, o); }
+    else if (face) {
+      mostrado[i] = pF ? Math.max(c + uF[i], z[i]) : cW;
+      rgb[o] = COR_BORRACHA[0]; rgb[o + 1] = COR_BORRACHA[1]; rgb[o + 2] = COR_BORRACHA[2];
+    } else { mostrado[i] = z[i]; rgb[o] = rgb[o + 1] = rgb[o + 2] = CINZA; }
   }
   if (visao) { visao.definirAlturas(mostrado); visao.definirCores(rgb); }
   desenharAbbott(el("grafico-borracha"), c, true, "--pressao");
+
+  // Desenhos 2D: pneu + pegada ladrilhada com o contato real, e corte pela linha escolhida.
+  const mascara = construirMascara(campoP, pmax), j = Math.round(b.corte * (NY_C - 1)), lin = j * NX_C;
+  desenharPneu(el("tela-pneu"), {
+    largura_mm: b.geo.largura_mm, raio_mm: b.geo.raio_mm, carga_kN: b.carga, comprimento_mm: peg.comprimento_mm,
+    area_mm2: peg.area_mm2, mascara, tile_mm: { largura: g.dy * NY_C, comprimento: g.dx * NX_C },
+    textos: {
+      f: t("borracha_pneu_f", { f: num(b.carga, 1) }), l: t("borracha_pneu_l", { l: num(peg.comprimento_mm, 0) }),
+      a: t("borracha_pneu_a", { a: num(peg.area_mm2 / 100, 0), w: num(b.geo.largura_mm, 0), l: num(peg.comprimento_mm, 0) }),
+      real: t("borracha_pneu_real", { r: num(resumo.fracao_contato * 100, 1), ar: num(b.resumo.area_real_cm2, 0) }),
+      corta: t("borracha_pneu_corta"),
+    },
+  });
+  const borda = new Float64Array(NX_C);
+  for (let i = 0; i < NX_C; i++) borda[i] = campoU ? c + campoU[lin + i] : cW;
+  desenharCorte(el("tela-corte"), {
+    dx_mm: g.dx, z: g.z.subarray(lin, lin + NX_C), borda, p: campoP.subarray(lin, lin + NX_C), pEscala: pmax, E_MPa: b.E,
+    textos: {
+      escala: t("borracha_corte_escala", { v: "{v}" }), borracha: t("borracha_corte_borracha", { e: num(b.E, b.E < 10 ? 1 : 0) }),
+      pavimento: t("borracha_corte_pavimento"),
+    },
+  });
 }
 
 let quadroCarga = 0;
@@ -178,6 +263,7 @@ function alternarCarga(ligar) {
   b.tocando = ligar;
   cancelAnimationFrame(quadroCarga);
   if (!ligar) { atualizarTextos(); return; }
+  b.preset = "livre";
   if (b.pressao >= PRESSAO_MAX_MPA - 1e-6) b.pressao = 0;  // já no máximo: recomeça sem carga
   let antes = performance.now();
   const passo = (agora) => {
@@ -262,17 +348,27 @@ function atualizarTextos() {
 
   // Aba Borracha
   const bo = estado.borracha, rb = bo.resumo, tb = el("tabela-borracha");
+  el("borracha-preset").value = bo.preset;
   el("borracha-pressao").value = bo.pressao;
   el("borracha-pressao-valor").textContent = num(bo.pressao, 2) + " MPa";
-  el("borracha-k-valor").textContent = num(bo.k, 2) + " MPa/mm";
+  el("borracha-kn").value = bo.carga;
+  el("borracha-kn-valor").textContent = num(bo.carga, 1) + " kN";
+  el("borracha-e").value = Math.log10(bo.E);
+  el("borracha-e-valor").textContent = num(bo.E, bo.E < 10 ? 1 : 0) + " MPa";
+  el("borracha-modelo").value = bo.modelo;
   el("borracha-carga").textContent = t(bo.tocando ? "agua_pausar" : "borracha_carregar");
+  const sv = bo.solver;
+  el("borracha-estado").textContent = bo.modelo !== "solido" || !sv ? "" :
+    t(sv.convergiu || sv.iteracoes >= MAX_ITER_CONTATO ? "borracha_convergiu" : "borracha_calculando", { n: sv.iteracoes });
   tb.textContent = "";
   if (rb) {
+    linha(tb, t("borracha_r_pegada"), num(rb.pegada.area_mm2 / 100, 0), "cm²");
     linha(tb, t("borracha_r_area"), num(rb.fracao_contato * 100, 1), "%");
-    linha(tb, t("borracha_r_pen_media"), num(rb.penetracao_media_mm, 3), "mm");
-    linha(tb, t("borracha_r_pen_max"), num(rb.penetracao_max_mm, 2), "mm");
+    linha(tb, t("borracha_r_area_cm2"), num(rb.area_real_cm2, 1), "cm²");
+    if (bo.modelo === "solido") linha(tb, t("borracha_r_winkler"), num(rb.winkler_fracao * 100, 1), "%");
     linha(tb, t("borracha_r_p_contato"), num(rb.pressao_media_no_contato_MPa, 2), "MPa");
     linha(tb, t("borracha_r_p_max"), num(rb.pressao_max_MPa, 2), "MPa");
+    linha(tb, t("borracha_r_pen_max"), num(rb.penetracao_max_mm, 2), "mm");
     linha(tb, t("borracha_r_vazio"), num(rb.vazio_mm, 3), "mm = L/m²");
     el("leg-pmax").textContent = (bo.escala < rb.pressao_max_MPa ? "≥ " : "") + num(bo.escala, 2);
   }
@@ -308,7 +404,7 @@ function mostrarSuperficie(indice, nivel) {
   campo.max = Math.ceil(o[o.length - 1] * 100) / 100;
   const inicial = typeof nivel === "number" && isFinite(nivel) ? nivel : quantil(0.5);
   Object.assign(estado.agua, { nivel: Math.min(Math.max(inicial, Number(campo.min)), Number(campo.max)), retida: null });
-  estado.borracha.prep = null;
+  estado.borracha.grade = null; estado.borracha.solver = null;
   if (visao) visao.definirSuperficie(estado.z, sup.nx, sup.ny, sup.passo_mm);
   renderizar();
 }
@@ -361,17 +457,34 @@ function iniciar() {
     renderizar();
   });
   el("agua-chuva").addEventListener("click", () => alternarChuva(!estado.agua.tocando));
-  el("borracha-pressao").addEventListener("input", (ev) => {
+  const livre = () => { estado.borracha.preset = "livre"; };
+  el("borracha-preset").addEventListener("change", (ev) => {
     pararAnimacoes();
+    const bo = estado.borracha, v = ev.target.value;
+    bo.preset = v;
+    if (PNEUS[v]) { bo.geo = PNEUS[v]; bo.pressao = PNEUS[v].pressao_MPa; bo.carga = PNEUS[v].carga_kN; }
+    renderizar();
+  });
+  el("borracha-pressao").addEventListener("input", (ev) => {
+    pararAnimacoes(); livre();
     estado.borracha.pressao = Number(ev.target.value);
     renderizar();
   });
-  el("borracha-k").addEventListener("input", (ev) => {          // controle em escala logarítmica
-    estado.borracha.k = Math.pow(10, Number(ev.target.value));
+  el("borracha-kn").addEventListener("input", (ev) => { livre(); estado.borracha.carga = Number(ev.target.value); renderizar(); });
+  el("borracha-e").addEventListener("input", (ev) => {          // controle em escala logarítmica
+    estado.borracha.E = Math.pow(10, Number(ev.target.value));
     renderizar();
   });
+  el("borracha-modelo").addEventListener("change", (ev) => { estado.borracha.modelo = ev.target.value; renderizar(); });
+  el("borracha-corte").addEventListener("input", (ev) => { estado.borracha.corte = Number(ev.target.value); renderizar(); });
   el("borracha-vista").addEventListener("change", (ev) => { estado.borracha.vista = ev.target.value; renderizar(); });
   el("borracha-carga").addEventListener("click", () => alternarCarga(!estado.borracha.tocando));
+
+  let quadroAjuste = 0;                                          // redesenha os gráficos 2D quando o tamanho muda
+  new ResizeObserver(() => {
+    cancelAnimationFrame(quadroAjuste);
+    quadroAjuste = requestAnimationFrame(() => { if (estado.aba === "borracha" && estado.z) renderizar(); });
+  }).observe(el("tela-pneu"));
 
   try { visao = criarVisao3D(el("tela3d")); } catch (e) { visao = null; mostrarErro(e); }
   if (!visao) el("sem-webgl").hidden = false;
@@ -384,11 +497,17 @@ function iniciar() {
   const aba = ABAS.find((a) => a.pronta && a.id === args.get("aba"));
   if (aba) estado.aba = aba.id;
   if (args.get("modo") === "retida") { estado.agua.modo = "retida"; el("agua-modo").value = "retida"; }
-  const bo = estado.borracha, pressao = parseFloat(args.get("pressao")), k = parseFloat(args.get("k"));
-  if (isFinite(pressao)) bo.pressao = Math.min(Math.max(pressao, 0), PRESSAO_MAX_MPA);
-  if (isFinite(k) && k > 0) bo.k = Math.min(Math.max(k, 0.1), 10);
+  const bo = estado.borracha, num_ = (nome) => parseFloat(args.get(nome));
+  const preset = args.get("preset");
+  if (PNEUS[preset]) { bo.preset = preset; bo.geo = PNEUS[preset]; bo.pressao = PNEUS[preset].pressao_MPa; bo.carga = PNEUS[preset].carga_kN; }
+  if (isFinite(num_("pressao"))) { bo.pressao = Math.min(Math.max(num_("pressao"), 0), PRESSAO_MAX_MPA); if (!PNEUS[preset]) bo.preset = "livre"; }
+  if (isFinite(num_("carga")) && num_("carga") > 0) { bo.carga = Math.min(num_("carga"), 40); if (!PNEUS[preset]) bo.preset = "livre"; }
+  if (isFinite(num_("e")) && num_("e") > 0) bo.E = Math.min(Math.max(num_("e"), 1), 100);
+  else if (isFinite(num_("k")) && num_("k") > 0) bo.E = Math.min(Math.max(num_("k") * ESPESSURA_MM, 1), 100);   // endereço antigo (k em MPa/mm)
+  if (args.get("modelo") === "winkler") bo.modelo = "winkler";
+  if (isFinite(num_("corte"))) bo.corte = Math.min(Math.max(num_("corte"), 0), 1);
   if (args.get("vista") === "borracha") bo.vista = "borracha";
-  el("borracha-k").value = Math.log10(bo.k);
+  el("borracha-corte").value = bo.corte;
   el("borracha-vista").value = bo.vista;
   const indice = Math.min(Math.max(parseInt(args.get("sup"), 10) || 0, 0), DADOS.superficies.length - 1);
   sel.value = indice;

@@ -126,12 +126,16 @@ def test_todos_os_textos_existem_nos_tres_idiomas():
 
 SONDA_CELULAR = """<script>
 setTimeout(() => {
-  const r = {largura: innerWidth, rolagem: document.documentElement.scrollWidth, toque: null};
+  const r = {largura: innerWidth, rolagem: document.documentElement.scrollWidth, toque: null,
+             vistas: [...document.querySelectorAll("#tela3d, #caixa-b:not([hidden]) #tela3d-b")].map((c) => c.clientHeight + "x" + c.clientWidth)};
   try {
+    const lig = new URLSearchParams(location.search).get("ligar_comparacao");     // liga a comparação depois de abrir
+    if (lig && !estado.B) { const c = el("sel-comparar"); c.value = lig; c.dispatchEvent(new Event("change")); }
     const cv = el("tela3d"), b = cv.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
     cv.setPointerCapture = () => {};
     const ev = (tipo, id, x, y) => cv.dispatchEvent(new PointerEvent(tipo, {pointerId: id, pointerType: "touch", clientX: x, clientY: y, bubbles: true}));
     const c0 = visoes.A.camera;
+    r.vistas = [...document.querySelectorAll("#tela3d, #caixa-b:not([hidden]) #tela3d-b")].map((c) => c.clientHeight + "x" + c.clientWidth);
     ev("pointerdown", 1, cx - 20, cy); ev("pointerdown", 2, cx + 20, cy);
     ev("pointermove", 1, cx - 80, cy); ev("pointermove", 2, cx + 80, cy);         // pinça abrindo: aproxima
     ev("pointerup", 2, cx + 80, cy);
@@ -146,7 +150,8 @@ setTimeout(() => {
 </script></body>"""
 
 
-@pytest.mark.parametrize("query", ["aba=filtros&sup=8", "aba=borracha&sup=8&comparar=12", "aba=pendulo&sup=12"])
+@pytest.mark.parametrize("query", ["aba=filtros&sup=8", "aba=borracha&sup=8&comparar=12", "aba=pendulo&sup=12",
+                                   "aba=superficie&sup=0&ligar_comparacao=7"])
 def test_celular_390px_sem_rolagem_lateral_e_com_toque(pagina, query):
     """A página num iframe de 390 px (o Chrome sem interface não abre janela com menos de 500 px)."""
     sonda = pagina.parent / "sonda.html"
@@ -159,9 +164,35 @@ def test_celular_390px_sem_rolagem_lateral_e_com_toque(pagina, query):
         pytest.skip("sem Chrome")
     r = subprocess.run([chrome, "--headless=new", "--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
                         "--allow-file-access-from-files", "--virtual-time-budget=15000", "--window-size=500,900",
+                        "--force-device-scale-factor=3",       # como num celular: o canvas tem 3× mais pixels que o tamanho CSS
                         "--dump-dom", f"file://{hospedeiro}"], capture_output=True, text=True, timeout=180)
     m = re.search(r'data-r="([^"]*)"', r.stdout)
     assert m, r.stdout[-500:]
     res = json.loads(m.group(1).replace("&quot;", '"'))
     assert res["largura"] == 390 and res["rolagem"] <= 390, res
     assert res["toque"] == {"aproximou": True, "girou": True}, res
+    assert len(set(res["vistas"])) == 1, res          # na comparação as duas vistas 3D têm o mesmo tamanho (mesmo zoom aparente)
+
+
+def test_agua_tempo_de_chuva_ate_a_lamina(pagina):
+    dom = abrir(pagina, "lang=en&aba=agua&modo=retida&sup=8&chuva=20")
+    lamina = numero(valor_da_linha(dom, "tabela-agua", "Mean water depth")[0])
+    tempo = valor_da_linha(dom, "tabela-agua", "Rain time to saturation")[0]
+    segundos = numero(tempo) * (60 if "min" in tempo else 1)
+    assert segundos == pytest.approx(lamina / 20 * 3600, rel=0.05, abs=1)
+
+
+def test_comparacao_diz_de_quem_e_o_grafico_e_troca(pagina):
+    dom = abrir(pagina, "lang=pt&aba=filtros&sup=8&comparar=12", tempo_ms=15000)
+    assert len(re.findall(r'<figcaption[^>]*data-de="PA 1"', dom)) >= 5          # gráficos de um só pavimento: o primeiro
+    assert re.search(r'<figcaption[^>]*data-todos[^>]*>', dom) and not re.search(r'data-todos[^>]*data-de|data-de[^>]*data-todos', dom)
+    assert re.search(r'<button id="trocar"(?![^>]*hidden)', dom)
+    sozinho = abrir(pagina, "lang=pt&aba=filtros&sup=8")
+    assert "data-de=" not in sozinho and re.search(r'<button id="trocar"[^>]*hidden', sozinho)
+
+
+def test_agua_tempo_ate_encher_a_textura(pagina):
+    dom = abrir(pagina, "lang=en&aba=agua&sup=8&chuva=10")
+    tempo = valor_da_linha(dom, "tabela-agua", "Rain time to fill the texture")[0]
+    minutos = numero(tempo) * {"s": 1 / 60, "min": 1, "h": 60}[tempo.split()[-1]]
+    assert 1 < minutos < 30          # PA 1 (MPD ≈ 1,4 mm): lâmina da textura cheia de 0,5 a 2 mm → 3 a 12 min a 10 mm/h

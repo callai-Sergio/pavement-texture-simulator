@@ -28,6 +28,13 @@ function atualizarTextos() {
   el("rodape").textContent = t("rodape", { projeto: DADOS.projeto, versao: DADOS.versao_nucleo || "?", n: DADOS.superficies.length });
   el("rotulo-a").textContent = nomeDaSuperficie(sup);
   if (comparando) el("rotulo-b").textContent = nomeDaSuperficie(estado.B.sup);
+  // Na comparação os gráficos de um só pavimento são do primeiro (o do seletor "Pavimento"): cada um leva o nome.
+  for (const f of document.querySelectorAll(".quadro figcaption:not([data-todos])")) {
+    if (comparando) f.dataset.de = nomeDaSuperficie(sup); else delete f.dataset.de;
+  }
+  el("trocar").hidden = !comparando;
+  el("trocar").title = t("trocar");
+  el("trocar").setAttribute("aria-label", t("trocar"));
 
   const tabela = el("tabela-parametros");
   cabecalho(tabela);
@@ -104,6 +111,7 @@ function iniciar() {
   });
   sel.addEventListener("change", () => mostrarSuperficies(Number(sel.value), estado.B ? estado.B.indice : null));
   comp.addEventListener("change", () => mostrarSuperficies(estado.A.indice, comp.value === "" ? null : Number(comp.value)));
+  el("trocar").addEventListener("click", () => { if (estado.B) mostrarSuperficies(estado.B.indice, estado.A.indice); });
 
   for (const a of ABAS) {
     const b = document.createElement("button");

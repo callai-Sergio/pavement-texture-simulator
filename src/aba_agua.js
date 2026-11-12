@@ -1,11 +1,27 @@
 // aba_agua.js – lâmina d'água por nível (ligada à borda × presa) e água retida depois do escoamento.
-// Endereço: &modo=nivel|retida|sob_borracha &nivel=<mm> &direcao=x|y
+// Endereço: &modo=nivel|retida|sob_borracha &nivel=<mm> &direcao=x|y &chuva=<mm/h>
 //           (sob_borracha usa a pressão, o E e o modelo de contato da aba Borracha)
 "use strict";
 
 const COR_AGUA = { 1: [0.24, 0.545, 0.88], 2: [0.60, 0.31, 0.82] };     // LIGADA, PRESA (iguais à legenda)
 const DURACAO_CHUVA_S = 10;
-estado.agua = { modo: "nivel", nivel: 0, direcao: "x" };
+estado.agua = { modo: "nivel", nivel: 0, direcao: "x", chuva_mmh: 10 };
+
+// Tempo de chuva (s) para juntar a lâmina média dada, se toda a chuva ficar no pavimento.
+function tempoDeChuva(lamina_mm, intensidade_mmh) { return lamina_mm / intensidade_mmh * 3600; }
+// Lâmina média (mm) com a água no nível dos picos (quantil 99,5 %, para um pico isolado não contar): a textura cheia.
+function laminaTexturaCheia(ctx) {
+  const o = ctx.ordenado, topo = quantil(ctx, 0.995);
+  let soma = 0;
+  for (let i = 0; i < o.length && o[i] < topo; i++) soma += topo - o[i];
+  return soma / o.length;
+}
+function textoDoTempo(s) {
+  if (!isFinite(s)) return "–";
+  if (s < 90) return num(s, s < 10 ? 1 : 0) + " s";
+  if (s < 5400) return num(s / 60, 1) + " min";
+  return num(s / 3600, 1) + " h";
+}
 const COR_FLUI = [0.13, 0.45, 0.85], COR_CONTATO = [0.17, 0.17, 0.19];
 const chuva = criarAnimacao();
 
@@ -54,6 +70,8 @@ registrarAba({
     el("agua-sob").hidden = !sob;
     el("agua-limite").hidden = sob;
     el("agua-limite-sob").hidden = !sob;
+    el("agua-chuva-campo").hidden = sob;
+    el("agua-tempo-nota").hidden = sob;
     el("legenda-agua").hidden = sob;
     el("legenda-escoamento").hidden = !sob || !visoes.A;
     if (sob) { textosSobBorracha(); return; }
@@ -64,15 +82,19 @@ registrarAba({
     campo.value = a.nivel;
     el("agua-nivel-valor").textContent = num(a.nivel, 2) + " mm";
     el("agua-chuva").textContent = t(chuva.ativa ? "agua_pausar" : "agua_chuva");
+    el("agua-intensidade").value = a.chuva_mmh;
+    el("agua-intensidade-valor").textContent = num(a.chuva_mmh, 0) + " mm/h";
     const ta = el("tabela-agua");
     cabecalho(ta);
     if (!estado.A.agua || !estado.A.agua.resumo) return;
     const r = (f, casas) => deCadaUm((ctx) => (ctx.agua && ctx.agua.resumo ? f(ctx.agua.resumo) : null), casas);
     linha(ta, t("agua_r_lamina"), r((x) => x.lamina_mm, 3), "mm = L/m²");
+    linha(ta, t(a.modo === "retida" ? "agua_r_tempo_retida" : "agua_r_tempo"), r((x) => textoDoTempo(tempoDeChuva(x.lamina_mm, a.chuva_mmh))), "");
     linha(ta, t("agua_r_molhada"), r((x) => x.fracao_molhada * 100, 1), "%");
     linha(ta, t("agua_r_seca"), r((x) => (1 - x.fracao_molhada) * 100, 1), "%");
     if (a.modo === "nivel") {
       linha(ta, t("agua_r_presa"), r((x) => x.lamina_presa_mm, 3), "mm");
+      linha(ta, t("agua_r_tempo_cheia"), deCadaUm((ctx) => textoDoTempo(tempoDeChuva(laminaTexturaCheia(ctx), a.chuva_mmh))), "");
       linha(ta, t("agua_r_presa_vol"), r((x) => x.fracao_volume_presa * 100, 1), "%");
     }
     linha(ta, t("agua_r_prof"), r((x) => x.profundidade_max_mm, 2), "mm");
@@ -80,6 +102,7 @@ registrarAba({
   ligar() {
     el("agua-modo").addEventListener("change", (ev) => { chuva.parar(); estado.agua.modo = ev.target.value; renderizar(); });
     el("agua-nivel").addEventListener("input", (ev) => { chuva.parar(); estado.agua.nivel = Number(ev.target.value); renderizar(); });
+    el("agua-intensidade").addEventListener("input", (ev) => { estado.agua.chuva_mmh = Number(ev.target.value); atualizarTextos(); });
     el("agua-direcao").addEventListener("change", (ev) => { estado.agua.direcao = ev.target.value; renderizar(); });
     el("agua-pressao").addEventListener("input", (ev) => {
       estado.borracha.pressao = Number(ev.target.value); estado.borracha.preset = "livre"; renderizar();
@@ -95,6 +118,8 @@ registrarAba({
   lerEndereco(args) {
     if (["retida", "sob_borracha"].includes(args.get("modo"))) estado.agua.modo = args.get("modo");
     if (args.get("direcao") === "y") estado.agua.direcao = "y";
+    const i = Number(args.get("chuva"));
+    if (i >= 1 && i <= 100) estado.agua.chuva_mmh = i;
   },
   // Ao trocar de pavimento o nível volta para a mediana (ou para o pedido no endereço, dentro da faixa).
   aoTrocarSuperficie(nivelPedido) {

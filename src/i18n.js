@@ -31,6 +31,22 @@ const TEXTOS = {
   titulo: { pt: "– simulação visual", en: "– visual simulation", de: "– visuelle Simulation" },
   pavimento: { pt: "Pavimento", en: "Pavement", de: "Fahrbahnbelag" },
   comparar: { pt: "Comparar com", en: "Compare with", de: "Vergleichen mit" },
+  trocar: {
+    pt: "Trocar os dois pavimentos (os gráficos mostram o primeiro)", en: "Swap the two pavements (the plots show the first one)",
+    de: "Die beiden Beläge tauschen (die Diagramme zeigen den ersten)",
+  },
+  agua_intensidade: { pt: "Intensidade da chuva", en: "Rain intensity", de: "Regenintensität" },
+  agua_r_tempo: { pt: "Tempo de chuva até esta lâmina", en: "Rain time to reach this depth", de: "Regendauer bis zu dieser Wassertiefe" },
+  agua_r_tempo_retida: { pt: "Tempo de chuva até saturar (encher as bacias)", en: "Rain time to saturation (basins full)", de: "Regendauer bis zur Sättigung (Mulden voll)" },
+  agua_r_tempo_cheia: {
+    pt: "Tempo de chuva até encher a textura (água no topo dos picos)", en: "Rain time to fill the texture (water at the peak tops)",
+    de: "Regendauer bis die Textur voll ist (Wasser auf Höhe der Spitzen)",
+  },
+  agua_tempo_nota: {
+    pt: "Tempo = lâmina média ÷ intensidade da chuva, supondo que toda a chuva fica no pavimento (sem escoar, infiltrar nem evaporar): é o tempo mínimo. Textura cheia: nível no quantil 99,5 % das alturas. Referência: 2 mm/h chuva fraca, 10 forte, 50 temporal.",
+    en: "Time = mean water depth ÷ rain intensity, assuming all the rain stays on the pavement (no run-off, infiltration or evaporation): it is the minimum time. Texture full: level at the 99.5 % height quantile. For reference: 2 mm/h light rain, 10 heavy, 50 downpour.",
+    de: "Zeit = mittlere Wassertiefe ÷ Regenintensität, unter der Annahme, dass der gesamte Regen auf der Fahrbahn bleibt (kein Abfluss, keine Versickerung, keine Verdunstung): die Mindestzeit. Textur voll: Pegel am 99,5-%-Quantil der Höhen. Zum Vergleich: 2 mm/h leichter Regen, 10 stark, 50 Wolkenbruch.",
+  },
   aba_superficie: { pt: "Superfície", en: "Surface", de: "Oberfläche" },
   aba_agua: { pt: "Água", en: "Water", de: "Wasser" },
   aba_borracha: { pt: "Borracha", en: "Rubber", de: "Gummi" },

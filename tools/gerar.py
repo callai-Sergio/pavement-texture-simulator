@@ -16,9 +16,9 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 MODELO = RAIZ / "src"
 # Ordem de inclusão na página: modelos puros (também rodam no Node), núcleo, abas (na ordem das abas) e a página.
-SCRIPTS = ["i18n.js", "i18n_filtros.js", "gl.js", "agua.js", "borracha.js", "contato.js", "pneu.js", "filtros.js",
-           "desenho_borracha.js", "desenho_filtros.js",
-           "nucleo.js", "aba_superficie.js", "aba_agua.js", "aba_borracha.js", "aba_filtros.js", "app.js"]
+SCRIPTS = ["i18n.js", "i18n_filtros.js", "i18n_pendulo.js", "gl.js", "agua.js", "borracha.js", "contato.js", "pneu.js",
+           "filtros.js", "pendulo.js", "desenho_borracha.js", "desenho_filtros.js", "desenho_pendulo.js",
+           "nucleo.js", "aba_superficie.js", "aba_agua.js", "aba_borracha.js", "aba_filtros.js", "aba_pendulo.js", "app.js"]
 
 
 def montar_html(dados: dict) -> str:

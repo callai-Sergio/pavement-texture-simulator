@@ -79,6 +79,20 @@
         <canvas id="tela-espectro"></canvas>
       </figure>
     </div>
+    <div class="faixa tres" data-aba="pendulo">
+      <figure class="quadro">
+        <figcaption data-t="pendulo_sapata_titulo"></figcaption>
+        <canvas id="tela-sapata"></canvas>
+      </figure>
+      <figure class="quadro">
+        <figcaption data-t="pendulo_percurso_titulo"></figcaption>
+        <canvas id="tela-percurso"></canvas>
+      </figure>
+      <figure class="quadro">
+        <figcaption data-t="pendulo_dispersao_titulo"></figcaption>
+        <canvas id="tela-dispersao"></canvas>
+      </figure>
+    </div>
   </section>
 
   <aside class="painel">
@@ -186,6 +200,33 @@
       </label>
       <table id="tabela-sl"></table>
       <p class="sub limite" data-t="filtros_limite"></p>
+    </div>
+
+    <div data-aba="pendulo">
+      <h3 data-t="aba_pendulo"></h3>
+      <p class="sub" data-t="pendulo_explica"></p>
+      <label class="campo linha dupla"><span data-t="pendulo_e"></span>
+        <input type="range" id="pendulo-e" min="1" max="12" step="0.5">
+        <output id="pendulo-e-valor" class="largo"></output>
+      </label>
+      <label class="campo linha dupla"><span data-t="pendulo_tan"></span>
+        <input type="range" id="pendulo-tan" min="0" max="0.8" step="0.05">
+        <output id="pendulo-tan-valor" class="largo"></output>
+      </label>
+      <p class="sub" data-t="pendulo_tan_nota"></p>
+      <label class="campo linha dupla"><span data-t="pendulo_pos"></span>
+        <input type="range" id="pendulo-pos" min="0" max="1" step="0.005">
+      </label>
+      <button id="pendulo-soltar" type="button"></button>
+      <table id="tabela-pendulo"></table>
+      <label class="campo empilhado"><span data-t="pendulo_x"></span>
+        <select id="pendulo-x">
+          <option value="frac" data-t="pendulo_x_frac"></option>
+          <option value="mu" data-t="pendulo_x_mu"></option>
+        </select>
+      </label>
+      <p class="sub" data-t="pendulo_resultado"></p>
+      <p class="sub limite" data-t="pendulo_limite"></p>
     </div>
 
     <h3 data-t="visualizacao"></h3>

@@ -68,3 +68,47 @@ def test_main_grava_chave_fora_do_repo_e_recusa_dentro(tmp_path):
     assert oct(chave.stat().st_mode & 0o777) == "0o600"
     with pytest.raises(SystemExit):                                   # chave dentro do repositório
         an.main([str(pk), "--chave", str(an.RAIZ / "dados" / "chave.csv"), "-o", str(saida)])
+
+
+# ------------------------------------------------------------------ SRT (tools/acrescentar_srt.py), dados fictícios
+
+import acrescentar_srt as srt  # noqa: E402
+
+
+def _tabela_srt():
+    """Tabela fictícia: trecho 1 (PA, mesma data), 2 (SMA, mesma data), 3 (ISO, 4 dias depois), 4 (ISO, 30 dias)."""
+    linhas = []
+    for rid, data, rev, valores in [("1", "2001-01-01", "PA 8", [40, 42, 44, 46, 48]),
+                                    ("2", "2001-02-01", "SMA 11", [50, 51, 52, 53, 54]),
+                                    ("3", "2001-03-05", "ISO 10844", [60, 61, 62, 63, 64.5]),
+                                    ("4", "2001-06-01", "ISO 10844", [70, 70, 70, 70, 70])]:
+        for i, v in enumerate(valores, start=1):
+            linhas.append({"Road ID": rid, "Date": data, "State": "XX", "Surface course": rev,
+                           "Measurement point": f"MP{i}", "SRT": str(v)})
+    return linhas
+
+
+def test_srt_liga_por_tipo_e_data_e_nao_copia_nada_da_tabela():
+    chave = [{"nome_publico": "PA 1", "trecho": "Z05", "revestimento": "PA08", "mp": "MP2", "data": "20010101"},
+             {"nome_publico": "SMA 1", "trecho": "Z03", "revestimento": "SMA11", "mp": "MP5", "data": "20010201"},
+             {"nome_publico": "ISO 1", "trecho": "Z09", "revestimento": "ISO", "mp": "MP5", "data": "20010301"},
+             {"nome_publico": "ISO 2", "trecho": "Z07", "revestimento": "ISO", "mp": "MP1", "data": "20020101"}]
+    publico = {"formato": "texturelab-superficies", "versao_formato": 1, "anonimizado": True,
+               "superficies": [{"nome": c["nome_publico"]} for c in chave]}
+    novo = srt.acrescentar(publico, chave, _tabela_srt())
+    s = {x["nome"]: x["srt"] for x in novo["superficies"]}
+    assert s["PA 1"] == {"mp": 42, "media": 44}
+    assert s["SMA 1"] == {"mp": 54, "media": 52}
+    assert s["ISO 1"] == {"mp": 64, "media": 62}           # 4 dias de diferença, único ISO próximo
+    assert s["ISO 2"] is None                              # nenhum ISO a menos de 10 dias: sem SRT
+    texto = json.dumps(novo)
+    for proibido in ["XX", "2001", "Road", "State", "\"1\"", "Z0"]:
+        assert proibido not in texto, proibido
+    assert "srt" not in publico["superficies"][0]           # não altera a entrada
+
+
+def test_srt_recusa_arquivos_privados_dentro_do_repositorio(tmp_path):
+    pk = tmp_path / "p.json"
+    pk.write_text(json.dumps({"anonimizado": True, "superficies": []}))
+    with pytest.raises(SystemExit):
+        srt.main([str(pk), "--chave", str(srt.RAIZ / "dados" / "chave.csv"), "--srt", str(tmp_path / "s.csv")])

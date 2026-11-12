@@ -62,14 +62,18 @@ function nomeDaSuperficie(s) {
 }
 
 // Linha de tabela: nome | valor de A | (valor de B) — com a unidade em letra menor.
+// Na comparação a unidade vai para o nome, para as duas colunas de valores caberem.
 function linha(tabela, nome, valores, unidade) {
-  const tr = tabela.insertRow();
-  tr.insertCell().textContent = nome;
-  for (const valor of Array.isArray(valores) ? valores : [valores]) {
+  const tr = tabela.insertRow(), lista = Array.isArray(valores) ? valores : [valores], duas = lista.length > 1;
+  const cn = tr.insertCell();
+  cn.textContent = nome;
+  if (duas && unidade) cn.appendChild(Object.assign(document.createElement("small"), { textContent: " (" + unidade + ")" }));
+  for (const valor of lista) {
     const c = tr.insertCell();
     c.textContent = valor;
-    if (unidade) c.appendChild(Object.assign(document.createElement("small"), { textContent: " " + unidade }));
+    if (unidade && !duas) c.appendChild(Object.assign(document.createElement("small"), { textContent: " " + unidade }));
   }
+  if (!duas && estado.B) tr.cells[1].colSpan = 2;            // valor comum às duas superfícies
 }
 
 // Cabeçalho com os nomes de A e B quando a comparação está ligada.

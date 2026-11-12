@@ -1,0 +1,166 @@
+// aba_filtros.js – como o perfil bruto vira MPD, e o que os filtros S e L deixam da textura.
+// Endereço: &faixa=<1–5> &lp=<mm> &s=<mm|0> &l=<mm> &mostrar=banda|tirado_l|tirado_s &zoom=<mm>
+"use strict";
+
+const S_LISTA = [0, 0.025, 0.05, 0.08, 0.25, 0.5, 0.8];        // 0 = sem filtro S
+const L_LISTA = [0.25, 0.5, 0.8, 1, 2.5, 5, 8, 25];
+const L_MAX_3D = 5;                                              // o recorte publicado já é SL5: o L no 3D vai até 5 mm
+const ZOOM_LISTA = [100, 25, 5];
+estado.filtros = { faixa: 2, lp: 2.4, S: 0.05, L: 5, mostrar: "banda", zoom: 100 };
+
+function perfisDe(ctx) {
+  if (ctx.perfis) return ctx.perfis;
+  const p = ctx.sup.perfis || {}, A = p.cadeia_A, N = p.nativo;
+  ctx.perfis = {
+    A: A ? { passo: A.passo_mm, y: A.y_mm, limpo: decodificarPerfil(A.limpo) } : null,
+    nativo: N ? { passo: N.passo_mm, x: decodificarPerfil(N)[0].map((v) => (isFinite(v) ? v : 0)) } : null,
+  };
+  return ctx.perfis;
+}
+
+// Tudo o que a aba calcula para um contexto, guardado por chave (só recalcula o que mudou).
+function calcularFiltros(ctx) {
+  const f = estado.filtros, p = perfisDe(ctx), c = ctx.filtros || (ctx.filtros = {});
+  if (p.A && c.chaveA !== f.lp) {
+    c.chaveA = f.lp;
+    c.lp = p.A.limpo.map((x) => passaBaixaISO13473(x, p.A.passo, f.lp));
+    c.msd = c.lp.map((x) => segmentosMSD(x, p.A.passo, 100));
+    const todos = c.msd.flatMap((m) => m.segmentos.map((s) => s.msd)).filter(isFinite);
+    c.mpd = todos.reduce((a, b) => a + b, 0) / todos.length;
+    c.nseg = todos.length;
+  }
+  const chaveSL = f.S + "|" + f.L;
+  if (p.nativo && c.chaveSL !== chaveSL) {
+    c.chaveSL = chaveSL;
+    c.sl = filtrarSL(p.nativo.x, p.nativo.passo, f.S, f.L);
+    c.statsPerfil = estatisticas(c.sl.banda, Math.ceil(f.L / p.nativo.passo / 2));
+    const centros = centrosTercos(0.04, 25);
+    c.espAntes = c.espAntes || espectroTercos(p.nativo.x, p.nativo.passo, centros);
+    c.espDepois = espectroTercos(c.sl.banda, p.nativo.passo, centros);
+  }
+  const L3 = Math.min(f.L, L_MAX_3D), chave3 = f.S + "|" + L3;
+  if (c.chave3 !== chave3) {
+    c.chave3 = chave3;
+    const sup = ctx.sup, z = Float64Array.from(ctx.z);
+    const suave = f.S > 0 ? gauss2D(z, sup.nx, sup.ny, sup.passo_mm, f.S) : z;
+    const media = L3 < L_MAX_3D ? gauss2D(suave, sup.nx, sup.ny, sup.passo_mm, L3) : null;
+    const n = z.length, banda = new Float32Array(n), tiradoL = new Float32Array(n), tiradoS = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      banda[i] = suave[i] - (media ? media[i] : 0);
+      tiradoL[i] = media ? media[i] : 0;
+      tiradoS[i] = z[i] - suave[i];
+    }
+    c.banda = banda; c.tiradoL = tiradoL; c.tiradoS = tiradoS;
+    c.stats3D = estatisticas2D(banda, sup.nx, sup.ny, Math.ceil(L3 / sup.passo_mm));
+  }
+  return c;
+}
+
+registrarAba({
+  id: "filtros",
+  legenda: "legenda-filtros",
+  renderizar(ctx, principal) {
+    const f = estado.filtros, c = calcularFiltros(ctx), p = perfisDe(ctx), n = ctx.z.length, rgb = new Float32Array(n * 3);
+    const campo = f.mostrar === "tirado_l" ? c.tiradoL : f.mostrar === "tirado_s" ? c.tiradoS : c.banda;
+    let lim = 0;                                                    // escala simétrica pelo quantil 99 % do |valor|
+    { const a = Float32Array.from(campo, Math.abs).sort(); lim = a[Math.floor(0.99 * (a.length - 1))] || 1e-6; }
+    if (ctx === estado.A) c.lim = lim;
+    const limA = estado.A.filtros && estado.A.filtros.lim || lim;
+    for (let i = 0; i < n; i++) {
+      if (f.mostrar === "banda") corViridis(0.5 + campo[i] / (2 * limA), rgb, i * 3);
+      else corDivergente(campo[i] / limA, rgb, i * 3);
+    }
+    // 'tirado' é mostrado sobre a própria forma (exagerada) para se ver; a banda é a superfície que fica.
+    mostrarNaVisao(ctx, f.mostrar === "banda" ? campo : Float32Array.from(campo, (v) => v * (f.mostrar === "tirado_s" ? 5 : 1)), rgb);
+    if (!principal) return;
+    if (p.A) {
+      const k = Math.min(f.faixa - 1, p.A.limpo.length - 1);
+      desenharCadeiaA(el("tela-cadeia"), {
+        passo: p.A.passo, limpo: p.A.limpo[k], lp: c.lp[k], msd: c.msd[k],
+        textos: { msd: t("filtros_msd_rotulo"), x: "mm", legenda: t("filtros_cadeia_legenda", { y: num(p.A.y[k], 1), lp: num(f.lp, 1) }) },
+      });
+    }
+    if (p.nativo) {
+      desenharPerfilSL(el("tela-perfil"), {
+        passo: p.nativo.passo, x: p.nativo.x, suave: c.sl.suave, media: c.sl.media, banda: c.sl.banda, S: f.S, zoom_mm: f.zoom,
+        textos: { bruto: t("filtros_bruto"), suave: t("filtros_suave", { s: num(f.S, 3) }), media: t("filtros_media", { l: num(f.L, f.L < 1 ? 2 : 1) }),
+          banda: t("filtros_banda_rotulo"), x: "mm" },
+      });
+      desenharEspectro(el("tela-espectro"), {
+        antes: c.espAntes, depois: c.espDepois, S: f.S, L: f.L,
+        textos: { antes: t("filtros_esp_antes"), depois: t("filtros_esp_depois"), transmissao: t("filtros_esp_transmissao"), x: "λ (mm)" },
+      });
+    }
+  },
+  textos() {
+    const f = estado.filtros;
+    el("filtros-faixa").value = f.faixa;
+    el("filtros-lp").value = f.lp;
+    el("filtros-lp-valor").textContent = num(f.lp, 1) + " mm";
+    el("filtros-s").value = S_LISTA.indexOf(f.S);
+    el("filtros-s-valor").textContent = f.S > 0 ? num(f.S, f.S < 0.1 ? 3 : 2) + " mm" : t("filtros_sem");
+    el("filtros-l").value = L_LISTA.indexOf(f.L);
+    el("filtros-l-valor").textContent = num(f.L, f.L < 1 ? 2 : 1) + " mm";
+    el("filtros-mostrar").value = f.mostrar;
+    el("filtros-zoom").value = f.zoom;
+    el("filtros-aviso-l").hidden = f.L <= L_MAX_3D;
+    const lim = estado.A.filtros && estado.A.filtros.lim;
+    el("leg-f-min").textContent = lim ? "−" + num(lim, 2) : "";
+    el("leg-f-max").textContent = lim ? "+" + num(lim, 2) : "";
+    el("leg-f-barra").className = "barra" + (f.mostrar === "banda" ? "" : " divergente");
+
+    const ta = el("tabela-cadeia"), ts = el("tabela-sl");
+    cabecalho(ta); cabecalho(ts);
+    const F = (g, casas) => deCadaUm((ctx) => (ctx.filtros ? g(ctx.filtros, ctx) : null), casas);
+    const k = f.faixa - 1;
+    linha(ta, t("filtros_r_msd1"), F((c) => c.msd && c.msd[k] && c.msd[k].segmentos[0] ? c.msd[k].segmentos[0].msd : null, 3), "mm");
+    linha(ta, t("filtros_r_msd2"), F((c) => c.msd && c.msd[k] && c.msd[k].segmentos[1] ? c.msd[k].segmentos[1].msd : null, 3), "mm");
+    linha(ta, t("filtros_r_mpd_amostra", { n: (estado.A.filtros && estado.A.filtros.nseg) || 0 }), F((c) => c.mpd, 3), "mm");
+    linha(ta, t("filtros_r_mpd_oficial"), F((c, ctx) => ctx.sup.parametros.MPD, 3), "mm");
+    linha(ts, t("filtros_r_rq"), F((c) => c.statsPerfil && c.statsPerfil.q, 3), "mm");
+    linha(ts, t("filtros_r_rsk"), F((c) => c.statsPerfil && c.statsPerfil.sk, 2), "");
+    linha(ts, t("filtros_r_rku"), F((c) => c.statsPerfil && c.statsPerfil.ku, 1), "");
+    linha(ts, t("filtros_r_sq", { l: num(Math.min(f.L, L_MAX_3D), f.L < 1 ? 2 : 1) }), F((c) => c.stats3D.q, 3), "mm");
+    linha(ts, t("filtros_r_ssk"), F((c) => c.stats3D.sk, 2), "");
+    linha(ts, t("filtros_r_sku"), F((c) => c.stats3D.ku, 1), "");
+    linha(ts, t("filtros_r_oficial_sq"), F((c, ctx) => ctx.sup.parametros.SL5_Sq, 3), "mm");
+    linha(ts, t("filtros_r_oficial_ssk"), F((c, ctx) => ctx.sup.parametros.SL5_Ssk, 2), "");
+  },
+  ligar() {
+    const f = estado.filtros, sel = el("filtros-faixa");
+    for (let i = 1; i <= 5; i++) sel.add(new Option(String(i), i));
+    sel.addEventListener("change", () => { f.faixa = Number(sel.value); renderizar(); });
+    el("filtros-lp").addEventListener("input", (ev) => { f.lp = Number(ev.target.value); renderizar(); });
+    el("filtros-s").addEventListener("input", (ev) => {
+      f.S = S_LISTA[Number(ev.target.value)];
+      if (f.S >= f.L) f.L = L_LISTA.find((l) => l > f.S * 2) || L_LISTA[L_LISTA.length - 1];
+      renderizar();
+    });
+    el("filtros-l").addEventListener("input", (ev) => {
+      f.L = L_LISTA[Number(ev.target.value)];
+      if (f.S * 2 >= f.L) f.S = [...S_LISTA].reverse().find((s) => s * 2 < f.L) || 0;
+      renderizar();
+    });
+    el("filtros-mostrar").addEventListener("change", (ev) => { f.mostrar = ev.target.value; renderizar(); });
+    const z = el("filtros-zoom");
+    for (const v of ZOOM_LISTA) z.add(new Option(v + " mm", v));
+    z.addEventListener("change", () => { f.zoom = Number(z.value); renderizar(); });
+    el("filtros-s").max = S_LISTA.length - 1;
+    el("filtros-l").max = L_LISTA.length - 1;
+    let quadro = 0;
+    new ResizeObserver(() => {
+      cancelAnimationFrame(quadro);
+      quadro = requestAnimationFrame(() => { if (estado.aba === "filtros" && estado.A) renderizar(); });
+    }).observe(el("tela-cadeia"));
+  },
+  lerEndereco(args) {
+    const f = estado.filtros, v = (n) => parseFloat(args.get(n));
+    if (isFinite(v("faixa"))) f.faixa = Math.min(Math.max(Math.round(v("faixa")), 1), 5);
+    if (isFinite(v("lp"))) f.lp = Math.min(Math.max(v("lp"), 1), 6);
+    if (args.has("s") && S_LISTA.includes(v("s"))) f.S = v("s");
+    if (args.has("l") && L_LISTA.includes(v("l"))) f.L = v("l");
+    if (f.S * 2 >= f.L) f.S = 0;
+    if (["banda", "tirado_l", "tirado_s"].includes(args.get("mostrar"))) f.mostrar = args.get("mostrar");
+    if (ZOOM_LISTA.includes(v("zoom"))) f.zoom = v("zoom");
+  },
+});

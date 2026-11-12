@@ -124,6 +124,9 @@ footer {
 .quadro canvas { flex: 1 1 0; height: 0; min-height: 0; width: 100%; display: block; }
 .corte-pos { position: absolute; right: 10px; top: 4px; display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--suave); }
 .corte-pos input { width: 110px; }
+.faixa.tres { grid-template-columns: 1.25fr 1.25fr 1fr; }
+.legenda .barra.divergente { background: linear-gradient(to right, #2b6bc7, #bdbdbd, #cc3829); }
+.aviso-l { color: var(--pressao); }
 .campo.linha.dupla { flex-wrap: wrap; row-gap: 0; }
 .campo.linha.dupla > span { flex: 0 0 100% !important; }
 .estado-calculo { min-height: 1.4em; margin: 0 0 6px; }

@@ -69,7 +69,7 @@ main { flex: 1; min-height: 0; display: flex; }
 }
 .rotulo.a { right: auto; left: calc(50% - 10px); transform: translateX(-100%); }
 .vista3d:not(.dupla) .rotulo.a { display: none; }
-th { text-align: right; font-weight: 600; font-size: 12px; color: var(--suave); padding: 2px 0 4px 8px; }
+th { text-align: right; font-weight: 600; font-size: 12px; color: var(--suave); padding: 2px 0 4px 8px; white-space: nowrap; }
 .dica { position: absolute; left: 12px; top: 8px; margin: 0; font-size: 12px; color: var(--suave); pointer-events: none; }
 .aviso {
   position: absolute; inset: 0; margin: auto; height: fit-content; max-width: 420px; padding: 16px;
@@ -90,6 +90,8 @@ th { text-align: right; font-weight: 600; font-size: 12px; color: var(--suave); 
 .amostra.ligada { background: #3d8be0; }
 .amostra.presa { background: #9a4fd1; }
 .amostra.seca { background: #bdbdbd; }
+.amostra.flui { background: linear-gradient(to right, #dbe4ee, #2173d9); width: 24px; }
+.amostra.contato { background: #2b2b30; }
 .grafico { display: block; width: 100%; height: 180px; }
 .legenda .barra.pressao { background: linear-gradient(to right, #ffe66b, #f58c2b, #d1291f, #5c0a2e); }
 #borracha-carga, #pendulo-soltar { margin: 2px 0 10px; }
@@ -106,7 +108,7 @@ th { text-align: right; font-weight: 600; font-size: 12px; color: var(--suave); 
 .sub { margin: 2px 0 6px; color: var(--suave); font-size: 12.5px; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 td { padding: 4px 0; border-bottom: 1px solid var(--borda); }
-td:last-child { text-align: right; white-space: nowrap; }
+td + td { text-align: right; white-space: nowrap; padding-left: 8px; }
 td small { color: var(--suave); }
 
 footer {

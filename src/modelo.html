@@ -45,6 +45,11 @@
         <span id="leg-f-min"></span><div class="barra" id="leg-f-barra"></div><span id="leg-f-max"></span>
         <span class="unidade" data-t="altura_mm"></span>
       </div>
+      <div class="legenda" id="legenda-escoamento" hidden>
+        <span class="amostra flui"></span><span data-t="agua_flui"></span>
+        <span class="amostra presa"></span><span data-t="agua_parada"></span>
+        <span class="amostra contato"></span><span data-t="agua_contato"></span>
+      </div>
       <div class="legenda" id="legenda-agua" hidden>
         <span class="amostra ligada"></span><span data-t="agua_ligada"></span>
         <span class="amostra presa"></span><span data-t="agua_presa"></span>
@@ -105,6 +110,7 @@
         <select id="agua-modo">
           <option value="nivel" data-t="agua_modo_nivel"></option>
           <option value="retida" data-t="agua_modo_retida"></option>
+          <option value="sob_borracha" data-t="agua_modo_sob_borracha"></option>
         </select>
       </label>
       <p class="sub" id="agua-explica"></p>
@@ -115,13 +121,27 @@
         </label>
         <button id="agua-chuva" type="button"></button>
       </div>
+      <div id="agua-sob" hidden>
+        <label class="campo linha dupla"><span data-t="borracha_pressao"></span>
+          <input type="range" id="agua-pressao" min="0.02" max="1" step="0.01">
+          <output id="agua-pressao-valor" class="largo"></output>
+        </label>
+        <label class="campo empilhado"><span data-t="agua_direcao"></span>
+          <select id="agua-direcao">
+            <option value="x" data-t="agua_direcao_x"></option>
+            <option value="y" data-t="agua_direcao_y"></option>
+          </select>
+        </label>
+        <p class="sub" id="agua-sob-borracha"></p>
+      </div>
       <table id="tabela-agua"></table>
       <div id="agua-abbott">
         <h3 data-t="agua_abbott"></h3>
         <canvas id="grafico-agua" class="grafico" width="288" height="180"></canvas>
         <p class="sub" data-t="agua_abbott_nota"></p>
       </div>
-      <p class="sub limite" data-t="agua_limite"></p>
+      <p class="sub limite" id="agua-limite" data-t="agua_limite"></p>
+      <p class="sub limite" id="agua-limite-sob" data-t="agua_limite_sob"></p>
     </div>
 
     <div data-aba="borracha">

@@ -41,7 +41,9 @@ function atualizarTextos() {
     b.setAttribute("aria-selected", String(b.dataset.aba === estado.aba));
   }
   for (const x of document.querySelectorAll("[data-aba]:not(button)")) x.hidden = x.dataset.aba !== estado.aba;
-  for (const a of ABAS) if (a.legenda) el(a.legenda).hidden = !visoes.A || a.id !== estado.aba;
+  for (const x of document.querySelectorAll(".legenda")) x.hidden = true;
+  const legenda = abaAtual().legenda;
+  if (legenda && visoes.A) el(legenda).hidden = false;
   for (const b of el("idiomas").children) b.setAttribute("aria-pressed", String(b.dataset.idioma === idiomaAtual));
   abaAtual().textos();
 }

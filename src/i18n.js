@@ -44,6 +44,11 @@ const TEXTOS = {
   cor_cinza: { pt: "Cinza", en: "Grey", de: "Grau" },
   reiniciar_vista: { pt: "Reiniciar vista", en: "Reset view", de: "Ansicht zurücksetzen" },
   altura_mm: { pt: "altura (mm)", en: "height (mm)", de: "Höhe (mm)" },
+  dica_toque: {
+    pt: "Um dedo: girar · Dois dedos: mover e zoom · Toque duplo: vista inicial",
+    en: "One finger: rotate · Two fingers: pan and zoom · Double tap: reset view",
+    de: "Ein Finger: drehen · Zwei Finger: verschieben und zoomen · Doppeltippen: Ausgangsansicht",
+  },
   dica_mouse: {
     pt: "Arrastar: girar · Shift + arrastar: mover · Roda: zoom",
     en: "Drag: rotate · Shift + drag: pan · Wheel: zoom",

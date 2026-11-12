@@ -181,34 +181,71 @@ function criarVisao3D(canvas) {
   }
 
   // Arrastar gira; Shift (ou botão direito) move o alvo no plano da via; roda aproxima.
-  let arrasto = null;
+  // Toque: um dedo gira; dois dedos movem (ponto médio) e aproximam (pinça); toque duplo volta à vista inicial.
+  const dedos = new Map();
+  let arrasto = null, pinca = null, ultimoToque = 0;
+  const mover = (dx, dy) => {
+    const k = e.distancia * 1.3 / (canvas.clientHeight || 1), s = Math.sin(e.azimute), c = Math.cos(e.azimute);
+    e.alvo[0] += (s * dx - c * dy) * k;
+    e.alvo[1] += (-c * dx - s * dy) * k;
+  };
+  const aproximar = (fator) => {
+    const base = Math.max(e.cx, e.cy);
+    e.distancia = Math.min(Math.max(e.distancia * fator, base * 0.03), base * 6);
+  };
+  const estadoPinca = () => {
+    const [p, q] = [...dedos.values()];
+    return { mx: (p.x + q.x) / 2, my: (p.y + q.y) / 2, d: Math.hypot(p.x - q.x, p.y - q.y) || 1 };
+  };
   canvas.addEventListener("pointerdown", (ev) => {
-    arrasto = { x: ev.clientX, y: ev.clientY, mover: ev.shiftKey || ev.button === 2 };
     canvas.setPointerCapture(ev.pointerId);
+    dedos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (ev.pointerType === "touch") {
+      if (dedos.size === 1) {
+        const agora = performance.now();
+        if (agora - ultimoToque < 300) { reiniciarVista(); avisar(); }
+        ultimoToque = agora;
+      }
+      if (dedos.size === 2) { arrasto = null; pinca = estadoPinca(); return; }
+      if (dedos.size > 2) return;
+    }
+    arrasto = { x: ev.clientX, y: ev.clientY, mover: ev.shiftKey || ev.button === 2 };
   });
   canvas.addEventListener("pointermove", (ev) => {
-    if (!arrasto) return;
-    const dx = ev.clientX - arrasto.x, dy = ev.clientY - arrasto.y;
-    arrasto.x = ev.clientX; arrasto.y = ev.clientY;
-    if (arrasto.mover) {
-      const k = e.distancia * 1.3 / (canvas.clientHeight || 1), s = Math.sin(e.azimute), c = Math.cos(e.azimute);
-      e.alvo[0] += (s * dx - c * dy) * k;
-      e.alvo[1] += (-c * dx - s * dy) * k;
-    } else {
-      e.azimute -= dx * 0.006;
-      e.elevacao = Math.min(Math.max(e.elevacao + dy * 0.006, 0.05), Math.PI / 2 - 0.01);
-    }
+    if (!dedos.has(ev.pointerId)) return;
+    dedos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (pinca && dedos.size === 2) {
+      const n = estadoPinca();
+      mover(n.mx - pinca.mx, n.my - pinca.my);
+      aproximar(pinca.d / n.d);
+      pinca = n;
+    } else if (arrasto) {
+      const dx = ev.clientX - arrasto.x, dy = ev.clientY - arrasto.y;
+      arrasto.x = ev.clientX; arrasto.y = ev.clientY;
+      if (arrasto.mover) mover(dx, dy);
+      else {
+        e.azimute -= dx * 0.006;
+        e.elevacao = Math.min(Math.max(e.elevacao + dy * 0.006, 0.05), Math.PI / 2 - 0.01);
+      }
+    } else return;
     pedirQuadro();
     avisar();
   });
-  const soltar = () => { arrasto = null; };
+  const soltar = (ev) => {
+    dedos.delete(ev.pointerId);
+    pinca = null;
+    arrasto = null;
+    if (dedos.size === 1) {                                    // sobrou um dedo: continua girando a partir dele
+      const [p] = dedos.values();
+      arrasto = { x: p.x, y: p.y, mover: false };
+    }
+  };
   canvas.addEventListener("pointerup", soltar);
   canvas.addEventListener("pointercancel", soltar);
   canvas.addEventListener("contextmenu", (ev) => ev.preventDefault());
   canvas.addEventListener("wheel", (ev) => {
     ev.preventDefault();
-    const d = e.distancia * Math.exp(ev.deltaY * 0.0012), base = Math.max(e.cx, e.cy);
-    e.distancia = Math.min(Math.max(d, base * 0.03), base * 6);
+    aproximar(Math.exp(ev.deltaY * 0.0012));
     pedirQuadro();
     avisar();
   }, { passive: false });

@@ -13,16 +13,17 @@ também rodam no Node.js; os testes em `tests/` comparam cada um com uma referê
 
 ## Pêndulo: o que o modelo diz sobre o SRT
 
-Com os 15 pavimentos que têm SRT medido (E = 4 MPa, tan δ = 0,3 em λ = 1 mm, perfil de 0,044 mm):
+Com os 15 pavimentos que têm SRT medido (média do trecho; E = 4 MPa, tan δ = 0,3 em λ = 1 mm, perfil de 0,044 mm):
 
 | Grandeza do modelo comparada com o SRT | r | erro deixando um de fora | desvio do SRT |
 |---|---|---|---|
-| atrito de histerese μ_h | 0,16 | 11,5 | 10,3 |
-| fração da aresta em contato (indicador de adesão) | 0,64 | 9,7 | 10,3 |
+| atrito de histerese μ_h | 0,17 | 11,1 | 9,9 |
+| fração da aresta em contato (indicador de adesão) | 0,72 | 8,1 | 9,9 |
 
-Mudar a resolução do perfil (0,011–0,044 mm) ou o E (2–8 MPa) não muda o quadro: a histerese sozinha não acompanha
-o SRT; a fração de contato acompanha melhor, mas o erro quase igual ao desvio do próprio SRT mostra que, com tão
-poucos pavimentos, nenhuma das duas serve para prever. A página diz isso ao lado do gráfico.
+Mudar a resolução do perfil (0,011–0,044 mm: μ_h com r de 0,17 a 0,24) ou o E (2–8 MPa: fração de contato com r de
+0,66 a 0,77) não muda o quadro: a histerese sozinha não acompanha o SRT; a fração de contato acompanha melhor, mas o
+erro deixando um de fora, só um pouco menor que o desvio do próprio SRT, mostra que, com tão poucos pavimentos,
+nenhuma das duas serve para prever. A página diz isso ao lado do gráfico.
 
 Limites: perfil 2D de 100 mm (espelhado até 126 mm) em vez da faixa de 76 mm da sapata; molas sem acoplamento
 lateral; tan δ de Kelvin–Voigt cresce com a frequência (a borracha real tem um pico); sem adesão, água, temperatura nem

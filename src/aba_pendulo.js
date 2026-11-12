@@ -58,7 +58,7 @@ function ajusteSRT() {
   const idx = [], xs = [], ys = [];
   DADOS.superficies.forEach((s, i) => {
     const r = dispersao.res[i];
-    if (r && s.srt && s.srt.mp !== null) { idx.push(i); xs.push(valorX(r)); ys.push(s.srt.mp); }
+    if (r && s.srt) { idx.push(i); xs.push(valorX(r)); ys.push(s.srt.media); }
   });
   if (xs.length < 4) return null;
   const f = ajusteLinear(xs, ys), prev = {};
@@ -73,7 +73,7 @@ function desenharDispersaoAtual() {
   const aj = ajusteSRT(), pontos = [];
   DADOS.superficies.forEach((s, i) => {
     const r = dispersao.res[i];
-    if (r) pontos.push({ x: valorX(r), y: s.srt ? s.srt.mp : null, nome: nomeDaSuperficie(s), atual: i === estado.A.indice, outro: estado.B && i === estado.B.indice });
+    if (r) pontos.push({ x: valorX(r), y: s.srt ? s.srt.media : null, nome: nomeDaSuperficie(s), atual: i === estado.A.indice, outro: estado.B && i === estado.B.indice });
   });
   desenharDispersao(el("tela-dispersao"), {
     pontos, ajuste: aj, x: estado.pendulo.x,
@@ -151,7 +151,6 @@ registrarAba({
     cabecalho(tb);
     const R = (f, casas) => deCadaUm((ctx) => (ctx.pendulo && ctx.pendulo.resumo ? f(ctx.pendulo.resumo, ctx) : null), casas);
     const srt = (f) => deCadaUm((ctx) => (ctx.sup.srt ? f(ctx.sup.srt) : t("pendulo_sem_srt")), 0);
-    linha(tb, t("pendulo_r_srt_mp"), srt((s) => s.mp), "SRT");
     linha(tb, t("pendulo_r_srt_media"), srt((s) => s.media), "SRT");
     linha(tb, t("pendulo_r_frac"), R((r) => r.frac_contato * 100, 1), "%");
     linha(tb, t("pendulo_r_energia"), R((r) => r.energia_mJ, 2), "mJ");

@@ -134,10 +134,39 @@ footer {
 .estado-calculo { min-height: 1.4em; margin: 0 0 6px; }
 
 @media (max-width: 820px) {
-  main { flex-direction: column; overflow-y: auto; }
+  html, body { height: auto; }
+  body { min-height: 100%; }
+  main { flex-direction: column; }
   .palco { flex: none; }
-  .vista3d { flex: none; height: 50vh; }
-  .faixa { height: auto; grid-template-columns: 1fr; }
+  .vista3d { flex: none; height: clamp(260px, 48vh, 520px); }
+  .vista3d.dupla { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; height: clamp(420px, 70vh, 760px); }
+  .rotulo.a { left: auto; right: 10px; top: calc(50% - 30px); transform: none; }
+  .faixa, .faixa.tres { height: auto; grid-template-columns: 1fr; }
   .quadro canvas { height: 220px; flex: none; }
+  .corte-pos { position: static; padding: 4px 10px 0; }
   .painel { flex: none; border-left: 0; border-top: 1px solid var(--borda); overflow: visible; }
+}
+@media (max-width: 560px) {
+  header { gap: 8px 10px; padding: 8px 12px; }
+  h1 { font-size: 16px; flex: 1 1 auto; }
+  h1 span { display: none; }
+  .idiomas { order: 1; }
+  header .campo { order: 2; flex: 1 1 100%; }
+  header .campo > span { flex: 0 0 34%; }
+  header .campo > select { flex: 1; min-width: 0; }
+  .abas { padding: 0 6px; }
+  .abas button { padding: 9px 10px; }
+  .painel { padding: 12px 12px 18px; }
+  .legenda { left: 8px; bottom: 8px; gap: 6px; padding: 5px 8px; flex-wrap: wrap; max-width: calc(100% - 16px); }
+  .legenda .barra { width: 110px; }
+  .dica { left: 8px; right: 8px; }
+  footer { flex-direction: column; gap: 2px; padding: 6px 12px; }
+}
+/* Toque: botões e controles maiores, dica de gestos. */
+.dica-toque { display: none; }
+@media (pointer: coarse) {
+  .dica-mouse { display: none; }
+  .dica-toque { display: inline; }
+  select, button { min-height: 36px; }
+  input[type=range] { height: 28px; }
 }

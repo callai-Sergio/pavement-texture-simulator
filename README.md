@@ -11,9 +11,10 @@ Tabs:
 | Water | water level filling the surface; water that stays after run-off; Abbott curve; **water under the rubber**: thin-film flow (Reynolds equation) in the void left by the tyre contact, with the equivalent gap along and across the road |
 | Rubber | rubber pressed on the surface like a piece of a tyre footprint: elastic-solid contact (FFT, validated against Hertz) next to a simple spring model; tyre drawing with footprint A = load / pressure |
 | Filters | how a raw profile becomes MPD (ISO 13473-1 chain A, step by step), what the S and L filters leave of the texture, one-third-octave spectrum |
-| Pendulum | the SRT pendulum slider sliding over a real profile (viscoelastic rubber elements, hysteresis friction), measured SRT, and measured SRT vs model for all pavements with a leave-one-out fit |
+| Pendulum | the SRT pendulum slider sliding over a real profile (viscoelastic rubber elements, hysteresis friction), measured SRT (section mean), and measured SRT vs model for all pavements with a leave-one-out fit |
 
 Any two pavements can be shown side by side (`&comparar=<index>`), with a synced camera and one table column each.
+On a phone the page stacks into one column; the 3D view takes one finger to rotate, two to pan and pinch-zoom, double tap to reset.
 How each model works and how it was validated: [docs/MODELOS.md](docs/MODELOS.md).
 
 The surfaces are 16 laser-scanned pavements (SMA, PA, MALA, WB, AC, DSHV and four ISO 10844 test tracks).
@@ -35,7 +36,7 @@ Chrome opens the page (those tests are skipped if missing).
 python tools/acrescentar_srt.py dados/superficies_publicas.json --chave <private key CSV> --srt <SRT table CSV>
 ```
 
-adds the pendulum SRT to the public package (rounded; the private files must stay outside the repository).
+adds the pendulum SRT to the public package (section mean only, rounded; the private files must stay outside the repository).
 
 ## Data
 

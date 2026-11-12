@@ -10,8 +10,9 @@ Os trechos da tabela não têm o mesmo nome que os das medições de textura; a 
   - um trecho da tabela liga-se a no máximo um trecho de textura (os pares exatos são feitos primeiro).
 Superfície sem par fica sem SRT (a página diz "sem medição").
 
-O pacote recebe, por superfície, só o necessário para a página: o SRT do mesmo ponto de medição e a média do
-trecho, arredondados para inteiro. Nada da tabela que identifique o trecho (estado, data, número) é copiado.
+O pacote recebe, por superfície, só a média do SRT do trecho (todos os pontos de medição), arredondada para inteiro.
+O valor de cada ponto não vai: com o tipo e os valores por ponto, a linha da tabela de origem (que é pública e tem
+estado e data) seria achada com facilidade. Nada da tabela que identifique o trecho (estado, data, número) é copiado.
 
     python tools/acrescentar_srt.py dados/superficies_publicas.json \
         --chave ../dados/chave_anonimizacao_PRIVADA.csv --srt ../dados/<tabela_srt>.csv
@@ -76,17 +77,15 @@ def ligar(chave: list[dict], tabela: list[dict]) -> dict[str, str]:
 
 
 def acrescentar(publico: dict, chave: list[dict], tabela: list[dict]) -> dict:
-    """Devolve uma cópia do pacote com 'srt' em cada superfície ({'mp': int, 'media': int} ou None)."""
+    """Devolve uma cópia do pacote com 'srt' em cada superfície ({'media': int} ou None)."""
     road = ligar(chave, tabela)
-    mp_de = {c["nome_publico"]: c["mp"] for c in chave}
     novo = json.loads(json.dumps(publico))
     for s in novo["superficies"]:
         rid = road.get(s["nome"])
         linhas = [r for r in tabela if r["Road ID"] == rid and r["SRT"].strip()]
         valores = [float(r["SRT"]) for r in linhas]
-        no_mp = [float(r["SRT"]) for r in linhas if r["Measurement point"].strip() == mp_de.get(s["nome"])]
-        s["srt"] = {"mp": round(no_mp[0]) if no_mp else None, "media": round(sum(valores) / len(valores))} if valores else None
-    novo["srt_fonte"] = "pêndulo SRT por ponto de medição, arredondado para inteiro"
+        s["srt"] = {"media": round(sum(valores) / len(valores))} if valores else None
+    novo["srt_fonte"] = "pêndulo SRT, média do trecho, arredondada para inteiro"
     return novo
 
 

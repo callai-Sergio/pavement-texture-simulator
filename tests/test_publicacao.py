@@ -57,7 +57,7 @@ def test_pacote_so_tem_campos_permitidos(pacote):
         assert s["nome"].split()[0] == s["tipo"] and re.fullmatch(r"MP\d", s["mp"])
         assert set(s.get("perfis", {})) <= CHAVES_PERFIS
         if s.get("srt") is not None:
-            assert set(s["srt"]) == {"mp", "media"} and all(v is None or isinstance(v, int) for v in s["srt"].values())
+            assert set(s["srt"]) == {"media"} and isinstance(s["srt"]["media"], int)    # só a média do trecho
     nomes = [s["nome"] for s in pacote["superficies"]]
     assert len(nomes) == len(set(nomes))
 

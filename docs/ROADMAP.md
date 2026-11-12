@@ -10,6 +10,7 @@
 | 6 | Comparação lado a lado, testes de página e de publicação | pronta |
 | 7 | Fase quantitativa: pêndulo viscoelástico e água sob a borracha (filme fino), cada um com caso de validação | pronta (ver [MODELOS.md](MODELOS.md)) |
 | 8 | Versão para celular: layout estreito (até 390 px) e toque na vista 3D (girar, pinça, mover, toque duplo) | pronta |
+| 9 | Identidade visual (design system Sérgio Callai) e app Android (APK com a página dentro, `android/build_apk.sh`) | pronta; APK ainda não testado num aparelho |
 | — | Confirmar o SRT (abaixo) e publicar a página (o endereço entra na citação do README) | a decidir |
 
 ## Antes de publicar

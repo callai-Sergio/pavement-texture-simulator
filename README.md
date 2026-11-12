@@ -46,7 +46,7 @@ names to the real measurements is kept privately and is not part of this reposit
 
 ## License and citation
 
-[CC BY-NC 4.0](LICENSE): you may share and adapt the work with attribution, for non-commercial purposes only.
-Commercial use needs the author's permission.
+© 2026 Sérgio Copetti Callai. [CC BY-NC 4.0](LICENSE): you may share and adapt the work with attribution, for
+non-commercial purposes only. Commercial use needs the author's permission.
 
-Please cite as: `[AUTHOR NAME], Pavement texture simulator, [YEAR], [URL]` — *(to be completed)*.
+Please cite as: Sérgio Copetti Callai, *Pavement texture simulator*, 2026, &lt;URL of the published page&gt;.

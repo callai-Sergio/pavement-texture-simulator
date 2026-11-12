@@ -10,11 +10,11 @@
 | 6 | Comparação lado a lado, testes de página e de publicação | pronta |
 | 7 | Fase quantitativa: pêndulo viscoelástico e água sob a borracha (filme fino), cada um com caso de validação | pronta (ver [MODELOS.md](MODELOS.md)) |
 | 8 | Versão para celular: layout estreito (até 390 px) e toque na vista 3D (girar, pinça, mover, toque duplo) | pronta |
-| — | Preencher autor/citação no README, confirmar o SRT (abaixo) e publicar a página | a decidir |
+| — | Confirmar o SRT (abaixo) e publicar a página (o endereço entra na citação do README) | a decidir |
 
 ## Antes de publicar
 
-- **Autor e citação** no README (hoje há um marcador).
+- **Autor e citação**: preenchidos (README e rodapé da página); falta só o endereço da página publicada na citação.
 - **SRT e reidentificação.** O pacote público traz só a média do SRT de cada trecho (inteiro); o valor por ponto
   de medição saiu (2026-11-12). A tabela de SRT de origem é pública e tem estado e data de cada trecho; só com a
   média, achar a linha é bem mais difícil, mas para os tipos que só têm um trecho (PA, AC, WB, MALA) o tipo e a média

@@ -44,6 +44,18 @@ adds the pendulum SRT to the public package (section mean only, rounded; the pri
 It is produced from a TextureLab results export by `tools/anonimizar.py`; the table that links the public
 names to the real measurements is kept privately and is not part of this repository.
 
+## Android app (APK)
+
+`android/` holds a tiny WebView app that shows the same page from its assets (no permissions, no internet):
+
+```
+ANDROID_HOME=<SDK with build-tools;35.0.0 and platforms;android-34> \
+ANDROID_KEYSTORE=<signing keystore, outside the repository> ANDROID_KEYSTORE_PASS_FILE=<file with its password> \
+android/build_apk.sh        # -> build/texturelab-simulador.apk (Android 7.0 or newer)
+```
+
+Keep the signing key private and backed up: without it an installed app can no longer be updated.
+
 ## Look
 
 The page follows the "Sérgio Callai" design system (colours, Oswald/Montserrat type, compact signature in the header),

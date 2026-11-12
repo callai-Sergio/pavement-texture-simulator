@@ -20,6 +20,7 @@
   </label>
   <label class="campo"><span data-t="comparar"></span>
     <select id="sel-comparar"></select>
+    <button id="trocar" type="button" hidden>⇄</button>
   </label>
   <div class="idiomas" id="idiomas" role="group"></div>
 </header>
@@ -98,7 +99,7 @@
         <canvas id="tela-percurso"></canvas>
       </figure>
       <figure class="quadro">
-        <figcaption data-t="pendulo_dispersao_titulo"></figcaption>
+        <figcaption data-t="pendulo_dispersao_titulo" data-todos></figcaption>
         <canvas id="tela-dispersao"></canvas>
       </figure>
     </div>
@@ -125,6 +126,10 @@
         </label>
         <button id="agua-chuva" type="button"></button>
       </div>
+      <label class="campo linha dupla" id="agua-chuva-campo"><span data-t="agua_intensidade"></span>
+        <input type="range" id="agua-intensidade" min="1" max="100" step="1">
+        <output id="agua-intensidade-valor" class="largo"></output>
+      </label>
       <div id="agua-sob" hidden>
         <label class="campo linha dupla"><span data-t="borracha_pressao"></span>
           <input type="range" id="agua-pressao" min="0.02" max="1" step="0.01">
@@ -139,6 +144,7 @@
         <p class="sub" id="agua-sob-borracha"></p>
       </div>
       <table id="tabela-agua"></table>
+      <p class="sub" id="agua-tempo-nota" data-t="agua_tempo_nota"></p>
       <div id="agua-abbott">
         <h3 data-t="agua_abbott"></h3>
         <canvas id="grafico-agua" class="grafico" width="288" height="180"></canvas>

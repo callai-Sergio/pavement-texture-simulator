@@ -81,7 +81,11 @@ main { flex: 1; min-height: 0; display: flex; }
 .vista3d { position: relative; flex: 1; min-height: 0; }
 #tela3d { display: block; width: 100%; height: 100%; cursor: grab; outline: none; touch-action: none; }
 #tela3d:active { cursor: grabbing; }
-.vista3d.dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; background: var(--borda); }
+/* minmax(0, 1fr): as duas vistas ficam do MESMO tamanho (o canvas tem tamanho próprio em pixels e, com 1fr puro,
+   empurrava a grade: a mesma câmera parecia ter zoom diferente em cada uma). */
+.vista3d.dupla { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 2px; background: var(--borda); }
+/* contain: size: o tamanho em pixels do canvas não conta para a grade (sem isso a vista que já existia ficava maior). */
+#tela3d, #tela3d-b, .caixa-b { contain: size; min-width: 0; min-height: 0; }
 .caixa-b { position: relative; min-width: 0; min-height: 0; }
 #tela3d-b { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 .rotulo {
@@ -145,6 +149,12 @@ footer a { color: inherit; }
 }
 .quadro { position: relative; margin: 0; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; background: var(--cartao); }
 .quadro figcaption { padding: 8px 12px 0; font: 400 13px/1.2 var(--display); letter-spacing: .043em; text-transform: uppercase; color: var(--texto); }
+/* Na comparação: de qual pavimento é o gráfico. */
+.quadro figcaption[data-de]::after {
+  content: attr(data-de); margin-left: 8px; padding: 1px 8px; border-radius: 8px; white-space: nowrap;
+  font: 700 11px/1.5 var(--sans); letter-spacing: .02em; background: var(--ativo); color: var(--sobre-ativo);
+}
+#trocar { padding: 6px 10px; line-height: 1; }
 .quadro canvas { flex: 1 1 0; height: 0; min-height: 0; width: 100%; display: block; }
 .corte-pos { position: absolute; right: 10px; top: 4px; display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--suave); }
 .corte-pos input { width: 110px; }
@@ -161,7 +171,7 @@ footer a { color: inherit; }
   main { flex-direction: column; }
   .palco { flex: none; }
   .vista3d { flex: none; height: clamp(260px, 48vh, 520px); }
-  .vista3d.dupla { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; height: clamp(420px, 70vh, 760px); }
+  .vista3d.dupla { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); height: clamp(420px, 70vh, 760px); }
   .rotulo.a { left: auto; right: 10px; top: calc(50% - 30px); transform: none; }
   .faixa, .faixa.tres { height: auto; grid-template-columns: 1fr; }
   .quadro canvas { height: 220px; flex: none; }

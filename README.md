@@ -44,6 +44,12 @@ adds the pendulum SRT to the public package (section mean only, rounded; the pri
 It is produced from a TextureLab results export by `tools/anonimizar.py`; the table that links the public
 names to the real measurements is kept privately and is not part of this repository.
 
+## Look
+
+The page follows the "Sérgio Callai" design system (colours, Oswald/Montserrat type, compact signature in the header),
+in light and dark, desktop and phone. Fonts and signature are embedded by `tools/gerar.py`; see
+[src/marca/README.md](src/marca/README.md). The signature and visual identity are not covered by the licence below.
+
 ## License and citation
 
 © 2026 Sérgio Copetti Callai. [CC BY-NC 4.0](LICENSE): you may share and adapt the work with attribution, for

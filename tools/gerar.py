@@ -9,6 +9,7 @@ Por segurança só aceita pacote anonimizado (tools/anonimizar.py); para uso pes
 use --permitir-nomes-reais e NÃO publique o resultado.
 """
 import argparse
+import base64
 import json
 import sys
 from pathlib import Path
@@ -21,9 +22,30 @@ SCRIPTS = ["i18n.js", "i18n_filtros.js", "i18n_pendulo.js", "gl.js", "agua.js", 
            "nucleo.js", "aba_superficie.js", "aba_agua.js", "aba_borracha.js", "aba_filtros.js", "aba_pendulo.js", "app.js"]
 
 
+MARCA = MODELO / "marca"
+FONTES = [("Montserrat", "Montserrat-latin.woff2", "300 700"), ("Oswald", "Oswald-latin.woff2", "300 600")]
+ASSINATURAS = {"{{ASSINATURA_CLARA}}": "assinatura-compacta-fundo-claro.svg",
+               "{{ASSINATURA_ESCURA}}": "assinatura-compacta-fundo-escuro.svg"}
+
+
+def _data_uri(arquivo: Path, tipo: str) -> str:
+    return f"data:{tipo};base64," + base64.b64encode(arquivo.read_bytes()).decode("ascii")
+
+
+def css_das_fontes() -> str:
+    """@font-face com as fontes da marca embutidas (a página continua abrindo sem internet)."""
+    return "\n".join(
+        f'@font-face {{ font-family: "{familia}"; font-style: normal; font-weight: {pesos}; font-display: swap; '
+        f'src: url({_data_uri(MARCA / arquivo, "font/woff2")}) format("woff2"); }}' for familia, arquivo, pesos in FONTES)
+
+
 def montar_html(dados: dict) -> str:
     html = (MODELO / "modelo.html").read_text(encoding="utf-8")
-    css = (MODELO / "estilo.css").read_text(encoding="utf-8")
+    css = css_das_fontes() + "\n" + (MODELO / "estilo.css").read_text(encoding="utf-8")
+    for marca, arquivo in ASSINATURAS.items():
+        if marca not in html:
+            raise SystemExit(f"modelo.html sem a marca {marca}")
+        html = html.replace(marca, _data_uri(MARCA / arquivo, "image/svg+xml"))
     js = "\n".join((MODELO / s).read_text(encoding="utf-8") for s in SCRIPTS)
     # "</" dentro de <script> fecharia a tag; em JSON a barra pode ser escapada sem mudar o valor.
     carga = json.dumps(dados, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")

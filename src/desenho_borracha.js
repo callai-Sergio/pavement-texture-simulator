@@ -10,7 +10,7 @@ function preparar2D(cv) {
   const ctx = cv.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
-  ctx.font = "11px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+  ctx.font = "10.5px Montserrat, system-ui, sans-serif";
   return { ctx, W, H };
 }
 
@@ -18,9 +18,10 @@ function coresDoTema() {
   const cs = getComputedStyle(document.documentElement), v = (n) => cs.getPropertyValue(n).trim();
   const escuro = matchMedia("(prefers-color-scheme: dark)").matches;
   return {
-    texto: v("--texto"), suave: v("--suave"), destaque: v("--destaque"), borda: v("--borda"), cartao: v("--cartao"), pressao: v("--pressao"),
-    pneu: escuro ? "#5b616b" : "#3a3f47", borracha: escuro ? "#7d838d" : "#4b4f58",
-    pavimento: escuro ? "#3b424b" : "#b4bac2", pegada: escuro ? "#2a3038" : "#e6e9ed",
+    texto: v("--texto"), suave: v("--suave"), destaque: v("--serie"), borda: v("--borda"), cartao: v("--cartao"), pressao: v("--pressao"),
+    // Ilustrações na paleta da marca (petróleo, ardósia, beges); no escuro, tons derivados do petróleo.
+    pneu: escuro ? "#8a9a9b" : "#2b3d41", borracha: escuro ? "#6d7f80" : "#566768",
+    pavimento: escuro ? "#415559" : "#cdc8ba", pegada: escuro ? "#223135" : "#f4f3ef",
   };
 }
 

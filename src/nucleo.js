@@ -129,7 +129,7 @@ function desenharAbbott(cv, ctx, nivel, acima, corArea, outro) {
   g.strokeStyle = cor(corArea); g.lineWidth = 1.5;
   g.beginPath(); g.moveTo(m.e, Y(nivel)); g.lineTo(m.e + lw, Y(nivel)); g.stroke();
 
-  g.fillStyle = cor("--suave"); g.font = "11px system-ui, sans-serif";
+  g.fillStyle = cor("--suave"); g.font = "10.5px Montserrat, system-ui, sans-serif";
   g.textAlign = "right"; g.textBaseline = "middle";
   for (const v of [zmax, 0, zmin]) if (v === 0 || Math.abs(Y(v) - Y(0)) > 12) g.fillText(num(v, 1), m.e - 5, Y(v));
   g.textAlign = "center"; g.textBaseline = "top";

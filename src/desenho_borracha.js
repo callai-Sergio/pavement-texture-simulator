@@ -18,7 +18,7 @@ function coresDoTema() {
   const cs = getComputedStyle(document.documentElement), v = (n) => cs.getPropertyValue(n).trim();
   const escuro = matchMedia("(prefers-color-scheme: dark)").matches;
   return {
-    texto: v("--texto"), suave: v("--suave"), borda: v("--borda"), cartao: v("--cartao"), pressao: v("--pressao"),
+    texto: v("--texto"), suave: v("--suave"), destaque: v("--destaque"), borda: v("--borda"), cartao: v("--cartao"), pressao: v("--pressao"),
     pneu: escuro ? "#5b616b" : "#3a3f47", borracha: escuro ? "#7d838d" : "#4b4f58",
     pavimento: escuro ? "#3b424b" : "#b4bac2", pegada: escuro ? "#2a3038" : "#e6e9ed",
   };

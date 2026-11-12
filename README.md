@@ -3,18 +3,24 @@
 A single, self-contained web page (no server, no internet, no install) that lets you play with real
 measured pavement surfaces in 3D. Open `build/index.html` in a browser.
 
-Tabs (work in progress):
+Tabs:
 
-| Tab | Status | What it shows |
-|---|---|---|
-| Water | done | water level filling a 3D surface; water that stays after run-off; Abbott curve |
-| Rubber | done | rubber pressed on the surface like a piece of a tyre footprint: elastic-solid contact (FFT, validated against Hertz) next to a simple spring model; tyre drawing with footprint A = load ÷ pressure, real contact area, pressure map and a section through the rubber |
-| Filters | planned | how a raw profile becomes MPD / Rsk / spectrum, with adjustable cut-offs |
-| Pendulum | planned | SRT pendulum slider sliding over a real profile |
+| Tab | What it shows |
+|---|---|
+| Surface | the measured surface in 3D, coloured by height |
+| Water | water level filling the surface; water that stays after run-off; Abbott curve; **water under the rubber**: thin-film flow (Reynolds equation) in the void left by the tyre contact, with the equivalent gap along and across the road |
+| Rubber | rubber pressed on the surface like a piece of a tyre footprint: elastic-solid contact (FFT, validated against Hertz) next to a simple spring model; tyre drawing with footprint A = load / pressure |
+| Filters | how a raw profile becomes MPD (ISO 13473-1 chain A, step by step), what the S and L filters leave of the texture, one-third-octave spectrum |
+| Pendulum | the SRT pendulum slider sliding over a real profile (viscoelastic rubber elements, hysteresis friction), measured SRT (section mean), and measured SRT vs model for all pavements with a leave-one-out fit |
+
+Any two pavements can be shown side by side (`&comparar=<index>`), with a synced camera and one table column each.
+On a phone the page stacks into one column; the 3D view takes one finger to rotate, two to pan and pinch-zoom, double tap to reset.
+How each model works and how it was validated: [docs/MODELOS.md](docs/MODELOS.md).
 
 The surfaces are 16 laser-scanned pavements (SMA, PA, MALA, WB, AC, DSHV and four ISO 10844 test tracks).
 Roads, places, dates and file names are anonymised; only the surface type is kept (e.g. `SMA 3`).
-Models are illustrative (simple real-time models on real data), not quantitative predictions.
+Models are simple real-time models on real data, each checked against an exact or independent reference; they are
+meant for comparing pavements and understanding mechanisms, not for predicting grip (the Pendulum tab shows why).
 Languages: PT, EN, DE (`?lang=en`).
 
 ## Build
@@ -23,7 +29,14 @@ Languages: PT, EN, DE (`?lang=en`).
 python tools/gerar.py                    # dados/superficies_publicas.json -> build/index.html
 ```
 
-Needs only Python 3 and NumPy for the tests (`pytest`; Node.js and Chrome are used by some tests if present).
+Needs only Python 3 for the build. Tests: `pytest` with NumPy and SciPy; Node.js runs the JavaScript models and
+Chrome opens the page (those tests are skipped if missing).
+
+```bash
+python tools/acrescentar_srt.py dados/superficies_publicas.json --chave <private key CSV> --srt <SRT table CSV>
+```
+
+adds the pendulum SRT to the public package (section mean only, rounded; the private files must stay outside the repository).
 
 ## Data
 

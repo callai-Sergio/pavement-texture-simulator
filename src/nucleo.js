@@ -1,0 +1,167 @@
+// nucleo.js – estado da página, dados embutidos e utilidades comuns a todas as abas.
+//
+// Cada aba é um objeto registrado com registrarAba({ id, legenda, renderizar, textos, ligar, lerEndereco, parar }).
+// Os ajustes da aba (nível da água, pressão, cortes dos filtros…) ficam em estado.<aba>; o que depende do
+// pavimento fica no CONTEXTO da superfície (ctx), para a comparação lado a lado ter dois contextos: A e B.
+"use strict";
+
+const CINZA = 0.74;
+const el = (id) => document.getElementById(id);
+const DADOS = JSON.parse(el("dados").textContent);
+const ABAS = [];
+const estado = { aba: "superficie", exagero: 1, cor: "altura", A: null, B: null };
+const visoes = { A: null, B: null };
+
+function registrarAba(aba) { ABAS.push(aba); }
+function abaAtual() { return ABAS.find((a) => a.id === estado.aba); }
+function contextos() { return estado.B ? [estado.A, estado.B] : [estado.A]; }
+
+// Escala de pressão (igual à barra da legenda): amarelo claro → laranja → vermelho → vinho.
+const ESCALA_PRESSAO = [[1.0, 0.90, 0.42], [0.96, 0.55, 0.17], [0.82, 0.16, 0.12], [0.36, 0.04, 0.18]];
+
+function corPressao(u, saida, i) {
+  const p = Math.min(Math.max(u, 0), 1) * (ESCALA_PRESSAO.length - 1);
+  const k = Math.min(Math.floor(p), ESCALA_PRESSAO.length - 2), f = p - k;
+  for (let c = 0; c < 3; c++) saida[i + c] = ESCALA_PRESSAO[k][c] + (ESCALA_PRESSAO[k + 1][c] - ESCALA_PRESSAO[k][c]) * f;
+}
+
+// Escala divergente (azul → cinza → vermelho), u de −1 a 1: o que um filtro tira, para baixo ou para cima.
+function corDivergente(u, saida, i) {
+  const v = Math.min(Math.max(u, -1), 1), a = Math.abs(v), alvo = v < 0 ? [0.17, 0.42, 0.78] : [0.80, 0.22, 0.17];
+  for (let c = 0; c < 3; c++) saida[i + c] = CINZA + (alvo[c] - CINZA) * a;
+}
+
+// Alturas em mm (Float32Array, ny × nx) a partir do int16 em base64 (little-endian).
+function decodificarAlturas(sup) {
+  const bin = atob(sup.z_b64), n = sup.nx * sup.ny, z = new Float32Array(n);
+  const k = sup.escala_um / 1000;
+  for (let i = 0; i < n; i++) {
+    const v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8);
+    z[i] = (v >= 32768 ? v - 65536 : v) * k;
+  }
+  return z;
+}
+
+// Contexto de uma superfície: alturas, quantis e os caches que cada aba pendura nele (ctx.agua, ctx.borracha…).
+function criarContexto(indice) {
+  const sup = DADOS.superficies[indice], z = decodificarAlturas(sup), ordenado = Float32Array.from(z).sort();
+  const ctx = { indice, sup, z, ordenado, faixa: null };
+  ctx.faixa = [quantil(ctx, 0.01), quantil(ctx, 0.99)];      // vales extremos saturam em vez de achatar as cores
+  return ctx;
+}
+
+// Quantil p (0–1) das alturas do recorte.
+function quantil(ctx, p) {
+  const o = ctx.ordenado;
+  return o[Math.min(o.length - 1, Math.max(0, Math.round(p * (o.length - 1))))];
+}
+
+// Pacote anonimizado traz "nome" (ex.: "SMA 2"); o pacote bruto do TextureLab só traz trecho e revestimento.
+function nomeDaSuperficie(s) {
+  return s.nome || (s.trecho + " · " + s.revestimento);
+}
+
+// Linha de tabela: nome | valor de A | (valor de B) — com a unidade em letra menor.
+// Na comparação a unidade vai para o nome, para as duas colunas de valores caberem.
+function linha(tabela, nome, valores, unidade) {
+  const tr = tabela.insertRow(), lista = Array.isArray(valores) ? valores : [valores], duas = lista.length > 1;
+  const cn = tr.insertCell();
+  cn.textContent = nome;
+  if (duas && unidade) cn.appendChild(Object.assign(document.createElement("small"), { textContent: " (" + unidade + ")" }));
+  for (const valor of lista) {
+    const c = tr.insertCell();
+    c.textContent = valor;
+    if (unidade && !duas) c.appendChild(Object.assign(document.createElement("small"), { textContent: " " + unidade }));
+  }
+  if (!duas && estado.B) tr.cells[1].colSpan = 2;            // valor comum às duas superfícies
+}
+
+// Cabeçalho com os nomes de A e B quando a comparação está ligada.
+function cabecalho(tabela) {
+  tabela.textContent = "";
+  if (!estado.B) return;
+  const tr = tabela.createTHead().insertRow();
+  tr.appendChild(document.createElement("th"));
+  for (const ctx of contextos()) tr.appendChild(Object.assign(document.createElement("th"), { textContent: nomeDaSuperficie(ctx.sup) }));
+}
+
+// Lê um campo do resumo de cada contexto e devolve a lista de textos formatados.
+function deCadaUm(f, casas) {
+  return contextos().map((ctx) => { const v = f(ctx); return typeof v === "string" ? v : num(v, casas); });
+}
+
+// Curva de Abbott do recorte com uma cota marcada. Pinta a área entre a cota e a curva:
+// abaixo da cota (água) ou acima dela (material que penetra na borracha). 'outro' desenha a curva de B tracejada.
+function desenharAbbott(cv, ctx, nivel, acima, corArea, outro) {
+  const o = ctx.ordenado;
+  if (!cv.clientWidth) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const g = cv.getContext("2d"), css = getComputedStyle(document.documentElement);
+  const cor = (v) => css.getPropertyValue(v).trim();
+  g.scale(dpr, dpr);
+  const m = { e: 40, d: 14, c: 8, b: 30 }, lw = W - m.e - m.d, lh = H - m.c - m.b;
+  let zmin = o[0], zmax = o[o.length - 1];
+  if (outro) { zmin = Math.min(zmin, outro.ordenado[0]); zmax = Math.max(zmax, outro.ordenado[outro.ordenado.length - 1]); }
+  const X = (mr) => m.e + mr * lw, Y = (z) => m.c + (zmax - z) / (zmax - zmin) * lh;
+  const N = 200, altura = (oo, i) => oo[Math.round((1 - i / N) * (oo.length - 1))];   // i/N = fração de material
+
+  nivel = Math.min(Math.max(nivel, zmin), zmax);           // fora da faixa (contato total): marca na borda
+  g.fillStyle = cor(corArea); g.globalAlpha = 0.45;
+  g.beginPath();
+  g.moveTo(X(0), Y(nivel));
+  for (let i = 0; i <= N; i++) g.lineTo(X(i / N), Y(acima ? Math.max(altura(o, i), nivel) : Math.min(altura(o, i), nivel)));
+  g.lineTo(X(1), Y(nivel)); g.closePath(); g.fill();
+  g.globalAlpha = 1;
+
+  g.strokeStyle = cor("--borda"); g.lineWidth = 1;
+  g.strokeRect(m.e + 0.5, m.c + 0.5, lw, lh);
+  if (outro) {
+    g.strokeStyle = cor("--suave"); g.lineWidth = 1.5; g.setLineDash([5, 4]);
+    g.beginPath();
+    for (let i = 0; i <= N; i++) g[i ? "lineTo" : "moveTo"](X(i / N), Y(altura(outro.ordenado, i)));
+    g.stroke(); g.setLineDash([]);
+  }
+  g.strokeStyle = cor("--texto"); g.lineWidth = 1.5;
+  g.beginPath();
+  for (let i = 0; i <= N; i++) g[i ? "lineTo" : "moveTo"](X(i / N), Y(altura(o, i)));
+  g.stroke();
+  g.strokeStyle = cor(corArea); g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(m.e, Y(nivel)); g.lineTo(m.e + lw, Y(nivel)); g.stroke();
+
+  g.fillStyle = cor("--suave"); g.font = "11px system-ui, sans-serif";
+  g.textAlign = "right"; g.textBaseline = "middle";
+  for (const v of [zmax, 0, zmin]) if (v === 0 || Math.abs(Y(v) - Y(0)) > 12) g.fillText(num(v, 1), m.e - 5, Y(v));
+  g.textAlign = "center"; g.textBaseline = "top";
+  for (const v of [0, 50, 100]) g.fillText(String(v), X(v / 100), m.c + lh + 4);
+  g.fillText(t("agua_eixo_x"), m.e + lw / 2, m.c + lh + 16);
+}
+
+// Animação simples de 0 → fim em 'duracao_s'. passo(valor) devolve false para parar antes do fim.
+function criarAnimacao() {
+  let quadro = 0, ativa = false;
+  return {
+    get ativa() { return ativa; },
+    iniciar(de, ate, duracao_s, passo) {
+      cancelAnimationFrame(quadro);
+      ativa = true;
+      let v = de, antes = performance.now();
+      const f = (agora) => {
+        v = Math.min(ate, v + (agora - antes) / 1000 * (ate - de) / duracao_s);
+        antes = agora;
+        if (v >= ate) ativa = false;
+        if (passo(v) === false) ativa = false;
+        if (ativa) quadro = requestAnimationFrame(f);
+        else atualizarTextos();
+      };
+      quadro = requestAnimationFrame(f);
+    },
+    parar() { cancelAnimationFrame(quadro); ativa = false; },
+  };
+}
+
+// Desenha a superfície (alturas + cores) na visão do contexto.
+function mostrarNaVisao(ctx, alturas, rgb) {
+  const v = ctx === estado.B ? visoes.B : visoes.A;
+  if (v) { v.definirAlturas(alturas); v.definirCores(rgb); }
+}

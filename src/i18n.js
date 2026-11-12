@@ -4,8 +4,33 @@
 const IDIOMAS = ["pt", "en", "de"];
 
 const TEXTOS = {
+  agua_modo_sob_borracha: { pt: "Água sob a borracha (escoamento)", en: "Water under the rubber (flow)", de: "Wasser unter dem Gummi (Strömung)" },
+  agua_explica_sob_borracha: {
+    pt: "A borracha da aba Borracha está pressionada na textura. A água no vazio que sobra escoa como um filme fino (equação de Reynolds): canais largos e ligados levam quase toda a vazão, bolsões fechados ficam parados.",
+    en: "The rubber from the Rubber tab is pressed into the texture. Water in the remaining void flows as a thin film (Reynolds equation): wide, connected channels carry almost all the flow, closed pockets stay still.",
+    de: "Der Gummi aus dem Reiter Gummi ist in die Textur gedrückt. Wasser im verbleibenden Hohlraum fließt als dünner Film (Reynolds-Gleichung): breite, verbundene Kanäle tragen fast den ganzen Durchfluss, geschlossene Taschen stehen still.",
+  },
+  agua_direcao: { pt: "Direção do escoamento (no 3D)", en: "Flow direction (in 3D)", de: "Strömungsrichtung (im 3D)" },
+  agua_direcao_x: { pt: "Ao longo da via", en: "Along the road", de: "Längs zur Fahrbahn" },
+  agua_direcao_y: { pt: "Através da via", en: "Across the road", de: "Quer zur Fahrbahn" },
+  agua_sob_borracha_info: { pt: "Borracha: E = {e} MPa, {m} (aba Borracha).", en: "Rubber: E = {e} MPa, {m} (Rubber tab).", de: "Gummi: E = {e} MPa, {m} (Reiter Gummi)." },
+  agua_flui: { pt: "escoa (mais escuro, mais vazão)", en: "flows (darker, more flow)", de: "fließt (dunkler, mehr Durchfluss)" },
+  agua_parada: { pt: "quase parada (fresta fina ou bolsão)", en: "almost still (thin slit or pocket)", de: "fast stehend (dünner Spalt oder Tasche)" },
+  agua_contato: { pt: "contato", en: "contact", de: "Kontakt" },
+  agua_r_heq_x: { pt: "Folga equivalente, ao longo", en: "Equivalent gap, along", de: "Äquivalenter Spalt, längs" },
+  agua_r_heq_y: { pt: "Folga equivalente, através", en: "Equivalent gap, across", de: "Äquivalenter Spalt, quer" },
+  agua_r_anis: { pt: "Razão ao longo ÷ através", en: "Ratio along ÷ across", de: "Verhältnis längs ÷ quer" },
+  agua_r_vazio_sob: { pt: "Vazio sob a borracha", en: "Void under the rubber", de: "Hohlraum unter dem Gummi" },
+  agua_r_parada: { pt: "Parte do vazio quase parada", en: "Share of void almost still", de: "Fast stehender Anteil des Hohlraums" },
+  agua_r_contato: { pt: "Contato real", en: "Real contact", de: "Realer Kontakt" },
+  agua_limite_sob: {
+    pt: "Folga equivalente: a fresta uniforme que deixaria passar a mesma água com o mesmo gradiente de pressão (placas paralelas: vazão ∝ h³). Validado contra soluções exatas (placas, faixas em série e em paralelo). Malha de ≈ 0,4 × 0,5 mm e célula periódica; sem inércia, sem borracha se deformando pela água, sem microtextura abaixo da malha.",
+    en: "Equivalent gap: the uniform slit that would pass the same water under the same pressure gradient (parallel plates: flow ∝ h³). Validated against exact solutions (plates, strips in series and in parallel). ≈ 0.4 × 0.5 mm grid and periodic cell; no inertia, no rubber deforming under the water, no microtexture below the grid.",
+    de: "Äquivalenter Spalt: der gleichmäßige Spalt, der bei gleichem Druckgefälle gleich viel Wasser durchließe (Parallelplatten: Durchfluss ∝ h³). Geprüft an exakten Lösungen (Platten, Streifen in Reihe und parallel). Raster ≈ 0,4 × 0,5 mm, periodische Zelle; ohne Trägheit, ohne Verformung des Gummis durch das Wasser, ohne Mikrotextur unter dem Raster.",
+  },
   titulo: { pt: "– simulação visual", en: "– visual simulation", de: "– visuelle Simulation" },
   pavimento: { pt: "Pavimento", en: "Pavement", de: "Fahrbahnbelag" },
+  comparar: { pt: "Comparar com", en: "Compare with", de: "Vergleichen mit" },
   aba_superficie: { pt: "Superfície", en: "Surface", de: "Oberfläche" },
   aba_agua: { pt: "Água", en: "Water", de: "Wasser" },
   aba_borracha: { pt: "Borracha", en: "Rubber", de: "Gummi" },
@@ -19,6 +44,11 @@ const TEXTOS = {
   cor_cinza: { pt: "Cinza", en: "Grey", de: "Grau" },
   reiniciar_vista: { pt: "Reiniciar vista", en: "Reset view", de: "Ansicht zurücksetzen" },
   altura_mm: { pt: "altura (mm)", en: "height (mm)", de: "Höhe (mm)" },
+  dica_toque: {
+    pt: "Um dedo: girar · Dois dedos: mover e zoom · Toque duplo: vista inicial",
+    en: "One finger: rotate · Two fingers: pan and zoom · Double tap: reset view",
+    de: "Ein Finger: drehen · Zwei Finger: verschieben und zoomen · Doppeltippen: Ausgangsansicht",
+  },
   dica_mouse: {
     pt: "Arrastar: girar · Shift + arrastar: mover · Roda: zoom",
     en: "Drag: rotate · Shift + drag: pan · Wheel: zoom",

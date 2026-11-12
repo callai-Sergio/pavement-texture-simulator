@@ -51,7 +51,9 @@ function contatoAtual(ctx, modelo, orcamento_ms) {
 function reagendar(aba) {
   if (reagendado) return;
   reagendado = true;
-  requestAnimationFrame(() => { reagendado = false; if (estado.aba === aba) renderizar(); });
+  // setTimeout (e não requestAnimationFrame): cada fatia é limitada por ORCAMENTO_MS e o navegador desenha entre as
+  // fatias; também avança em navegador sem interface e em aba em segundo plano.
+  setTimeout(() => { reagendado = false; if (estado.aba === aba) renderizar(); }, 0);
 }
 
 function construirMascara(b, p, escala) {                    // imagem ny × nx do contato (sentido da via na vertical)

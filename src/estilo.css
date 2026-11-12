@@ -116,6 +116,7 @@ footer {
   font-size: 12px; color: var(--suave); background: var(--cartao); border-top: 1px solid var(--borda);
 }
 .erro { color: var(--erro); }
+footer a { color: inherit; }
 
 .faixa {
   flex: 0 0 auto; height: 250px; display: grid; grid-template-columns: minmax(250px, 0.95fr) 1.7fr;

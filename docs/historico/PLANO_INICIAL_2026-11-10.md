@@ -103,5 +103,4 @@ Você pode abrir e opinar ao fim de cada etapa; o arquivo é regenerado inteiro 
 
 ## 8. Pontos de atenção
 
-- `texturelab_next` está no branch `feature/robust-skewness` e existe uma pasta `Resultados_v3.5` criada hoje às 15:01 com 8 medições. Este plano não toca em nenhum dos dois; o trabalho usa um branch novo a partir do `master`.
 - Os parâmetros dos modelos ilustrativos (rigidez da borracha, força do pêndulo) são valores típicos e não calibrados; a página dirá isso.

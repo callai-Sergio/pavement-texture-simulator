@@ -82,7 +82,7 @@ function desenharPercurso(cv, d) {
   traco(h.frac, Yf, K.destaque, d.ate); if (d.mostrarMu) traco(h.mu, Ym, K.pressao, d.ate);
   const xa = X(h.s_mm[Math.min(d.ate, n) - 1] || 0);
   ctx.strokeStyle = K.texto; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(xa, mT); ctx.lineTo(xa, H - mB); ctx.stroke(); ctx.setLineDash([]);
-  ctx.font = "11px system-ui, sans-serif"; ctx.textBaseline = "middle";
+  ctx.font = "10.5px Montserrat, system-ui, sans-serif"; ctx.textBaseline = "middle";
   ctx.fillStyle = K.destaque; ctx.textAlign = "left";
   for (const f of [0, 0.5, 1]) ctx.fillText(String(Math.round(f * 100)) + " %", W - mD + 3, Yf(f));
   if (d.mostrarMu) { ctx.fillStyle = K.pressao; ctx.textAlign = "right"; for (const m of [-muMax, 0, muMax]) ctx.fillText(m.toFixed(2), mE - 3, Ym(m)); }
@@ -113,19 +113,24 @@ function desenharDispersao(cv, d) {
     ctx.strokeStyle = K.suave; ctx.setLineDash([5, 4]); ctx.beginPath();
     ctx.moveTo(X(x0), Y(d.ajuste.a + d.ajuste.b * x0)); ctx.lineTo(X(x1), Y(d.ajuste.a + d.ajuste.b * x1)); ctx.stroke(); ctx.setLineDash([]);
   }
-  ctx.textBaseline = "alphabetic"; ctx.font = "10.5px system-ui, sans-serif";
+  ctx.textBaseline = "alphabetic"; ctx.font = "10.5px Montserrat, system-ui, sans-serif";
   for (const p of pts) {
     const cor = p.atual ? K.destaque : p.outro ? K.pressao : K.texto, y = p.y !== null ? p.y : (d.ajuste ? d.ajuste.a + d.ajuste.b * p.x : null);
     if (y === null) continue;
     ctx.beginPath(); ctx.arc(X(p.x), Y(y), p.atual || p.outro ? 5 : 3.2, 0, 2 * Math.PI);
     if (p.y === null) { ctx.strokeStyle = cor; ctx.lineWidth = 1.2; ctx.stroke(); } else { ctx.fillStyle = cor; ctx.fill(); }
-    if (p.atual || p.outro) { ctx.fillStyle = cor; ctx.textAlign = "left"; ctx.fillText(p.nome, X(p.x) + 7, Y(y) - 5); }
+    if (p.atual || p.outro) {                                     // rótulo à esquerda do ponto quando não cabe à direita
+      const cabe = X(p.x) + 7 + ctx.measureText(p.nome).width <= W - 2;
+      ctx.fillStyle = cor; ctx.textAlign = cabe ? "left" : "right"; ctx.fillText(p.nome, X(p.x) + (cabe ? 7 : -7), Y(y) - 5);
+    }
   }
-  ctx.font = "11px system-ui, sans-serif"; ctx.fillStyle = K.suave; ctx.textAlign = "center"; ctx.textBaseline = "top";
+  ctx.font = "10.5px Montserrat, system-ui, sans-serif"; ctx.fillStyle = K.suave; ctx.textAlign = "center"; ctx.textBaseline = "top";
   const nt = 4;
   for (let i = 0; i <= nt; i++) { const v = x0 + (x1 - x0) * i / nt; ctx.fillText(Math.abs(x1 - x0) < 0.5 ? v.toFixed(3) : v.toFixed(0), X(v), H - mB + 4); }
   ctx.fillText(d.textos.x, (mE + W - mD) / 2, H - 13);
   ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
   ctx.fillStyle = K.texto; ctx.fillText(d.textos.y, mE, 12);
-  ctx.fillStyle = K.suave; ctx.fillText(d.ajuste ? d.textos.ajuste : d.textos.calculando, mE, 25);
+  const nota = d.ajuste ? d.textos.ajuste : d.textos.calculando;
+  for (let px = 10.5; px >= 8 && (ctx.font = px + "px Montserrat, system-ui, sans-serif", ctx.measureText(nota).width > W - mE - 4); px -= 0.5);
+  ctx.fillStyle = K.suave; ctx.fillText(nota, mE, 25);
 }

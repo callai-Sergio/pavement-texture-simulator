@@ -46,7 +46,7 @@ function desenharCadeiaA(cv, d) {
   };
   linhaPerfil(d.limpo, K.suave, 0.8);
   linhaPerfil(d.lp, K.texto, 1.4);
-  ctx.font = "11px system-ui, sans-serif";
+  ctx.font = "10.5px Montserrat, system-ui, sans-serif";
   for (const s of d.msd.segmentos) {
     if (!isFinite(s.msd)) continue;
     const np = s.fim - s.inicio, meio = s.inicio + Math.floor(np / 2), rampa = (i, dz) => s.rampa[0] + s.rampa[1] * (i - s.inicio) + dz;
@@ -86,15 +86,15 @@ function desenharPerfilSL(cv, d) {
     ctx.stroke();
   };
   curva(d.x, Y1, K.suave, 0.8);
-  if (d.S > 0) curva(d.suave, Y1, "#2f6fbf", 1.2);
+  if (d.S > 0) curva(d.suave, Y1, K.destaque, 1.2);
   curva(d.media, Y1, K.pressao, 2);
   ctx.strokeStyle = K.borda; ctx.beginPath(); ctx.moveTo(mE, hTopo); ctx.lineTo(W - mD, hTopo); ctx.stroke();
   ctx.strokeStyle = K.borda; ctx.beginPath(); ctx.moveTo(mE, Y2(0)); ctx.lineTo(W - mD, Y2(0)); ctx.stroke();
   curva(d.banda, Y2, K.texto, 1.2);
   barraVertical(ctx, K, 8, (v) => Y2(lo2) - v * esc, esc > 60 ? 0.1 : 1);
-  ctx.font = "11px system-ui, sans-serif"; ctx.textAlign = "left";
+  ctx.font = "10.5px Montserrat, system-ui, sans-serif"; ctx.textAlign = "left";
   let x = mE + 4;
-  for (const [txt, cor] of [[d.textos.bruto, K.suave], ...(d.S > 0 ? [[d.textos.suave, "#2f6fbf"]] : []), [d.textos.media, K.pressao]]) {
+  for (const [txt, cor] of [[d.textos.bruto, K.suave], ...(d.S > 0 ? [[d.textos.suave, K.destaque]] : []), [d.textos.media, K.pressao]]) {
     ctx.fillStyle = cor; ctx.fillText(txt, x, 13); x += ctx.measureText(txt).width + 14;
   }
   ctx.fillStyle = K.texto; ctx.fillText(d.textos.banda, mE + 4, hTopo + 14);
@@ -144,7 +144,7 @@ function desenharEspectro(cv, d) {
     if ((k10 === 0 || k10 === 3 || k10 === 7) && X(k) + lw / 2 < W - 46) ctx.fillText(lam >= 1 ? String(Math.round(lam)) : String(Math.round(lam * 100) / 100), X(k) + lw / 2, H - mB + 4);
   });
   ctx.textAlign = "right"; ctx.fillText(d.textos.x, W - 4, H - mB + 4);
-  ctx.textBaseline = "alphabetic"; ctx.textAlign = "left"; ctx.font = "11px system-ui, sans-serif";
+  ctx.textBaseline = "alphabetic"; ctx.textAlign = "left"; ctx.font = "10.5px Montserrat, system-ui, sans-serif";
   let x = mE;
   for (const [txt, cor] of [[d.textos.antes, K.suave], [d.textos.depois, K.destaque], [d.textos.transmissao, K.pressao]]) {
     ctx.fillStyle = cor; ctx.fillText(txt, x, 14); x += ctx.measureText(txt).width + 12;

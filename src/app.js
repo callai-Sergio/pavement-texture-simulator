@@ -152,6 +152,8 @@ function iniciar() {
   mostrarSuperficies(indice("sup") || 0, indice("comparar"), { agua: args.has("nivel") ? Number(args.get("nivel")) : undefined });
   if (visoes.A) visoes.A.desenhar();
   document.body.dataset.estado = visoes.A ? "ok" : "sem-webgl";
+  // Os gráficos (canvas) só usam a fonte da marca depois de carregada: redesenha uma vez quando ela chegar.
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (document.body.dataset.estado !== "erro") renderizar(); });
 }
 
 // Mostra o painel da aba atual antes do primeiro desenho (os gráficos precisam de largura).

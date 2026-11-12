@@ -14,6 +14,9 @@
   <label class="campo"><span data-t="pavimento"></span>
     <select id="sel-superficie"></select>
   </label>
+  <label class="campo"><span data-t="comparar"></span>
+    <select id="sel-comparar"></select>
+  </label>
   <div class="idiomas" id="idiomas" role="group"></div>
 </header>
 
@@ -21,8 +24,13 @@
 
 <main>
   <section class="palco">
-    <div class="vista3d">
+    <div class="vista3d" id="vista3d">
       <canvas id="tela3d" tabindex="0"></canvas>
+      <div class="caixa-b" id="caixa-b" hidden>
+        <canvas id="tela3d-b"></canvas>
+        <span class="rotulo" id="rotulo-b"></span>
+      </div>
+      <span class="rotulo a" id="rotulo-a"></span>
       <p class="aviso" id="sem-webgl" hidden data-t="sem_webgl"></p>
       <p class="dica" data-t="dica_mouse"></p>
       <div class="legenda" id="legenda">

@@ -6,6 +6,7 @@ const IDIOMAS = ["pt", "en", "de"];
 const TEXTOS = {
   titulo: { pt: "– simulação visual", en: "– visual simulation", de: "– visuelle Simulation" },
   pavimento: { pt: "Pavimento", en: "Pavement", de: "Fahrbahnbelag" },
+  comparar: { pt: "Comparar com", en: "Compare with", de: "Vergleichen mit" },
   aba_superficie: { pt: "Superfície", en: "Surface", de: "Oberfläche" },
   aba_agua: { pt: "Água", en: "Water", de: "Wasser" },
   aba_borracha: { pt: "Borracha", en: "Rubber", de: "Gummi" },

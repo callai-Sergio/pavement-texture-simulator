@@ -90,8 +90,9 @@ function criarVisao3D(canvas) {
     nx: 0, ny: 0, passo: 1, z: null, nIndices: 0, exagero: 1,
     cx: 1, cy: 1,                                   // tamanho do recorte em mm
     azimute: 0, elevacao: 0, distancia: 1, alvo: [0, 0, 0],
-    fundo: [0.9, 0.9, 0.9], sujo: false, quadros: 0,
+    fundo: [0.9, 0.9, 0.9], sujo: false, quadros: 0, aoMudar: null,
   };
+  const avisar = () => { if (e.aoMudar) e.aoMudar(); };   // câmera mudou pelo usuário (comparação: a outra vista acompanha)
 
   const enviar = (nome, dados) => {
     gl.bindBuffer(gl.ARRAY_BUFFER, buffers[nome]);
@@ -149,6 +150,7 @@ function criarVisao3D(canvas) {
     const meiaAltura = Math.tan(35 * Math.PI / 360);
     e.distancia = 0.62 * Math.max(e.cx / (meiaAltura * aspecto), (e.cy + e.cx * 0.25) / meiaAltura);
     pedirQuadro();
+    avisar();
   }
 
   // z: Float32Array (ny × nx, linha a linha) em mm; passo em mm.
@@ -197,6 +199,7 @@ function criarVisao3D(canvas) {
       e.elevacao = Math.min(Math.max(e.elevacao + dy * 0.006, 0.05), Math.PI / 2 - 0.01);
     }
     pedirQuadro();
+    avisar();
   });
   const soltar = () => { arrasto = null; };
   canvas.addEventListener("pointerup", soltar);
@@ -207,6 +210,7 @@ function criarVisao3D(canvas) {
     const d = e.distancia * Math.exp(ev.deltaY * 0.0012), base = Math.max(e.cx, e.cy);
     e.distancia = Math.min(Math.max(d, base * 0.03), base * 6);
     pedirQuadro();
+    avisar();
   }, { passive: false });
   canvas.addEventListener("dblclick", reiniciarVista);
   new ResizeObserver(pedirQuadro).observe(canvas);
@@ -220,6 +224,10 @@ function criarVisao3D(canvas) {
     definirFundo(rgb) { e.fundo = rgb; pedirQuadro(); },
     reiniciarVista,
     desenhar,
+    // Câmera (para a vista de comparação acompanhar a principal).
+    get camera() { return { azimute: e.azimute, elevacao: e.elevacao, distancia: e.distancia, alvo: e.alvo.slice() }; },
+    set camera(c) { Object.assign(e, { azimute: c.azimute, elevacao: c.elevacao, distancia: c.distancia, alvo: c.alvo.slice() }); pedirQuadro(); },
+    set aoMudarCamera(f) { e.aoMudar = f; },
     get quadros() { return e.quadros; },
   };
 }

@@ -1,6 +1,6 @@
 # Simulador de textura de pavimento: dados, modelos e verificação
 
-*White paper técnico · Sérgio Copetti Callai · novembro de 2026 · versão do simulador: main + PR #7*
+*White paper técnico · Sérgio Copetti Callai · novembro de 2026 · versão do simulador: main + água sob o pneu*
 
 ## Resumo
 
@@ -134,7 +134,7 @@ Python/NumPy/SciPy, uma solução analítica conhecida ou a saída do TextureLab
 montada num Chrome sem interface e conferem cada aba, a comparação lado a lado, o layout de celular e os três
 idiomas.
 
-Estado atual: **66 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
+Estado atual: **70 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
 quando ela é definida.
 
 | Modelo | Referência independente | Tolerância |
@@ -152,6 +152,7 @@ quando ela é definida.
 | Pêndulo elástico | contato de Winkler exato em cada passo | 10⁻⁹ mm |
 | Pêndulo viscoelástico | solução fechada de Kelvin–Voigt em contato total numa senoide | 10⁻⁶ relativo |
 | Filme espremido (pêndulo molhado) | integração numérica da equação de Reynolds (SciPy, LSODA) | 10⁻⁶ relativo |
+| Água sob o pneu | tempo para secar = inverso exato do filme espremido; manchas = componentes conexas (SciPy); limites | 10⁻⁹ relativo; exato |
 | Aquaplanagem | a equação nas unidades originais (mph, psi, polegadas) numa grade de 144 casos; um caso calculado à mão | 10⁻⁹ relativo; 0,4 km/h |
 | Ajuste SRT × modelo | regressão e "deixando um de fora" em NumPy | exato |
 
@@ -333,6 +334,12 @@ maior, que furam o filme. Contra o SRT, o contato seco dá r = 0,28 a 0,55 confo
 "deixando um de fora" de 9,9 a 10,1, igual ao desvio do SRT. **Também não prevê o SRT.** O que o modelo mostra bem é
 **onde** a água fica: na frente da sapata e sobre manchas largas e lisas.
 
+**Quanto a quantidade de água importa no pêndulo.** Pouco. No PA 1, a sapata toca 32,7 % do perfil a seco; molhada, a
+parte seca cai para 2,5 % com filme de 0,005 mm e fica em 2,1 % de 0,05 a 0,3 mm. No tempo longo o filme deixa de
+depender de h0: h → (η·b²/(2·p·t))^½. A queda acontece ao molhar; mais água quase não muda o resultado. Isso combina
+com a norma, que pede a superfície molhada sem fixar a lâmina. A 2,9 m/s a sustentação hidrodinâmica da sapata não
+foi modelada.
+
 **Limites.** A água não muda a geometria do contato (não há sustentação hidrodinâmica). A pressão e a largura da
 mancha são as do passo atual (aproximação quase estática). O tempo de cada ponto é contado desde a frente da sapata.
 
@@ -371,6 +378,45 @@ uso quantitativo, confira os coeficientes com a fonte primária.
   dinâmica da água e a do pneu.
 - As velocidades **não foram comparadas com ensaios** nos pavimentos medidos.
 
+### 4.8 Pneu na pista molhada (aba Borracha: "pista molhada")
+
+**O que faz.** Junta o contato da aba Borracha com a aquaplanagem. Com pista seca, o contato é o da seção 4.3. Com
+água:
+1. **Carga na água.** A pressão hidrodinâmica da água que entra sob a pegada é da ordem de ½·ρ·V². A sustentação
+   cresce com V² e iguala a carga na velocidade de aquaplanagem Vp. A fração da carga levada pela água é
+   f = min(1, (V/Vp)²), com Vp de Gallaway (seção 4.7). É a mesma hipótese que está por trás da fórmula de Horne e do
+   modelo de três zonas de Moore.
+2. **Contato que sobra.** O contato real é recalculado com a pressão que sobra, p·(1 − f), no modelo escolhido (molas
+   ou sólido elástico). Mais água ou mais velocidade baixam Vp ou sobem V, então o contato encolhe e zera em Vp.
+3. **Seco × molhado.** Cada mancha de contato (região contígua da malha) espreme o filme como no pêndulo. O tempo
+   para o filme cair de h0 até a microtextura é t_s = η·b²/(2·p)·(1/h_crit² − 1/h0²). A mancha atravessa a pegada em
+   T = L/V e fica seca na fração 1 − t_s/T da passagem.
+
+**Exemplo (PA 1, carro, 2,2 bar, sulco de 8 mm, 2 mm de água, sólido elástico).**
+
+| Velocidade | Carga na água | Contato real | Contato seco |
+|---|---|---|---|
+| 0 km/h | 0 % | 8,7 % | 8,7 % |
+| 40 km/h | 16 % | 7,0 % | 6,8 % |
+| 80 km/h | 66 % | 2,7 % | 2,6 % |
+| 95 km/h | 93 % | 0,4 % | 0,4 % |
+| ≥ 99 km/h (Vp) | 100 % | 0 | 0 |
+
+Na escala do pneu a pressão nas manchas é alta (cerca de 2,5 MPa), então quase todo o contato que sobra seca a
+tempo; o efeito dominante da água é **tirar carga** do contato.
+
+**Verificação.** O tempo para secar é o inverso exato do filme espremido. As manchas são iguais às componentes
+conexas do SciPy. Os limites conferem: passagem instantânea não deixa nada seco, passagem infinita deixa todo o
+contato seco, e a carga na água vale 1 em Vp. Na página, o contato cai com a velocidade e zera acima de Vp.
+
+**Limites.**
+- A divisão da carga por (V/Vp)² é uma aproximação de primeira ordem. Modelos numéricos mostram uma curva parecida,
+  mas não idêntica.
+- O recorte de 100 × 32 mm representa a pegada inteira; não há variação da frente para trás.
+- Vp herda as ressalvas de Gallaway (seção 4.7).
+- A curva contato × velocidade usa o modelo de molas, que é instantâneo; a tabela usa o modelo escolhido.
+- O resultado **não foi comparado com medições**.
+
 ## 5. Resumo do que é medido, verificado, suposto e ilustrativo
 
 | Tipo | Itens |
@@ -381,18 +427,18 @@ uso quantitativo, confira os coeficientes com a fonte primária.
 | **Suposto (ajustável na página)** | E e tan δ das borrachas, pressão e carga dos pneus de exemplo, filme d'água inicial h0, altura da microtextura h_crit, intensidade da chuva |
 | **Ilustrativo** | desenho do pneu na água (fração molhada), cores e exagero vertical do 3D, animações |
 | **Comparado com campo** | pêndulo × SRT: **não prevê** (seções 4.5 e 4.6) |
-| **Não comparado com campo** | área de contato real, escoamento sob a borracha, velocidade de aquaplanagem, tempo de chuva |
+| **Não comparado com campo** | área de contato real, escoamento sob a borracha, velocidade de aquaplanagem, contato na pista molhada, tempo de chuva |
 
 ## 6. Como reproduzir
 
 ```
 python tools/gerar.py dados/superficies_publicas.json -o build/index.html     # página
-pytest tests                                                                   # 66 testes
+pytest tests                                                                   # 70 testes
 TEXTURELAB_PIPELINE=<pasta pipeline do TextureLab> pytest tests/test_filtros.py  # comparação direta com o TextureLab
 ```
 
 Cada modelo é uma função pura em `src/` (por exemplo, `contato.js`, `escoamento.js`, `pendulo.js` e
-`aquaplanagem.js`), com a equação escrita no cabeçalho do arquivo. Os resumos de cada validação estão em
+`aquaplanagem.js`, `agua_pneu.js`), com a equação escrita no cabeçalho do arquivo. Os resumos de cada validação estão em
 `docs/MODELOS.md`.
 
 ## 7. Próximos passos

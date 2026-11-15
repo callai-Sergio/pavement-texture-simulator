@@ -52,6 +52,36 @@ function desenharPneuAgua(cv, d) {
   ctx.fillText(d.textos.pegada.replace("{p}", Math.round(molhada * 100)), cx, H - 10);
 }
 
+// Contato real (linha cheia) e seco (tracejada), em % do recorte, contra a velocidade; Vp marcado; velocidade atual.
+// curvas: [{ nome, cor, real: [[v, %]], seco: [[v, %]], vp }]
+function desenharContatoVelocidade(cv, curvas, v_kmh, textos) {
+  const q = preparar2D(cv);
+  if (!q) return;
+  const { ctx, W, H } = q, K = coresDoTema(), mE = 30, mD = 8, mT = 22, mB = 28;
+  let y1 = 5;
+  for (const c of curvas) for (const [, y] of c.real) y1 = Math.max(y1, y);
+  y1 = Math.ceil(y1 / 5) * 5;
+  const X = (v) => mE + v / 160 * (W - mE - mD), Y = (y) => mT + (1 - y / y1) * (H - mT - mB);
+  ctx.strokeStyle = K.borda; ctx.lineWidth = 1; ctx.fillStyle = K.suave; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (let y = 0; y <= y1 + 1e-9; y += y1 / 4) { ctx.beginPath(); ctx.moveTo(mE, Y(y)); ctx.lineTo(W - mD, Y(y)); ctx.stroke(); ctx.fillText(num(y, 0) + "%", mE - 3, Y(y)); }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (let v = 0; v <= 160; v += 40) ctx.fillText(String(v), X(v), H - mB + 3);
+  ctx.fillText(textos.x, (mE + W - mD) / 2, H - 13);
+  ctx.strokeStyle = K.texto; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(X(v_kmh), mT); ctx.lineTo(X(v_kmh), H - mB); ctx.stroke(); ctx.setLineDash([]);
+  for (const c of curvas) {
+    for (const [serie, traco] of [[c.real, []], [c.seco, [4, 3]]]) {
+      ctx.strokeStyle = c.cor; ctx.lineWidth = 1.8; ctx.setLineDash(traco); ctx.beginPath();
+      serie.forEach(([v, y], i) => ctx[i ? "lineTo" : "moveTo"](X(v), Y(y))); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    if (c.vp <= 160) { ctx.fillStyle = c.cor; ctx.beginPath(); ctx.arc(X(c.vp), Y(0), 4, 0, 2 * Math.PI); ctx.fill(); }
+  }
+  ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+  let x = 4;
+  const itens = [...curvas.map((c) => [c.nome, c.cor]), ["— " + textos.real, K.suave], ["- - " + textos.seco, K.suave]];
+  for (const [txt, cor] of itens) { ctx.fillStyle = cor; ctx.fillText(txt, x, 13); x += ctx.measureText(txt).width + 10; }
+}
+
 // d: { curvas: [{ nome, cor, pontos: [[lamina, v]], atual: [lamina, v] }], v_kmh, textos: { x, y, v } }
 function desenharCurvaAqua(cv, d) {
   const q = preparar2D(cv);

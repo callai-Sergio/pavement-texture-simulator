@@ -101,10 +101,17 @@ function desenharCorte(cv, d) {
   for (let i = 0; i < n; i++) ctx.lineTo(X(i), Y(d.z[i]));
   ctx.lineTo(mE + n * d.dx_mm * sx, H - mB); ctx.closePath(); ctx.fillStyle = K.pavimento; ctx.fill();
 
+  if (d.agua) {                                          // água nos vazios entre a borracha e o pavimento
+    ctx.fillStyle = K.agua; ctx.globalAlpha = 0.6; ctx.beginPath();          // área contínua: da face da borracha ao pavimento
+    ctx.moveTo(X(0), Y(Math.max(d.borda[0], d.z[0])));
+    for (let i = 1; i < n; i++) ctx.lineTo(X(i), Y(Math.max(d.borda[i], d.z[i])));
+    for (let i = n - 1; i >= 0; i--) ctx.lineTo(X(i), Y(d.z[i]));
+    ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+  }
   ctx.lineWidth = 3; ctx.lineCap = "round";
   for (let i = 0; i + 1 < n; i++) {
     if (d.p[i] <= 0) continue;
-    ctx.strokeStyle = rgbPressao(d.p[i] / d.pEscala);
+    ctx.strokeStyle = d.agua && d.seco && d.seco[i] < 0.5 ? "rgb(140,204,247)" : rgbPressao(d.p[i] / d.pEscala);
     ctx.beginPath(); ctx.moveTo(X(i), Y(d.z[i])); ctx.lineTo(X(i + 1), Y(d.z[i + 1])); ctx.stroke();
   }
   ctx.lineCap = "butt";

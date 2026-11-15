@@ -12,6 +12,7 @@
 | 8 | Versão para celular: layout estreito (até 390 px) e toque na vista 3D (girar, pinça, mover, toque duplo) | pronta |
 | 9 | Identidade visual (design system Sérgio Callai) e app Android (APK com a página dentro, `android/build_apk.sh`) | pronta; APK ainda não testado num aparelho |
 | 10 | Pêndulo molhado (três zonas de Moore) e aquaplanagem de pneu (Gallaway 1979) na aba Água | pronta |
+| 11 | Pneu na pista molhada na aba Borracha: carga na água (V/Vp)², contato que sobra, seco × molhado | pronta |
 | — | White paper: [WHITE_PAPER.md](WHITE_PAPER.md) (dados, modelos, verificação, limites) | pronto |
 | — | Confirmar o SRT (abaixo) e publicar a página (o endereço entra na citação do README) | a decidir |
 

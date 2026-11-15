@@ -4,6 +4,31 @@
 const IDIOMAS = ["pt", "en", "de"];
 
 const TEXTOS = {
+  borracha_agua: { pt: "Pista molhada (água sob o pneu)", en: "Wet road (water under the tyre)", de: "Nasse Fahrbahn (Wasser unter dem Reifen)" },
+  borracha_agua_nota: {
+    pt: "A água que entra sob a pegada carrega parte da carga, que cresce como (V/Vp)² e chega a 100 % na velocidade de aquaplanagem Vp (Gallaway, pelo MPD, pressão e sulco). O contato real é recalculado com a pressão que sobra, então encolhe com mais água ou mais velocidade. Em cada mancha de contato a borracha espreme o filme (Reynolds, como no pêndulo): se ele fica mais fino que a microtextura (2 µm) antes de a mancha sair da pegada, o contato fica seco, com aderência; se não, fica molhado.",
+    en: "Water entering under the footprint carries part of the load, growing as (V/Vp)² and reaching 100 % at the hydroplaning speed Vp (Gallaway, from MPD, pressure and tread). The real contact is recomputed with the remaining pressure, so it shrinks with more water or more speed. In each contact patch the rubber squeezes the film (Reynolds, as in the pendulum): if it gets thinner than the microtexture (2 µm) before the patch leaves the footprint, the contact is dry, with adhesion; otherwise it stays wet.",
+    de: "Wasser unter der Aufstandsfläche trägt einen Teil der Last, der wie (V/Vp)² wächst und bei der Aquaplaning-Geschwindigkeit Vp 100 % erreicht (Gallaway, aus MPD, Druck und Profiltiefe). Der echte Kontakt wird mit dem verbleibenden Druck neu berechnet und schrumpft daher mit mehr Wasser oder mehr Geschwindigkeit. In jeder Kontaktfläche presst der Gummi den Film heraus (Reynolds, wie beim Pendel): wird er dünner als die Mikrotextur (2 µm), bevor die Fläche die Aufstandsfläche verlässt, ist der Kontakt trocken, mit Haftung; sonst bleibt er nass.",
+  },
+  borracha_agua_fora: {
+    pt: "Pressão acima da faixa de pneus de carro: a fórmula de aquaplanagem não foi ajustada para pneus de caminhão.",
+    en: "Pressure above the passenger-car range: the hydroplaning formula was not fitted for truck tyres.",
+    de: "Druck oberhalb des Pkw-Bereichs: die Aquaplaning-Formel wurde nicht für Lkw-Reifen angepasst.",
+  },
+  borracha_agua_carga: { pt: "água carrega {f} % da carga", en: "water carries {f} % of the load", de: "Wasser trägt {f} % der Last" },
+  borracha_agua_titulo: { pt: "Contato × velocidade na pista molhada", en: "Contact × speed on the wet road", de: "Kontakt × Geschwindigkeit auf nasser Fahrbahn" },
+  borracha_agua_grafico_nota: {
+    pt: "Linha cheia: contato real; tracejada: a parte seca (com aderência). O ponto no zero é a velocidade de aquaplanagem. Curva com o modelo de molas (instantâneo); a tabela usa o modelo escolhido.",
+    en: "Solid line: real contact; dashed: the dry part (with adhesion). The dot at zero is the hydroplaning speed. Curve with the spring model (instant); the table uses the chosen model.",
+    de: "Volle Linie: echter Kontakt; gestrichelt: der trockene Teil (mit Haftung). Der Punkt bei null ist die Aquaplaning-Geschwindigkeit. Kurve mit dem Federmodell (sofort); die Tabelle nutzt das gewählte Modell.",
+  },
+  borracha_agua_eixo_x: { pt: "velocidade (km/h)", en: "speed (km/h)", de: "Geschwindigkeit (km/h)" },
+  borracha_agua_real: { pt: "contato real", en: "real contact", de: "echter Kontakt" },
+  borracha_agua_seco: { pt: "contato seco", en: "dry contact", de: "trockener Kontakt" },
+  borracha_agua_molhado: { pt: "contato molhado", en: "wet contact", de: "nasser Kontakt" },
+  borracha_agua_vazio: { pt: "água nos vazios", en: "water in the voids", de: "Wasser in den Hohlräumen" },
+  borracha_r_agua_carga: { pt: "Carga levada pela água", en: "Load carried by the water", de: "Vom Wasser getragene Last" },
+  borracha_r_area_seca: { pt: "Contato seco (com aderência)", en: "Dry contact (with adhesion)", de: "Trockener Kontakt (mit Haftung)" },
   agua_modo_aquaplanagem: { pt: "Aquaplanagem (pneu)", en: "Hydroplaning (tyre)", de: "Aquaplaning (Reifen)" },
   agua_explica_aquaplanagem: {
     pt: "Um pneu de carro roda sobre uma lâmina d'água acima da textura. Quanto mais rápido, mais a água entra sob a pegada; na velocidade de aquaplanagem o pneu perde o contato. A textura do pavimento (pelo MPD), o sulco e a pressão do pneu aumentam essa velocidade; a lâmina d'água a diminui.",

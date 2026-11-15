@@ -210,3 +210,14 @@ def test_aquaplanagem_dos_dois_pavimentos(pagina):
     pa, iso = (numero(v) for v in valor_da_linha(dom, "tabela-agua", "Hydroplaning speed"))
     assert 60 < iso < pa < 140                            # PA 1 tem muito mais textura que ISO 1
     assert valor_da_linha(dom, "tabela-agua", "At the chosen speed") == ["contact", "hydroplanes"]
+
+
+def test_pneu_na_pista_molhada_contato_cai_com_a_velocidade(pagina):
+    contato = {}
+    for v in (0, 60, 120):
+        dom = abrir(pagina, f"lang=en&aba=borracha&modelo=winkler&sup=8&molhado=1&lamina=2&vel={v}", tempo_ms=15000)
+        contato[v] = numero(valor_da_linha(dom, "tabela-borracha", "Real contact, share")[0])
+        seco = numero(valor_da_linha(dom, "tabela-borracha", "Dry contact")[0])
+        assert 0 <= seco <= contato[v] + 1e-9
+    vp = numero(valor_da_linha(dom, "tabela-borracha", "Hydroplaning speed")[0])
+    assert vp < 120 and contato[0] > contato[60] > contato[120] == 0       # acima de Vp: aquaplanagem, nenhum contato

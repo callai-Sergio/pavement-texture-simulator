@@ -39,18 +39,37 @@ function desenharSapata(cv, d) {
   ctx.beginPath(); ctx.moveTo(X(x0), mT); ctx.lineTo(X(x0 + Lc), mT);
   for (let i = s.m - 1; i >= 0; i--) ctx.lineTo(X((s.inicio + i) * dx), Y(face(i)));
   ctx.closePath(); ctx.fillStyle = K.borracha; ctx.fill();
+  if (s.agua) {                                       // filme d'água (exagerado na escala vertical) fora das manchas de contato
+    const hv = Math.max(s.agua.h0_mm, 2.5 / sy);
+    ctx.fillStyle = K.agua; ctx.globalAlpha = 0.55;
+    for (let j = a; j < b; j++) {
+      const i = j - s.inicio, sob = i >= 0 && i < s.m;
+      if (sob && s.p[i] > 0) continue;
+      const topo = sob ? Math.min(z[j] + hv, face(i)) : z[j] + hv;
+      if (topo <= z[j]) continue;
+      ctx.beginPath(); ctx.moveTo(X(j * dx), Y(z[j])); ctx.lineTo(X(j * dx), Y(topo)); ctx.lineTo(X((j + 1) * dx), Y(topo)); ctx.lineTo(X((j + 1) * dx), Y(z[j + 1])); ctx.closePath(); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
   let pmax = 0;
   for (let i = 0; i < s.m; i++) pmax = Math.max(pmax, s.p[i]);
   ctx.lineWidth = 3; ctx.lineCap = "round";
   for (let i = 0; i + 1 < s.m; i++) {
     if (s.p[i] <= 0) continue;
-    ctx.strokeStyle = rgbPressao(s.p[i] / (pmax || 1));
+    ctx.strokeStyle = s.agua && !s.seco[i] ? K.agua : rgbPressao(s.p[i] / (pmax || 1));       // com água: azul = ainda molhado
     ctx.beginPath(); ctx.moveTo(X((s.inicio + i) * dx), Y(z[s.inicio + i])); ctx.lineTo(X((s.inicio + i + 1) * dx), Y(z[s.inicio + i + 1])); ctx.stroke();
   }
   ctx.lineCap = "butt";
   // seta do sentido de deslizamento e textos
   ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.fillText(d.textos.borracha + "  →", X(x0) + 6, mT + 13);
   ctx.fillStyle = K.texto; ctx.fillText(d.textos.pavimento, mE + 4, H - mB - 5);
+  if (s.agua) {                                        // legenda: seco (cor da pressão) × molhado (azul)
+    let lx = X(x0) + 6; const ly = mT + 29;                // segunda linha dentro da borracha, abaixo do rótulo
+    for (const [txt, cor] of [[d.textos.seco, rgbPressao(0.75)], [d.textos.molhado, K.agua]]) {
+      ctx.fillStyle = cor; ctx.fillRect(lx, ly - 9, 9, 9); lx += 13;
+      ctx.fillStyle = "#fff"; ctx.fillText(txt, lx, ly); lx += ctx.measureText(txt).width + 12;
+    }
+  }
   ctx.fillStyle = K.suave; ctx.textAlign = "right"; ctx.fillText(d.textos.escala.replace("{v}", (sy / sx).toFixed(0)), W - mD, H - mB - 5);
   ctx.textAlign = "center"; ctx.textBaseline = "top";
   for (let mm = Math.ceil(a * dx / 2) * 2; mm <= b * dx; mm += 2) {
@@ -78,8 +97,9 @@ function desenharPercurso(cv, d) {
     for (let i = 0; i < Math.min(n, ate); i += salto) ctx[i ? "lineTo" : "moveTo"](X(h.s_mm[i]), Y(v[i]));
     ctx.stroke();
   };
-  ctx.globalAlpha = 0.25; traco(h.frac, Yf, K.destaque, n); if (d.mostrarMu) traco(h.mu, Ym, K.pressao, n); ctx.globalAlpha = 1;
-  traco(h.frac, Yf, K.destaque, d.ate); if (d.mostrarMu) traco(h.mu, Ym, K.pressao, d.ate);
+  const seco = d.mostrarSeco && h.seco.length === n;
+  ctx.globalAlpha = 0.25; traco(h.frac, Yf, K.destaque, n); if (seco) traco(h.seco, Yf, rgbPressao(0.75), n); if (d.mostrarMu) traco(h.mu, Ym, K.pressao, n); ctx.globalAlpha = 1;
+  traco(h.frac, Yf, K.destaque, d.ate); if (seco) traco(h.seco, Yf, rgbPressao(0.75), d.ate); if (d.mostrarMu) traco(h.mu, Ym, K.pressao, d.ate);
   const xa = X(h.s_mm[Math.min(d.ate, n) - 1] || 0);
   ctx.strokeStyle = K.texto; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(xa, mT); ctx.lineTo(xa, H - mB); ctx.stroke(); ctx.setLineDash([]);
   ctx.font = "10.5px Montserrat, system-ui, sans-serif"; ctx.textBaseline = "middle";
@@ -87,10 +107,14 @@ function desenharPercurso(cv, d) {
   for (const f of [0, 0.5, 1]) ctx.fillText(String(Math.round(f * 100)) + " %", W - mD + 3, Yf(f));
   if (d.mostrarMu) { ctx.fillStyle = K.pressao; ctx.textAlign = "right"; for (const m of [-muMax, 0, muMax]) ctx.fillText(m.toFixed(2), mE - 3, Ym(m)); }
   ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
-  let x = mE;
-  for (const [txt, cor] of [[d.textos.frac, K.destaque], ...(d.mostrarMu ? [[d.textos.mu, K.pressao]] : [])]) {
-    ctx.fillStyle = cor; ctx.fillText(txt, x, 15); x += ctx.measureText(txt).width + 14;
+  const itens = [[d.textos.frac, K.destaque], ...(seco ? [[d.textos.seco, rgbPressao(0.75)]] : []), ...(d.mostrarMu ? [[d.textos.mu, K.pressao]] : [])];
+  for (let px = 10.5; px >= 8; px -= 0.5) {             // a legenda encolhe até caber na largura
+    ctx.font = px + "px Montserrat, system-ui, sans-serif";
+    if (itens.reduce((s, [txt]) => s + ctx.measureText(txt).width + 12, 0) <= W - 8) break;
   }
+  let x = 4;
+  for (const [txt, cor] of itens) { ctx.fillStyle = cor; ctx.fillText(txt, x, 15); x += ctx.measureText(txt).width + 12; }
+  ctx.font = "10.5px Montserrat, system-ui, sans-serif";
   ctx.fillStyle = K.suave; ctx.textAlign = "center"; ctx.textBaseline = "top";
   for (let s = 0; s <= total; s += 20) if (X(s) < W - 95) ctx.fillText(String(s), X(s), H - mB + 4);
   ctx.textAlign = "right"; ctx.fillText(d.textos.x, W - 4, H - mB + 4); ctx.textBaseline = "alphabetic";

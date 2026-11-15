@@ -18,6 +18,7 @@ import pytest
 
 SRC = Path(__file__).resolve().parent.parent / "src"
 PRELUDIO = ("const P = require(process.argv[1] + '/pendulo.js'), B = require(process.argv[1] + '/borracha.js');\n"
+            "const S = require(process.argv[1] + '/parametros_sapata.js');\n"
             "const e = JSON.parse(require('fs').readFileSync(0, 'utf8'));\n")
 
 
@@ -149,3 +150,67 @@ def test_pendulo_molhado_frente_molhada_atras_seco_e_tendencias():
     """, {"z": z})
     assert r["frente"] == 0 and r["hf_frente"] == pytest.approx(0.05)    # a frente acabou de entrar: filme inteiro
     assert r["seco3"] > r["seco1"] and r["seco_vs_contato"] and r["sem_agua"]
+
+
+# ------------------------------------------------------------------ Zener / Prony e faixas paralelas
+
+def test_zener_em_contato_total_tem_solucao_fechada():
+    """z = h·sin(qx), contato total, regime permanente. Cada elemento vê g oscilar com ω = q·v; a pressão é
+    p = k′(ω)·g + k″(ω)·ġ/ω com k* = k0 + Σ k_j·iωτ_j/(1 + iωτ_j). Então ⟨p·z′⟩ = ½·k″·h²·q e ⟨p⟩ = F/(L·b):
+        μ_h = k″(ω)·h²·q·L·b / (2·F).
+    A integração é exata para g linear em cada passo; com g senoidal o erro cai com (ω·Δt)²: confere-se o valor e a ordem."""
+    lam, h, F, b, Lc, v, esp = 2.0, 0.002, 22.2, 76.2, 10.0, 2900.0, 6.35       # h pequeno: a rigidez dinâmica não solta o contato
+    E0, termos = 3.0, [{"E": 27.0, "tau": 7e-5}, {"E": 9.0, "tau": 6e-4}]            # dois braços (Prony)
+    w = 2 * np.pi * v / lam
+    k2 = sum(t["E"] / esp * w * t["tau"] / (1 + (w * t["tau"]) ** 2) for t in termos)
+    esperado = k2 * h * h * (2 * np.pi / lam) * Lc * b / (2 * F)
+    erros = []
+    for passo in (0.05, 0.0125):
+        n = int(260 / passo)
+        z = h * np.sin(2 * np.pi * np.arange(n) * passo / lam)
+        js = node("""
+          const s = P.criarPendulo({z: Float64Array.from(e.z), passo: e.passo},
+            {borracha: {E0: e.E0, termos: e.termos}, contato_mm: e.Lc, forca_N: e.F, largura_mm: e.b, v_mm_s: e.v, percurso_mm: 200});
+          s.avancar(1e9);
+          console.log(JSON.stringify({mu: s.hist.mu.slice(-400), frac: Math.min(...s.hist.frac)}));""",
+                  {"z": z.tolist(), "passo": passo, "E0": E0, "termos": termos, "Lc": Lc, "F": F, "b": b, "v": v})
+        assert js["frac"] == 1.0
+        erros.append(abs(np.mean(js["mu"]) / esperado - 1))
+    assert esperado > 1e-4 and erros[0] < 0.02 and erros[1] < 0.002 and erros[1] < erros[0] / 6      # ≈ 2ª ordem
+
+
+def test_prony_sem_bracos_e_o_contato_elastico_e_faixas_iguais_dao_o_mesmo_que_uma():
+    z = _rugoso(3000, 0.05, seed=5)
+    js = node("""
+      const z = Float64Array.from(e.z), b = S.borrachaSapata();
+      const rodar = (pf, o) => { const s = P.criarPendulo(pf, o); s.avancar(1e9); return { r: s.resumo(), c: s.hist.c }; };
+      const el1 = rodar({z, passo: 0.05}, {E_MPa: 3, tau_s: 0}), el2 = rodar({z, passo: 0.05}, {borracha: {E0: 3, termos: []}});
+      const uma = rodar({z, passo: 0.05}, {borracha: b}), tres = rodar({faixas: [z, z, z], passo: 0.05}, {borracha: b});
+      const plano = rodar({faixas: [z, new Float64Array(z.length).fill(-5)], passo: 0.05}, {borracha: b});
+      console.log(JSON.stringify({ dc: Math.max(...el1.c.map((c, i) => Math.abs(c - el2.c[i]))), uma: uma.r, tres: tres.r,
+        dc3: Math.max(...uma.c.map((c, i) => Math.abs(c - tres.c[i]))), plano: plano.r.frac_contato, tau: b.tau }));
+    """, {"z": z})
+    assert js["dc"] < 1e-9                                         # Prony sem braços = molas elásticas (Winkler)
+    assert js["dc3"] < 1e-9                                        # superfície invariante em y: 3 faixas = 1 perfil
+    for k in ("mu_h", "frac_contato", "energia_mJ"):
+        assert js["tres"][k] == pytest.approx(js["uma"][k], rel=1e-9)
+    assert js["uma"]["mu_h"] > 0 and js["plano"] < js["uma"]["frac_contato"]      # faixa funda não toca: contato médio menor
+
+
+def test_zener_tendencias_e_kv_definido_em_f_reb():
+    z = _rugoso(4000, 0.044, seed=3)
+    js = node("""
+      const pf = { z: Float64Array.from(e.z), passo: 0.044 };
+      const zen = (o) => P.simularPendulo(pf, { borracha: S.borrachaSapata(o) });
+      const braco = (E) => P.simularPendulo(pf, { borracha: { E0: 3, termos: [{ E, tau: 2e-5 }] } }).mu_h;   // τ fixo, braço mais forte
+      const kv = P.criarPendulo(pf, { E_MPa: 3, tan_delta: 0.116, f_reb_Hz: 30 });
+      console.log(JSON.stringify({ t0: zen({ tan_delta: 0 }).mu_h, t1: braco(3), t2: braco(12),
+        mole: zen({ E_MPa: 2.5 }).frac_contato, duro: zen({ E_MPa: 3.6 }).frac_contato, tau_kv: kv.tau,
+        f10: zen({ tan_delta: 0.10 }).mu_h, f13: zen({ tan_delta: 0.13 }).mu_h }));
+    """, {"z": z})
+    assert abs(js["t0"]) < 0.01 and js["t0"] < js["t1"] < js["t2"]          # sem perda, sem histerese; braço mais forte, mais atrito
+    # tan δ maior EM f_reb não garante mais atrito: τ cresce e, nas frequências do deslizamento (kHz), o Zener já
+    # passou do pico de tan δ. Os dois cantos da faixa dão valores da mesma ordem (documentado no white paper).
+    assert js["f10"] > 0 and js["f13"] > 0 and 0.5 < js["f13"] / js["f10"] < 2
+    assert js["mole"] > js["duro"]
+    assert js["tau_kv"] == pytest.approx(0.116 / (2 * np.pi * 30))          # KV: tan δ = ω·τ definido em f_reb

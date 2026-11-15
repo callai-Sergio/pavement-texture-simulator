@@ -12,25 +12,16 @@ também rodam no Node.js; os testes em `tests/` comparam cada um com uma referê
 | Borracha | molas de Winkler (`borracha.js`); meio-espaço elástico por FFT + gradiente conjugado com restrição (`contato.js`) | Brent (Winkler); FFT do NumPy, esfera de Hertz, programa quadrático do SciPy (`test_contato.py`) |
 | Filtros | passa-baixa da ISO 13473-1 (D.1), MSD por segmento, gaussiano ISO 16610-21/-61 com borda renormalizada, espectro em terços de oitava (`filtros.js`) | coeficientes = SciPy; passa-baixa = fórmula da norma e = saída do TextureLab gravada no pacote (< 1,5 µm nas 16 superfícies); MSD = algoritmo do TextureLab; transmissão de 50 % em λc; nível de uma senoide conhecida (`test_filtros.py`) |
 | Pêndulo | sapata como fileira de elementos Kelvin–Voigt deslizando sobre o perfil nativo; atrito de histerese μ_h = Σ p·z′ / F (`pendulo.js`) | caso elástico = solução exata de Winkler em cada passo; Kelvin–Voigt em contato total numa senoide tem solução fechada; tendências físicas; ajuste com "deixando um de fora" = NumPy (`test_pendulo.py`) |
+| Pêndulo | **borracha da sapata**: faixas normativas (derivadas) de E (Gent, Shore A 55 ± 5: 2,46–3,61 MPa) e tan δ em f_reb (resiliência 66–73 %: 0,100–0,132); Zener/Prony calibrado, dependência com a frequência suposta; 8 faixas paralelas do 3D sob a mesma sapata (`parametros_sapata.js`, `pendulo.js`) | Gent, R ↔ tan δ, tan δ analítico do Zener, calibração em f_reb; Zener em contato total contra solução fechada; sem braços = Winkler; faixas iguais = um perfil (`test_parametros_sapata.py`, `test_pendulo.py`) |
 | Pêndulo | **superfície molhada**: modelo de três zonas de Moore; o filme sobre cada mancha de contato é espremido pela equação de Reynolds (placas paralelas, faixa longa), h = (1/h0² + 2·p·t/(η·b²))^−½; seca quando fica abaixo da altura da microtextura (`pendulo.js`) | solução fechada = integração numérica da EDO (SciPy); h ∝ b no tempo longo; frente da sapata molhada; mais microtextura → mais contato seco (`test_pendulo.py`) |
 
 ## Pêndulo: o que o modelo diz sobre o SRT
 
-Com os 15 pavimentos que têm SRT medido (média do trecho; E = 4 MPa, tan δ = 0,3 em λ = 1 mm, perfil de 0,044 mm):
-
-| Grandeza do modelo comparada com o SRT | r | erro deixando um de fora | desvio do SRT |
-|---|---|---|---|
-| atrito de histerese μ_h | 0,17 | 11,1 | 9,9 |
-| fração da aresta em contato (indicador de adesão) | 0,72 | 8,1 | 9,9 |
-
-Mudar a resolução do perfil (0,011–0,044 mm: μ_h com r de 0,17 a 0,24) ou o E (2–8 MPa: fração de contato com r de
-0,66 a 0,77) não muda o quadro: a histerese sozinha não acompanha o SRT; a fração de contato acompanha melhor, mas o
-erro deixando um de fora, só um pouco menor que o desvio do próprio SRT, mostra que, com tão poucos pavimentos,
-nenhuma das duas serve para prever. A página diz isso ao lado do gráfico.
-
-Limites: perfil 2D de 100 mm (espelhado até 126 mm) em vez da faixa de 76 mm da sapata; molas sem acoplamento
-lateral; tan δ de Kelvin–Voigt cresce com a frequência (a borracha real tem um pico); sem adesão, água, temperatura nem
-a dinâmica do braço.
+Com os 15 pavimentos que têm SRT (média do trecho, desvio 9,9), borracha na faixa normativa e Zener calibrado:
+a histerese dá r ≈ −0,45 e a fração de contato r ≈ 0,45; o erro deixando um de fora (9,4 a 10,7) fica igual ao desvio
+do SRT em todos os cantos da faixa, com 8 faixas do 3D ou com o perfil nativo, e para E∞/E0 de 3 a 100. O modelo não
+prevê o SRT. O valor absoluto de μ_h depende várias vezes da razão E∞/E0, que é suposta. Detalhes na seção 4.5 do
+white paper.
 
 ## Pêndulo molhado: o que muda
 

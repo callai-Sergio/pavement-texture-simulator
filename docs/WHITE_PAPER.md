@@ -134,7 +134,7 @@ Python/NumPy/SciPy, uma solução analítica conhecida ou a saída do TextureLab
 montada num Chrome sem interface e conferem cada aba, a comparação lado a lado, o layout de celular e os três
 idiomas.
 
-Estado atual: **73 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
+Estado atual: **80 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
 quando ela é definida.
 
 | Modelo | Referência independente | Tolerância |
@@ -150,7 +150,9 @@ quando ela é definida.
 | Pegada do pneu | A = F/p | exato |
 | Escoamento sob a borracha (Reynolds) | placas paralelas (T = h³); faixas em série (média harmônica) e em paralelo (média aritmética); linha de contato bloqueando; giro de 90° | 10⁻⁸ a 10⁻¹² |
 | Pêndulo elástico | contato de Winkler exato em cada passo | 10⁻⁹ mm |
-| Pêndulo viscoelástico | solução fechada de Kelvin–Voigt em contato total numa senoide | 10⁻⁶ relativo |
+| Pêndulo viscoelástico (Kelvin–Voigt) | solução fechada em contato total numa senoide | 10⁻⁶ relativo |
+| Pêndulo viscoelástico (Zener/Prony) | solução fechada μ_h = k″(ω)·h²·q·L·b/(2·F); sem braços = Winkler; faixas iguais = um perfil | 0,2 % (2ª ordem no passo); 10⁻⁹ |
+| Borracha da sapata (faixas normativas) | Gent em Shore 50/55/60; R ↔ tan δ; tan δ analítico do Zener e módulo complexo em NumPy; calibração em f_reb | 0,05 MPa; 0,001; 10⁻¹⁰ |
 | Filme espremido (pêndulo molhado) | integração numérica da equação de Reynolds (SciPy, LSODA) | 10⁻⁶ relativo |
 | Água sob o pneu | tempo para secar = inverso exato do filme espremido; manchas = componentes conexas (SciPy); limites | 10⁻⁹ relativo; exato |
 | Aquaplanagem (Gallaway) | texto do relatório original; a equação nas unidades originais numa grade de 144 casos; forma em SI; números de conferência (3,09 e 0,9143) | 10⁻⁹ relativo |
@@ -263,48 +265,83 @@ canais conectados drenam e bolsões fechados não.
 
 ### 4.5 Pêndulo SRT (aba Pêndulo)
 
-**O que faz.** Simula a sapata do pêndulo deslizando 126 mm sobre o perfil nativo.
+**O que faz.** Simula a sapata do pêndulo deslizando 126 mm sobre o pavimento.
 - **Geometria e carga:** largura de 76,2 mm, carga de 22,2 N e velocidade de cerca de 2,9 m/s, segundo a
   EN 13036-4.
-- **Borracha:** uma fileira de elementos de Kelvin–Voigt, isto é, mola k = E/espessura em paralelo com um
-  amortecedor η = k·τ.
-- **Atrito de histerese:** μ_h = Σ p·z′ / F. Com amortecimento, a borracha empurra mais os flancos que sobem do que
-  os que descem.
-- **Fração de contato:** a página também mostra a fração da aresta em contato, como indicador de aderência.
+- **Janela:** 8 faixas paralelas tiradas do recorte 3D (passo de 0,176 mm), sob a mesma sapata rígida: uma só cota
+  equilibra a força somada das faixas. Como opção, um único perfil nativo (0,044 mm). Nos dois casos os 100 mm
+  medidos são espelhados até 126 mm.
+- **Borracha:** fileira de elementos de **Zener** (sólido linear padrão; um termo de série de Prony): mola
+  k0 = E0/espessura em paralelo com um braço de Maxwell. O Kelvin–Voigt fica como opção de comparação.
+- **Atrito de histerese:** μ_h = Σ p·z′ / Σ p.
+- **Fração de contato:** a fração dos elementos em contato, como indicador de aderência.
 
-**Por que assim.** A histerese é um dos dois mecanismos clássicos do atrito da borracha; o outro é a adesão. A teoria
-completa (por exemplo, Persson, 2001) exige o espectro de toda a textura e o módulo complexo da borracha medido. O
-modelo de Kelvin–Voigt em 2D é a versão mínima que roda no navegador e mostra o mecanismo.
+**Parâmetros da borracha: faixa normativa (derivada).** E e tan δ deixaram de ser estimativas livres. Passam a ser
+**faixas restringidas pela especificação da borracha da sapata a 20 °C**, definidas num só arquivo
+(`src/parametros_sapata.js`). A fonte da especificação (dureza 55 ± 5; resiliência de 66 a 73 % a 20 °C) está
+marcada **"a conferir no texto vigente (EN 13036-4 / ASTM E303)"**.
 
-**Parâmetros.**
-- Geometria, carga e velocidade vêm da norma.
-- O E (4 MPa) e o tan δ (0,3 em λ = 1 mm) da borracha da sapata são **estimativas** compatíveis com a dureza
-  especificada para a borracha do pêndulo. A norma especifica dureza e resiliência, não o módulo, então esses valores
-  não foram medidos.
-
-**Verificação (nível B).** Caso elástico igual à solução exata de Winkler; Kelvin–Voigt em contato total com solução
-fechada; tendências.
-
-**Comparação com o SRT medido (nível C).** Nos 15 pavimentos com SRT (média do trecho):
-
-| Grandeza do modelo | r | Erro "deixando um de fora" | Desvio do SRT |
+| Grandeza | Derivação | Faixa | Padrão |
 |---|---|---|---|
-| Atrito de histerese μ_h | 0,17 | 11,1 | 9,9 |
-| Fração da aresta em contato | 0,72 | 8,1 | 9,9 |
+| E quase estático | relação de Gent (1958) entre dureza Shore A e módulo: E = 0,0981·(56 + 7,62336·S)/(0,137505·(254 − 2,54·S)) | 2,46 a 3,61 MPa (S = 50 a 60) | 2,97 MPa (S = 55) |
+| tan δ em f_reb | resiliência de rebote R ≈ exp(−π·tan δ) | 0,100 a 0,132 (R = 73 a 66 %) | 0,116 |
 
-O erro "deixando um de fora" é o erro honesto com poucos pontos: cada pavimento é previsto por uma reta ajustada sem
-ele. A histerese sozinha não acompanha o SRT. A fração de contato acompanha melhor, mas o erro é só um pouco menor que
-a dispersão do próprio SRT. Com 15 pavimentos, **o modelo não serve para prever o SRT**. O resultado não muda com a
-resolução do perfil (0,011–0,044 mm) nem com o E (2–8 MPa).
+O tan δ da faixa vale **na frequência do ensaio de resiliência** (f_reb, **suposta**: 30 Hz por padrão, ajustável), e
+não nas frequências do deslizamento.
+
+**Dependência com a frequência: suposta.** O Zener é calibrado para dar o tan δ da faixa em f_reb (raiz de baixa
+frequência) e o E de Gent em ω → 0. A razão E∞/E0 (padrão 10) é **suposta**. A 2,9 m/s, um comprimento de onda de
+1 mm excita 2,9 kHz; ali o modelo padrão dá tan δ ≈ 0,68 e E′ ≈ 19 MPa. **Essa extrapolação é o ponto mais incerto do
+modelo**: o atrito de histerese médio vai de 0,09 (razão 3) a 0,44 (razão 100). Sem ensaio dinâmico (DMA) da borracha
+da sapata não há como restringi-la, e portanto não há nível C.
+
+**Um efeito contraintuitivo.** tan δ maior em f_reb não dá mais atrito: a calibração aumenta τ, e nas frequências do
+deslizamento o Zener já passou do pico de perda. Os quatro cantos da faixa dão μ_h médio entre 0,27 e 0,30.
+
+**Temperatura.** Fixa em 20 °C. O SRT da tabela já vem corrigido pela norma (informação do autor dos dados). O
+deslocamento tempo–temperatura (WLF) **não** faz parte desta versão (fator = 1, sem controle na página).
+
+**Kelvin–Voigt de comparação.** Mesmo E; tan δ definido em f_reb (τ = tan δ/(2π·f_reb)). Ele extrapola tan δ
+linearmente com a frequência e por isso exagera a perda (μ_h médio de 0,76). Serve só para comparação.
+
+**Verificação (nível B).**
+- Gent com Shore 50/55/60 dá 2,46/2,97/3,61 MPa; R ↔ tan δ ida e volta (73 % → 0,100; 66 % → 0,132).
+- tan δ do Zener contra a fórmula analítica e contra o módulo complexo em NumPy; a calibração atinge o alvo em f_reb
+  em 36 combinações; padrões dentro das faixas.
+- Zener/Prony em contato total numa senoide contra a solução fechada μ_h = k″(ω)·h²·q·L·b/(2·F), com erro de 2ª ordem
+  no passo (menor que 0,2 % no passo fino).
+- Prony sem braços = contato elástico de Winkler; três faixas iguais = um perfil (10⁻⁹).
+- Os testes anteriores (elástico e Kelvin–Voigt com parâmetros explícitos) continuam passando sem alteração.
+
+**Comparação com o SRT medido (refeita com as novas faixas).** Nos 15 pavimentos com SRT (média do trecho; desvio do
+SRT = 9,9):
+
+| Caso | μ_h: r / erro LOO | Fração de contato: r / erro LOO |
+|---|---|---|
+| 3D, 8 faixas, centro da faixa | −0,45 / 9,4 | 0,47 / 10,4 |
+| 3D, quatro cantos da faixa | −0,45 / 9,4 | 0,43 a 0,50 / 10,1 a 10,7 |
+| Perfil nativo, centro | −0,20 / 11,1 | 0,39 / 11,5 |
+| Razão E∞/E0 de 3 a 100 | −0,36 a −0,49 / 9,2 a 10,0 | 0,43 a 0,53 / 10,1 a 10,4 |
+| Kelvin–Voigt em f_reb | −0,43 / 9,6 | 0,26 / 10,9 |
+
+"Erro LOO" é o erro deixando um de fora: cada pavimento é previsto por uma reta ajustada sem ele. **A conclusão não
+muda:** em todos os casos o erro fica igual ao desvio do próprio SRT. O modelo **não prevê o SRT**. O sinal da
+correlação da histerese agora é negativo (mais histerese de macrotextura, menos SRT), o que reforça que o SRT destes
+pavimentos não é governado pela histerese na escala resolvida.
 
 **Limites.**
-- O perfil é 2D, de 100 mm, espelhado até 126 mm, em vez da faixa de 76 mm da sapata.
-- As molas não têm acoplamento lateral.
-- O tan δ de Kelvin–Voigt cresce sempre com a frequência, enquanto a borracha real tem um pico.
-- Não há temperatura nem dinâmica do braço.
-- O SRT é a média do trecho, mas o modelo roda sobre o perfil de um ponto só.
+- O recorte 3D tem 100 × 32 mm e passo de 0,176 mm; a janela real é 126 × 76 mm. A superfície SL5 não contém a
+  microtextura.
+- Os elementos não têm acoplamento lateral.
+- A dependência da borracha com a frequência é suposta.
+- Não há adesão nem dinâmica do braço.
+- O SRT é a média do trecho, mas o modelo roda sobre um ponto de medição.
 
 ### 4.6 Pêndulo molhado
+
+**O que este modo é.** Ele mostra **onde** a água fica sob a sapata; **não prevê o SRT**. A baixa velocidade, a queda
+do atrito molhado é atribuída na literatura ao selamento das poças pela borracha (Persson et al., 2005), não à
+hidrodinâmica; esse efeito será tratado no modelo de atrito por espectro (ainda não implementado).
 
 **O que faz.** O ensaio real é feito com a superfície molhada. O modelo é o de **três zonas de Moore** (Moore, 1975):
 1. Cada ponto entra pela frente da sapata coberto por um filme de espessura h0.
@@ -447,8 +484,9 @@ contato seco, e a carga na água vale 1 em Vp. Na página, o contato cai com a v
 |---|---|
 | **Medido** | alturas da superfície, perfis, parâmetros oficiais do TextureLab, SRT (média do trecho) |
 | **Reproduz o TextureLab** | passa-baixa ISO 13473-1, MSD, MPD (dentro da amostra de 5 perfis) |
+| **Faixa normativa (derivada)** | E quase estático da borracha da sapata (2,46 a 3,61 MPa, Gent a partir de Shore A 55 ± 5) e tan δ em f_reb (0,100 a 0,132, a partir da resiliência de 66 a 73 %). Fonte da especificação a conferir no texto vigente (EN 13036-4 / ASTM E303) |
 | **Constantes e normas** | geometria e carga do pêndulo (EN 13036-4), viscosidade da água, ETD = 0,2 + 0,8·MPD (ISO 13473-1), filtros (ISO 16610), sulco legal de 1,6 mm |
-| **Suposto (ajustável na página)** | E e tan δ das borrachas, pressão e carga dos pneus de exemplo, filme d'água inicial h0, altura da microtextura h_crit, intensidade da chuva, comprimento de drenagem e declividade |
+| **Suposto (ajustável na página)** | E da borracha do pneu, dependência da borracha da sapata com a frequência (f_reb e E∞/E0 do Zener), pressão e carga dos pneus de exemplo, filme d'água inicial h0, altura da microtextura h_crit, intensidade da chuva, comprimento de drenagem e declividade |
 | **Ilustrativo** | desenho do pneu na água (fração molhada), cores e exagero vertical do 3D, animações |
 | **Comparado com campo** | pêndulo × SRT: **não prevê** (seções 4.5 e 4.6) |
 | **Não comparado com campo** | área de contato real, escoamento sob a borracha, velocidade de aquaplanagem, contato na pista molhada, tempo de chuva |
@@ -457,7 +495,7 @@ contato seco, e a carga na água vale 1 em Vp. Na página, o contato cai com a v
 
 ```
 python tools/gerar.py dados/superficies_publicas.json -o build/index.html     # página
-pytest tests                                                                   # 73 testes
+pytest tests                                                                   # 80 testes
 TEXTURELAB_PIPELINE=<pasta pipeline do TextureLab> pytest tests/test_filtros.py  # comparação direta com o TextureLab
 ```
 
@@ -495,6 +533,8 @@ Cada modelo é uma função pura em `src/` (por exemplo, `contato.js`, `escoamen
   Highway Administration, FHWA-RD-79-30 (síntese das Fases I e II; relatórios completos FHWA-RD-75-11 e
   FHWA-RD-79-31).
 - Young, G. K. et al. (1993). *Design of Bridge Deck Drainage*, HEC-21. Federal Highway Administration.
+- Gent, A. N. (1958). On the relation between indentation hardness and Young's modulus. *Transactions of the
+  Institution of the Rubber Industry*, 34, 46–57.
 - Hamrock, B. J., Schmid, S. R., Jacobson, B. O. (2004). *Fundamentals of Fluid Film Lubrication*, 2ª ed. Marcel
   Dekker.
 - Haynack, A., Kränkel, T., Gehlen, C., Timothy, J. J. (2026). A statistical depth-dependent topography model for
@@ -511,6 +551,8 @@ Cada modelo é uma função pura em `src/` (por exemplo, `contato.js`, `escoamen
   partial hydrodynamic lubrication. *Journal of Lubrication Technology*, 100(1), 12–17.
 - Persson, B. N. J. (2001). Theory of rubber friction and contact mechanics. *Journal of Chemical Physics*, 115,
   3840–3861.
+- Persson, B. N. J., Tartaglino, U., Albohr, O., Tosatti, E. (2005). Rubber friction on wet and dry road surfaces:
+  the sealing effect. *Physical Review B*, 71, 035428.
 - Polonsky, I. A., Keer, L. M. (1999). A numerical method for solving rough contact problems based on the
   multi-level multi-summation and conjugate gradient techniques. *Wear*, 231, 206–219.
 - Sun, M. et al. (2026). Wear degradation law of airport pavements under the coupled effects of freeze–thaw

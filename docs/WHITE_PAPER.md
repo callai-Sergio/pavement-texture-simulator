@@ -134,7 +134,7 @@ Python/NumPy/SciPy, uma solução analítica conhecida ou a saída do TextureLab
 montada num Chrome sem interface e conferem cada aba, a comparação lado a lado, o layout de celular e os três
 idiomas.
 
-Estado atual: **70 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
+Estado atual: **73 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
 quando ela é definida.
 
 | Modelo | Referência independente | Tolerância |
@@ -153,7 +153,8 @@ quando ela é definida.
 | Pêndulo viscoelástico | solução fechada de Kelvin–Voigt em contato total numa senoide | 10⁻⁶ relativo |
 | Filme espremido (pêndulo molhado) | integração numérica da equação de Reynolds (SciPy, LSODA) | 10⁻⁶ relativo |
 | Água sob o pneu | tempo para secar = inverso exato do filme espremido; manchas = componentes conexas (SciPy); limites | 10⁻⁹ relativo; exato |
-| Aquaplanagem | a equação nas unidades originais (mph, psi, polegadas) numa grade de 144 casos; um caso calculado à mão | 10⁻⁹ relativo; 0,4 km/h |
+| Aquaplanagem (Gallaway) | texto do relatório original; a equação nas unidades originais numa grade de 144 casos; forma em SI; números de conferência (3,09 e 0,9143) | 10⁻⁹ relativo |
+| Lâmina pela chuva, PAVDRN lâmina fina, Horne | as equações nas unidades originais (81 casos); forma métrica da literatura | 10⁻⁹ relativo; 0,6 km/h |
 | Ajuste SRT × modelo | regressão e "deixando um de fora" em NumPy | exato |
 
 Além das referências, cada modelo tem **testes de tendência física**: mais pressão dá mais contato, borracha mais
@@ -345,38 +346,61 @@ mancha são as do passo atual (aproximação quase estática). O tempo de cada p
 
 ### 4.7 Aquaplanagem de pneu (aba Água: modo "aquaplanagem")
 
-**O que faz.** Para um pneu de carro, calcula a velocidade em que ele aquaplana sobre uma lâmina d'água, em cada
-pavimento, e desenha a curva da velocidade contra a lâmina. A equação é a empírica de **Gallaway et al. (1979)**,
-usada no modelo de drenagem PAVDRN (FHWA):
+**O que faz.** Para um pneu de carro, calcula a velocidade de **início da aquaplanagem** em cada pavimento e desenha
+a curva contra a lâmina d'água. A equação é a empírica de **Gallaway et al. (1979, FHWA-RD-79-30)**, usada no HEC-21 e
+no PAVDRN (FHWA):
 
     V = SD^0,04 · P^0,3 · (TD + 1)^0,06 · A
     A = max{ 10,409 / WD^0,06 + 3,507 ;  (28,952 / WD^0,06 − 7,817) · TXD^0,14 }
 
-com V em mph, SD = perda de rotação (10 %), P em psi, TD = sulco em 1/32 pol, WD = lâmina acima da textura em pol e
-TXD = profundidade de textura em pol. A textura entra pelo MPD oficial, convertido em profundidade de textura
-estimada pela relação da ISO 13473-1: **ETD = 0,2 + 0,8·MPD** (mm).
+com V em mph, SD = perda de rotação (%), P em psi, TD = sulco em 1/32 pol, WD = lâmina acima das asperezas em pol e
+TXD = profundidade de textura em pol. Forma equivalente em SI: V(km/h) = 0,9143·SD^0,04·P(kPa)^0,3·(TD(mm) +
+25,4/32)^0,06·A.
 
-**Por que esta equação.** Entre os modelos de aquaplanagem com fórmula fechada, é a que inclui ao mesmo tempo a
-textura do pavimento, a lâmina d'água, o sulco e a pressão do pneu, que é o que a sugestão pedia (tipo de pneu e
-pressão). A fórmula de Horne (NASA), V ≈ 6,36·√p, só depende da pressão e foi feita para pneus de avião e caminhão.
-Modelos numéricos com interação fluido-estrutura (por exemplo, os de Fwa e colaboradores) são mais completos, mas
-pesados demais para o navegador.
+**O que o número significa.** Com SD = 10 %, é o **início de perda de rotação de 10 %**, o indicador de aquaplanagem
+escolhido no relatório, e não a perda total de contato. O relatório observa que a 10 % a aquaplanagem dinâmica já está
+quase plena e que as forças de controle se deterioram ao longo de cerca de 32 km/h.
 
-**Verificação.** O código bate com a equação reescrita nas unidades originais numa grade de 144 casos (10⁻⁹). Um caso
-calculado à mão (24 psi, sulco de 10/32 pol, lâmina de 0,1 pol, textura de 0,04 pol) dá 53,2 mph ≈ 85,6 km/h, e o
-código dá 85,7. As tendências também conferem.
+**Incerteza e validade (do próprio relatório).**
+- Cerca de 99 % das observações ficam a ±5 mph (8 km/h) do previsto, com r = 0,85. A página mostra essa banda no
+  gráfico e na tabela ("99 ± 8").
+- O ajuste usa 1 038 pontos de cerca de 1 300 ensaios, entre 45 e 77 mph (72 a 124 km/h), com pneus de carro de
+  passeio. Fora dessa faixa de velocidade a página avisa que é extrapolação.
+- Para lâmina abaixo de 2,4 mm (0,095 pol), a página avisa que Gallaway está sendo extrapolado e desenha junto o ramo
+  de lâmina fina do PAVDRN, V = 26,04·WD^−0,259 (mph, pol). Estudos da FDOT apontam que esse ramo superestima a
+  velocidade.
+- A reta de NASA/Horne, V = 6,36·√p (km/h, kPa), aparece como referência. Ela vem de pneus de avião e não depende da
+  água nem da textura.
 
-**Ressalva importante.** Os coeficientes foram reproduzidos **da forma como a equação é citada na literatura
-secundária** sobre o PAVDRN. O relatório original de Gallaway não foi consultado neste trabalho. Antes de qualquer
-uso quantitativo, confira os coeficientes com a fonte primária.
+**Textura.** Entra pelo MPD oficial, convertido pela relação da ISO 13473-1, **ETD = 0,2 + 0,8·MPD** (mm). Gallaway
+mediu a textura com massa de silicone; a ETD estima a mancha de areia. A conversão é uma aproximação.
+
+**Da chuva à lâmina.** Opcionalmente a lâmina sai da chuva pela equação do mesmo relatório (Eq. 16; também no HEC-21):
+
+    WD = 3,38·10⁻³ · TXD^0,11 · L^0,43 · I^0,59 · (1/S)^0,42 − TXD      (pol, pés, pol/h, pé/pé)
+
+com L = comprimento do caminho de drenagem e S = declividade transversal. Cada pavimento recebe a sua lâmina, porque
+ela depende da textura. Valor negativo significa que a água fica dentro da textura; a página mostra "sem lâmina".
+
+**Por que esta equação.** Entre os modelos com fórmula fechada, é a que inclui ao mesmo tempo a textura, a lâmina, o
+sulco e a pressão do pneu. Modelos numéricos com interação fluido-estrutura são mais completos, mas pesados demais
+para o navegador.
+
+**Verificação (nível B).**
+- A equação foi conferida no texto digitalizado do relatório original: expoentes e coeficientes batem. O termo 7,817
+  está ilegível nessa cópia e vem do HEC-21 e da literatura secundária.
+- O código bate com a equação nas unidades originais numa grade de 144 casos (10⁻⁹) e com a forma em SI.
+- Números de conferência: SD^0,04·P^0,3·(TD+1)^0,06 = 3,09 para SD = 10, P = 24 psi, TD = 3/32 pol; constante SI = 0,9143.
+- A equação da lâmina bate com a forma original numa grade de 81 casos; o ramo do PAVDRN bate com a forma métrica da
+  literatura (96,3·t^−0,259).
 
 **Limites.**
-- A equação foi ajustada com pneus de carro de passeio; não vale para caminhão nem moto.
+- Pneus de carro de passeio; não vale para caminhão nem moto.
 - A textura entra só pela profundidade média, não pela forma.
-- A lâmina é a de um estado estacionário, não a de uma poça.
-- O desenho do pneu é **ilustrativo**: a parte molhada da pegada cresce como (V/Vp)², a razão entre a pressão
-  dinâmica da água e a do pneu.
-- As velocidades **não foram comparadas com ensaios** nos pavimentos medidos.
+- **Asfalto poroso (PA):** a água também drena por dentro da camada, o que o modelo ignora. A página avisa quando um
+  PA está na tela.
+- O desenho do pneu é **ilustrativo**: a parte molhada da pegada cresce como (V/Vp)².
+- As velocidades **não foram comparadas com ensaios** nos pavimentos medidos (não é nível C).
 
 ### 4.8 Pneu na pista molhada (aba Borracha: "pista molhada")
 
@@ -424,7 +448,7 @@ contato seco, e a carga na água vale 1 em Vp. Na página, o contato cai com a v
 | **Medido** | alturas da superfície, perfis, parâmetros oficiais do TextureLab, SRT (média do trecho) |
 | **Reproduz o TextureLab** | passa-baixa ISO 13473-1, MSD, MPD (dentro da amostra de 5 perfis) |
 | **Constantes e normas** | geometria e carga do pêndulo (EN 13036-4), viscosidade da água, ETD = 0,2 + 0,8·MPD (ISO 13473-1), filtros (ISO 16610), sulco legal de 1,6 mm |
-| **Suposto (ajustável na página)** | E e tan δ das borrachas, pressão e carga dos pneus de exemplo, filme d'água inicial h0, altura da microtextura h_crit, intensidade da chuva |
+| **Suposto (ajustável na página)** | E e tan δ das borrachas, pressão e carga dos pneus de exemplo, filme d'água inicial h0, altura da microtextura h_crit, intensidade da chuva, comprimento de drenagem e declividade |
 | **Ilustrativo** | desenho do pneu na água (fração molhada), cores e exagero vertical do 3D, animações |
 | **Comparado com campo** | pêndulo × SRT: **não prevê** (seções 4.5 e 4.6) |
 | **Não comparado com campo** | área de contato real, escoamento sob a borracha, velocidade de aquaplanagem, contato na pista molhada, tempo de chuva |
@@ -433,7 +457,7 @@ contato seco, e a carga na água vale 1 em Vp. Na página, o contato cai com a v
 
 ```
 python tools/gerar.py dados/superficies_publicas.json -o build/index.html     # página
-pytest tests                                                                   # 70 testes
+pytest tests                                                                   # 73 testes
 TEXTURELAB_PIPELINE=<pasta pipeline do TextureLab> pytest tests/test_filtros.py  # comparação direta com o TextureLab
 ```
 
@@ -468,7 +492,9 @@ Cada modelo é uma função pura em `src/` (por exemplo, `contato.js`, `escoamen
 - EN 13036-4. Road and airfield surface characteristics – Test methods – Part 4: Method for measurement of
   slip/skid resistance of a surface: The pendulum test.
 - Gallaway, B. M. et al. (1979). *Pavement and geometric design criteria for minimizing hydroplaning.* Federal
-  Highway Administration (FHWA). Citado aqui pela literatura secundária sobre o PAVDRN; ver a ressalva na seção 4.7.
+  Highway Administration, FHWA-RD-79-30 (síntese das Fases I e II; relatórios completos FHWA-RD-75-11 e
+  FHWA-RD-79-31).
+- Young, G. K. et al. (1993). *Design of Bridge Deck Drainage*, HEC-21. Federal Highway Administration.
 - Hamrock, B. J., Schmid, S. R., Jacobson, B. O. (2004). *Fundamentals of Fluid Film Lubrication*, 2ª ed. Marcel
   Dekker.
 - Haynack, A., Kränkel, T., Gehlen, C., Timothy, J. J. (2026). A statistical depth-dependent topography model for

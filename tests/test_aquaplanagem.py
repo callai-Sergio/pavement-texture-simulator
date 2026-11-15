@@ -54,3 +54,41 @@ def test_tendencias_e_textura_pelo_mpd():
     assert r["pressao"] > r["base"] and r["sulco"] > r["base"] and r["textura"] > r["base"] and r["agua"] < r["base"]
     assert r["etd"] == pytest.approx(1.0)                 # ISO 13473-1: ETD = 0,2 + 0,8·MPD
     assert 60 < r["base"] < 130                           # ordem de grandeza conhecida para pneus de carro
+
+
+def test_fator_do_pneu_e_constante_si():
+    """Conferência dos números do relatório: SD = 10 %, P = 24 psi, TD = 3/32 pol → SD^0,04·P^0,3·(TD+1)^0,06 = 3,09;
+    forma SI: 1,609344·6,894757^−0,3·(25,4/32)^−0,06 = 0,9143."""
+    assert 10 ** 0.04 * 24 ** 0.3 * 4 ** 0.06 == pytest.approx(3.0916, abs=5e-4)
+    k = 1.609344 * 6.894757 ** -0.3 * (25.4 / 32) ** -0.06
+    assert k == pytest.approx(0.9143, abs=5e-5)
+    # o código (que converte unidades) = forma SI fechada
+    p_kpa, td_mm, wd_mm, txd_mm = 200.0, 5.0, 3.0, 1.2
+    a = max(10.409 / (wd_mm / 25.4) ** 0.06 + 3.507, (28.952 / (wd_mm / 25.4) ** 0.06 - 7.817) * (txd_mm / 25.4) ** 0.14)
+    si = k * 10 ** 0.04 * p_kpa ** 0.3 * (td_mm + 25.4 / 32) ** 0.06 * a
+    js = node("console.log(A.velocidadeAquaplanagem(...e.c));", {"c": [p_kpa, td_mm, wd_mm, txd_mm]})
+    assert js == pytest.approx(si, rel=1e-9)
+
+
+def test_lamina_pela_chuva_igual_a_equacao_em_unidades_originais():
+    casos = [(txd, L, i, s) for txd in (0.02, 0.04, 0.08) for L in (12, 24, 48) for i in (0.5, 2, 6) for s in (0.01, 0.025, 0.06)]
+    orig = [max(0.0, 3.38e-3 * txd ** 0.11 * L ** 0.43 * i ** 0.59 * (1 / s) ** 0.42 - txd) * 25.4 for txd, L, i, s in casos]
+    js = node("console.log(JSON.stringify(e.c.map((c) => A.laminaPelaChuva(...c))));",
+              {"c": [[txd * 25.4, L * 0.3048, i * 25.4, s] for txd, L, i, s in casos]})
+    assert np.allclose(js, orig, rtol=1e-9, atol=1e-12)
+    assert min(js) == 0 and max(js) > 0                    # textura funda e chuva fraca: água dentro da textura
+    r = node("""const f = (i, L, s) => A.laminaPelaChuva(1, L, i, s);
+      console.log(JSON.stringify({ base: f(50, 7, 0.025), chuva: f(100, 7, 0.025), longo: f(50, 14, 0.025), inclinado: f(50, 7, 0.05) }));""", {})
+    assert r["chuva"] > r["base"] and r["longo"] > r["base"] and r["inclinado"] < r["base"]
+
+
+def test_pavdrn_lamina_fina_horne_e_avisos():
+    r = node("""console.log(JSON.stringify({ pav: A.velocidadePavdrnFina(25.4 * 0.05), pav_si: A.velocidadePavdrnFina(1.0),
+      horne: A.velocidadeHorne(200), av: [A.avisosAquaplanagem(1, 80), A.avisosAquaplanagem(3, 60), A.avisosAquaplanagem(3, 130)],
+      banda: A.BANDA_GALLAWAY_KMH }));""", {})
+    assert r["pav"] == pytest.approx(26.04 * 0.05 ** -0.259 * 1.609344)
+    assert r["pav_si"] == pytest.approx(96.3, abs=0.6)       # forma métrica da literatura: 96,3·t^−0,259 (km/h, mm)
+    assert r["horne"] == pytest.approx(6.36 * 200 ** 0.5)
+    assert r["av"] == [{"lamina_fina": True, "velocidade_fora": False}, {"lamina_fina": False, "velocidade_fora": True},
+                       {"lamina_fina": False, "velocidade_fora": True}]
+    assert r["banda"] == 8

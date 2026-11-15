@@ -87,9 +87,10 @@ function desenharCurvaAqua(cv, d) {
   const q = preparar2D(cv);
   if (!q) return;
   const { ctx, W, H } = q, K = coresDoTema(), mE = 36, mD = 12, mT = 26, mB = 30;
-  let y1 = d.v_kmh;
-  for (const c of d.curvas) for (const [, v] of c.pontos) y1 = Math.max(y1, v);
-  const y0 = 40; y1 = Math.ceil((y1 + 5) / 20) * 20;
+  let y1 = Math.max(d.v_kmh, d.horne || 0);
+  for (const c of d.curvas) for (const [, v] of c.pontos) y1 = Math.max(y1, v + (d.banda || 0));
+  for (const [, v] of d.pavdrn || []) y1 = Math.max(y1, v);
+  const y0 = 40; y1 = Math.min(200, Math.ceil((y1 + 5) / 20) * 20);
   const x0 = 0, x1 = 10;
   const X = (v) => mE + (v - x0) / (x1 - x0) * (W - mE - mD), Y = (v) => mT + (y1 - v) / (y1 - y0) * (H - mT - mB);
   ctx.strokeStyle = K.borda; ctx.lineWidth = 1; ctx.fillStyle = K.suave; ctx.textAlign = "right"; ctx.textBaseline = "middle";
@@ -100,14 +101,38 @@ function desenharCurvaAqua(cv, d) {
   // velocidade escolhida
   ctx.strokeStyle = K.texto; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(mE, Y(d.v_kmh)); ctx.lineTo(W - mD, Y(d.v_kmh)); ctx.stroke(); ctx.setLineDash([]);
   ctx.fillStyle = K.texto; ctx.textAlign = "right"; ctx.textBaseline = "bottom"; ctx.fillText(d.textos.v, W - mD - 2, Y(d.v_kmh) - 2);
+  ctx.save(); ctx.beginPath(); ctx.rect(mE, mT, W - mE - mD, H - mT - mB); ctx.clip();
+  if (d.fina) {                                          // lâmina fina: extrapolação de Gallaway
+    ctx.fillStyle = K.suave; ctx.globalAlpha = 0.08; ctx.fillRect(mE, mT, X(d.fina) - mE, H - mT - mB); ctx.globalAlpha = 1;
+  }
   for (const c of d.curvas) {
+    if (d.banda) {                                       // ±8 km/h: ≈ 99 % dos pontos do ajuste de Gallaway
+      ctx.fillStyle = c.cor; ctx.globalAlpha = 0.16; ctx.beginPath();
+      c.pontos.forEach(([l, v], i) => ctx[i ? "lineTo" : "moveTo"](X(l), Y(v + d.banda)));
+      for (let i = c.pontos.length - 1; i >= 0; i--) ctx.lineTo(X(c.pontos[i][0]), Y(c.pontos[i][1] - d.banda));
+      ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+    }
     ctx.strokeStyle = c.cor; ctx.lineWidth = 2; ctx.beginPath();
     c.pontos.forEach(([l, v], i) => ctx[i ? "lineTo" : "moveTo"](X(l), Y(v)));
     ctx.stroke();
-    ctx.fillStyle = c.cor; ctx.beginPath(); ctx.arc(X(c.atual[0]), Y(c.atual[1]), 4.5, 0, 2 * Math.PI); ctx.fill();
+    if (c.atual && c.atual[0] <= x1) { ctx.fillStyle = c.cor; ctx.beginPath(); ctx.arc(X(Math.max(c.atual[0], 0.05)), Y(c.atual[1]), 4.5, 0, 2 * Math.PI); ctx.fill(); }
   }
+  if (d.pavdrn && d.pavdrn.length) {
+    ctx.strokeStyle = K.texto; ctx.lineWidth = 1.4; ctx.setLineDash([6, 3]); ctx.beginPath();
+    d.pavdrn.forEach(([l, v], i) => ctx[i ? "lineTo" : "moveTo"](X(l), Y(v))); ctx.stroke(); ctx.setLineDash([]);
+  }
+  if (d.horne) {
+    ctx.strokeStyle = K.suave; ctx.lineWidth = 1.4; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(mE, Y(d.horne)); ctx.lineTo(W - mD, Y(d.horne)); ctx.stroke(); ctx.setLineDash([]);
+  }
+  ctx.restore();
   ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
   let x = mE;
   ctx.fillStyle = K.texto; ctx.fillText(d.textos.y, 4, 14); x = 4 + ctx.measureText(d.textos.y).width + 12;
-  for (const c of d.curvas) { ctx.fillStyle = c.cor; ctx.fillText(c.nome, x, 14); x += ctx.measureText(c.nome).width + 12; }
+  const leg = [...d.curvas.map((c) => [c.nome + " ±" + (d.banda || 0), c.cor]), ...(d.pavdrn && d.pavdrn.length ? [["– – " + d.textos.pavdrn, K.texto]] : []), ...(d.horne ? [["··· " + d.textos.horne, K.suave]] : [])];
+  for (let px = 10.5; px >= 8; px -= 0.5) {
+    ctx.font = px + "px Montserrat, system-ui, sans-serif";
+    if (x + leg.reduce((s, [txt]) => s + ctx.measureText(txt).width + 10, 0) <= W - 4) break;
+  }
+  for (const [txt, cor] of leg) { ctx.fillStyle = cor; ctx.fillText(txt, x, 14); x += ctx.measureText(txt).width + 10; }
+  ctx.font = "10.5px Montserrat, system-ui, sans-serif";
 }

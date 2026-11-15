@@ -207,9 +207,14 @@ def test_pendulo_molhado_mostra_contato_seco(pagina):
 
 def test_aquaplanagem_dos_dois_pavimentos(pagina):
     dom = abrir(pagina, "lang=en&aba=agua&modo=aquaplanagem&sup=8&comparar=12&vel=95")
-    pa, iso = (numero(v) for v in valor_da_linha(dom, "tabela-agua", "Hydroplaning speed"))
+    pa, iso = (numero(v) for v in valor_da_linha(dom, "tabela-agua", "Hydroplaning onset"))
     assert 60 < iso < pa < 140                            # PA 1 tem muito mais textura que ISO 1
-    assert valor_da_linha(dom, "tabela-agua", "At the chosen speed") == ["contact", "hydroplanes"]
+    assert all("± 8" in v for v in valor_da_linha(dom, "tabela-agua", "Hydroplaning onset"))
+    assert valor_da_linha(dom, "tabela-agua", "At the chosen speed") == ["within the ±8 band", "within the ±8 band"]
+    assert "Porous asphalt" in dom and "Film below 2.4 mm" in dom                       # avisos: PA e lâmina de 2 mm
+    chuva = abrir(pagina, "lang=en&aba=agua&modo=aquaplanagem&sup=8&comparar=12&fonte=chuva&chuva_aqua=100&drenagem=10&declividade=2")
+    l_pa, l_iso = (numero(v) for v in valor_da_linha(chuva, "tabela-agua", "Film above the texture"))
+    assert 0 <= l_pa < l_iso                              # mais textura: mais água fica dentro dela
 
 
 def test_pneu_na_pista_molhada_contato_cai_com_a_velocidade(pagina):
@@ -219,5 +224,5 @@ def test_pneu_na_pista_molhada_contato_cai_com_a_velocidade(pagina):
         contato[v] = numero(valor_da_linha(dom, "tabela-borracha", "Real contact, share")[0])
         seco = numero(valor_da_linha(dom, "tabela-borracha", "Dry contact")[0])
         assert 0 <= seco <= contato[v] + 1e-9
-    vp = numero(valor_da_linha(dom, "tabela-borracha", "Hydroplaning speed")[0])
+    vp = numero(valor_da_linha(dom, "tabela-borracha", "Hydroplaning onset")[0])
     assert vp < 120 and contato[0] > contato[60] > contato[120] == 0       # acima de Vp: aquaplanagem, nenhum contato

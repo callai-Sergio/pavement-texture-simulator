@@ -7,7 +7,7 @@ também rodam no Node.js; os testes em `tests/` comparam cada um com uma referê
 |---|---|---|
 | Água | enchimento por nível; água ligada à borda × presa; bacias depois do escoamento (`agua.js`) | NumPy/SciPy: rótulos conectados, relaxação até o ponto fixo, tigela simples (`test_gerar.py`) |
 | Água | **filme fino sob a borracha**: equação de Reynolds ∇·(h³∇p) = 0 na folga do contato, célula periódica, gradiente médio imposto (`escoamento.js`) | soluções exatas: placas paralelas (T = h³), faixas em série (média harmônica de h³) e em paralelo (média aritmética), linha de contato bloqueando, giro de 90°, escala h³ (`test_escoamento.py`) |
-| Água | **aquaplanagem de pneu de carro**: equação empírica de Gallaway et al. (1979), a do modelo PAVDRN (FHWA), com a textura pelo MPD (ETD = 0,2 + 0,8·MPD) (`aquaplanagem.js`) | caso calculado à mão; igual à equação nas unidades originais (mph, psi, pol) numa grade de 144 casos; tendências (pressão, sulco, textura ↑; lâmina ↓) (`test_aquaplanagem.py`) |
+| Água | **início da aquaplanagem de pneu de carro** (10 % de perda de rotação): Gallaway et al. (1979, FHWA-RD-79-30) com banda de ±8 km/h; ramo de lâmina fina do PAVDRN; NASA/Horne; lâmina pela chuva (Eq. 16 do relatório); textura pelo MPD (ETD = 0,2 + 0,8·MPD) (`aquaplanagem.js`) | texto do relatório original; equações nas unidades originais (grades de 144 e 81 casos); forma em SI (0,9143) e fator 3,09; tendências (`test_aquaplanagem.py`) |
 | Borracha | **pista molhada (água sob o pneu)**: a água leva a fração (V/Vp)² da carga (Vp de Gallaway); o contato é recalculado com a pressão que sobra; em cada mancha, filme espremido (Reynolds) decide se ela seca antes de sair da pegada (`agua_pneu.js`) | tempo para secar = inverso exato do filme espremido; manchas = componentes conexas do SciPy; limites (passagem instantânea → nada seco; infinita → todo seco; carga = 1 em Vp); na página o contato cai com a velocidade e zera acima de Vp (`test_agua_pneu.py`, `test_pagina.py`) |
 | Borracha | molas de Winkler (`borracha.js`); meio-espaço elástico por FFT + gradiente conjugado com restrição (`contato.js`) | Brent (Winkler); FFT do NumPy, esfera de Hertz, programa quadrático do SciPy (`test_contato.py`) |
 | Filtros | passa-baixa da ISO 13473-1 (D.1), MSD por segmento, gaussiano ISO 16610-21/-61 com borda renormalizada, espectro em terços de oitava (`filtros.js`) | coeficientes = SciPy; passa-baixa = fórmula da norma e = saída do TextureLab gravada no pacote (< 1,5 µm nas 16 superfícies); MSD = algoritmo do TextureLab; transmissão de 50 % em λc; nível de uma senoide conhecida (`test_filtros.py`) |
@@ -44,9 +44,10 @@ onde a água fica: na frente da sapata e sobre manchas largas e lisas.
 
 ## Aquaplanagem
 
-Gallaway et al. (1979) ajustaram a velocidade em que a roda perde 10 % da rotação com pneus de carro de passeio. A
-textura entra só pela profundidade média (MPD oficial da medição inteira), não pela forma. Não vale para caminhão
-nem moto. O desenho do pneu é ilustrativo: a parte molhada da pegada cresce como (V/Vp)².
+O número é o início da aquaplanagem pelo critério de Gallaway (10 % de perda de rotação), com banda de ±8 km/h
+(≈ 99 % dos pontos do ajuste, r = 0,85; ensaios de 72 a 124 km/h com pneus de carro). Abaixo de 2,4 mm de lâmina é
+extrapolação. A textura entra só pela profundidade média; o asfalto poroso drena por dentro, o que o modelo ignora.
+O desenho do pneu é ilustrativo.
 
 ## Água sob a borracha
 

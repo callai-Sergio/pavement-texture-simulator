@@ -100,7 +100,7 @@ def test_repositorio_sem_caminhos_privados():
         texto = f.read_text(encoding="utf-8", errors="replace")
         for padrao in [r"/home/[a-z]", r"/data/[a-z]", r"chave_anonimizacao_PRIVADA\.csv"]:
             achados = [m.group(0) for m in re.finditer(padrao, texto)]
-            permitido = f.name in {"anonimizar.py", "acrescentar_srt.py", "test_publicacao.py"} and padrao.startswith("chave")
+            permitido = f.name in {"anonimizar.py", "acrescentar_srt.py", "acrescentar_psd.py", "test_publicacao.py"} and padrao.startswith("chave")
             assert not achados or permitido, (f.relative_to(RAIZ), padrao)
 
 

@@ -134,7 +134,7 @@ Python/NumPy/SciPy, uma solução analítica conhecida ou a saída do TextureLab
 montada num Chrome sem interface e conferem cada aba, a comparação lado a lado, o layout de celular e os três
 idiomas.
 
-Estado atual: **89 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
+Estado atual: **96 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
 quando ela é definida.
 
 | Modelo | Referência independente | Tolerância |
@@ -153,6 +153,7 @@ quando ela é definida.
 | Pêndulo viscoelástico (Kelvin–Voigt) | solução fechada em contato total numa senoide | 10⁻⁶ relativo |
 | Pêndulo viscoelástico (Zener/Prony) | solução fechada μ_h = k″(ω)·h²·q·L·b/(2·F); sem braços = Winkler; faixas iguais = um perfil | 0,2 % (2ª ordem no passo); 10⁻⁹ |
 | Espectro de potência C(q), Hurst, anisotropia | Parseval; FFT do NumPy; senoide; ruído autoafim com Hurst conhecido; implementação independente em NumPy na exportação | 10⁻¹⁰; 10⁻⁹; 0,06 em H; 10⁻⁷ |
+| Atrito por espectro (Persson) | limite elástico; integral feita à mão; a fórmula integrada com SciPy (quad); selamento em superfícies sintéticas | 10⁻⁴; 0,2 % |
 | Borracha da sapata (faixas normativas) | Gent em Shore 50/55/60; R ↔ tan δ; tan δ analítico do Zener e módulo complexo em NumPy; calibração em f_reb | 0,05 MPa; 0,001; 10⁻¹⁰ |
 | Filme espremido (pêndulo molhado) | integração numérica da equação de Reynolds (SciPy, LSODA) | 10⁻⁶ relativo |
 | Água sob o pneu | tempo para secar = inverso exato do filme espremido; manchas = componentes conexas (SciPy); limites | 10⁻⁹ relativo; exato |
@@ -508,6 +509,43 @@ método e faixa de comprimentos de onda são diferentes (PA 1: 0,62 aqui, 0,68 n
 longas que o filtro L. A janela de Hann conserva a variância só em média. Com 32 mm de largura, as ondas mais longas
 têm poucas amostras.
 
+### 4.10 Atrito de histerese pelo espectro (aba Atrito (PSD))
+
+**Estado: não validado contra medição; não prevê o SRT.** Nível B no máximo.
+
+**O que faz.** Calcula o atrito de histerese pela teoria de Persson (2001), em que cada comprimento de onda da
+textura deforma a borracha na frequência ω = q·v:
+
+    μ = ½ ∫ dq q³ C(q) P(q) ∫ dφ cos φ · Im[ E(q v cos φ) / ((1 − ν²) σ0) ]
+    P(q) = erf(1/(2√G)),   G(q) = ⅛ ∫ dq′ q′³ C(q′) ∫ dφ |E(q′ v cos φ)/((1 − ν²) σ0)|²
+
+Entram o espectro C(q) do ponto de medição (seção 4.9), a borracha da sapata (faixa normativa e Zener, seção 4.5), a
+velocidade e a pressão nominal σ0 (suposta: 22,2 N sobre 76,2 × 10 mm = 0,029 MPa). O gráfico de μ acumulado × q
+mostra quais comprimentos de onda mandam.
+
+**Extrapolação.** O espectro medido vai até λ ≈ 0,19 mm. Opcionalmente a página o estende pela lei de potência do
+Hurst, rotulada "extrapolado" e suposta; o μ cresce com ela (PA 1: de 1,80 para 2,16 com fator 10).
+
+**Molhado: efeito de selamento (Persson et al., 2005).** As poças fechadas do modo "água retida" são preenchidas, o
+espectro é recalculado na superfície preenchida do recorte e o μ é refeito. A página mostra μ seco, μ molhado e a
+razão, que fica entre 0,37 e 0,85 nos 16 pavimentos. Ressalva: na estrada a borracha sela mais poças do que as que
+ficam fechadas num recorte de 32 mm de largura.
+
+**O que os números dizem.** Com os parâmetros padrão, μ fica entre 0,5 e 1,8 e a área de contato na menor escala entre
+0,06 e 0,26 %. Os valores absolutos são altos demais para um pêndulo e dependem da dependência suposta da borracha
+com a frequência. Contra o SRT dos 15 pavimentos: r = −0,31 e erro deixando um de fora de 10,2, igual ao desvio do
+SRT (9,9).
+
+**Verificação (nível B).**
+- Limite elástico (Im E = 0): μ = 0.
+- Integral feita à mão (perda constante, espectro constante numa faixa, contato total): 10⁻⁴.
+- Caso geral (Zener, espectro autoafim, contato parcial) contra a mesma fórmula integrada com SciPy: 0,2 %.
+- Tendências: mais perda, mais μ; superfície mais lisa, menos μ; mais pressão, mais área; μ acumulado não decresce.
+- Selamento em superfícies sintéticas: o espectro selado tem menos variância e o μ não aumenta.
+
+**Limites.** Só histerese, sem adesão. Superfície tratada como isotrópica. O espectro SL5 não tem a microtextura. Sem
+aquecimento da borracha. A dependência da borracha com a frequência é suposta e domina o valor absoluto.
+
 ## 5. Resumo do que é medido, verificado, suposto e ilustrativo
 
 | Tipo | Itens |
@@ -516,16 +554,16 @@ têm poucas amostras.
 | **Reproduz o TextureLab** | passa-baixa ISO 13473-1, MSD, MPD (dentro da amostra de 5 perfis), Sq da superfície SL5 inteira (pelo espectro) |
 | **Faixa normativa (derivada)** | E quase estático da borracha da sapata (2,46 a 3,61 MPa, Gent a partir de Shore A 55 ± 5) e tan δ em f_reb (0,100 a 0,132, a partir da resiliência de 66 a 73 %). Fonte da especificação a conferir no texto vigente (EN 13036-4 / ASTM E303) |
 | **Constantes e normas** | geometria e carga do pêndulo (EN 13036-4), viscosidade da água, ETD = 0,2 + 0,8·MPD (ISO 13473-1), filtros (ISO 16610), sulco legal de 1,6 mm |
-| **Suposto (ajustável na página)** | E da borracha do pneu, dependência da borracha da sapata com a frequência (f_reb e E∞/E0 do Zener), pressão e carga dos pneus de exemplo, filme d'água inicial h0, altura da microtextura h_crit, intensidade da chuva, comprimento de drenagem e declividade |
+| **Suposto (ajustável na página)** | pressão nominal σ0 e extrapolação de C(q) no atrito por espectro, E da borracha do pneu, dependência da borracha da sapata com a frequência (f_reb e E∞/E0 do Zener), pressão e carga dos pneus de exemplo, filme d'água inicial h0, altura da microtextura h_crit, intensidade da chuva, comprimento de drenagem e declividade |
 | **Ilustrativo** | desenho do pneu na água (fração molhada), cores e exagero vertical do 3D, animações |
-| **Comparado com campo** | pêndulo × SRT: **não prevê** (seções 4.5 e 4.6) |
-| **Não comparado com campo** | área de contato real, escoamento sob a borracha, velocidade de aquaplanagem, contato na pista molhada, tempo de chuva |
+| **Comparado com campo** | pêndulo × SRT e atrito por espectro × SRT: **não preveem** (seções 4.5, 4.6 e 4.10) |
+| **Não comparado com campo** | atrito por espectro (seco e selado), área de contato real, escoamento sob a borracha, velocidade de aquaplanagem, contato na pista molhada, tempo de chuva |
 
 ## 6. Como reproduzir
 
 ```
 python tools/gerar.py dados/superficies_publicas.json -o build/index.html     # página
-pytest tests                                                                   # 89 testes
+pytest tests                                                                   # 96 testes
 TEXTURELAB_PIPELINE=<pasta pipeline do TextureLab> pytest tests/test_filtros.py  # comparação direta com o TextureLab
 ```
 

@@ -226,3 +226,15 @@ def test_pneu_na_pista_molhada_contato_cai_com_a_velocidade(pagina):
         assert 0 <= seco <= contato[v] + 1e-9
     vp = numero(valor_da_linha(dom, "tabela-borracha", "Hydroplaning onset")[0])
     assert vp < 120 and contato[0] > contato[60] > contato[120] == 0       # acima de Vp: aquaplanagem, nenhum contato
+
+
+def test_aba_atrito_psd_seco_selado_e_tabela_de_pontos(pagina):
+    dom = abrir(pagina, "lang=en&aba=atrito&sup=8&comparar=12&selado=1", tempo_ms=20000)
+    assert "Not validated against measurement; does not predict SRT" in dom
+    seco = [numero(v) for v in valor_da_linha(dom, "tabela-atrito", "Dry μ (3D patch)")]
+    selado = [numero(v) for v in valor_da_linha(dom, "tabela-atrito", "Wet μ, sealed pools")]
+    assert all(0 < m <= s for m, s in zip(selado, seco))
+    assert all(numero(v) > 0 for v in valor_da_linha(dom, "tabela-atrito", "Hysteresis μ"))
+    sup = abrir(pagina, "lang=en&aba=superficie&sup=8")
+    linhas = [valor_da_linha(sup, "tabela-mps", f"MP{k}")[0] for k in range(1, 6)]
+    assert all(v.startswith("Sq ") and "H " in v for v in linhas) and sum("◄" in v for v in linhas) == 1

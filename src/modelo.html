@@ -89,6 +89,16 @@
         <canvas id="tela-espectro"></canvas>
       </figure>
     </div>
+    <div class="faixa" data-aba="agua" id="faixa-aqua">
+      <figure class="quadro">
+        <figcaption data-t="aqua_pneu_titulo"></figcaption>
+        <canvas id="tela-pneu-agua"></canvas>
+      </figure>
+      <figure class="quadro">
+        <figcaption data-t="aqua_curva_titulo" data-todos></figcaption>
+        <canvas id="tela-curva-aqua"></canvas>
+      </figure>
+    </div>
     <div class="faixa tres" data-aba="pendulo">
       <figure class="quadro">
         <figcaption data-t="pendulo_sapata_titulo"></figcaption>
@@ -116,6 +126,7 @@
           <option value="nivel" data-t="agua_modo_nivel"></option>
           <option value="retida" data-t="agua_modo_retida"></option>
           <option value="sob_borracha" data-t="agua_modo_sob_borracha"></option>
+          <option value="aquaplanagem" data-t="agua_modo_aquaplanagem"></option>
         </select>
       </label>
       <p class="sub" id="agua-explica"></p>
@@ -143,6 +154,29 @@
         </label>
         <p class="sub" id="agua-sob-borracha"></p>
       </div>
+      <div id="agua-aqua" hidden>
+        <label class="campo empilhado"><span data-t="aqua_pneu"></span>
+          <select id="aqua-pneu">
+            <option value="novo" data-t="aqua_pneu_novo"></option>
+            <option value="meio" data-t="aqua_pneu_meio"></option>
+            <option value="limite" data-t="aqua_pneu_limite"></option>
+            <option value="murcho" data-t="aqua_pneu_murcho"></option>
+            <option value="livre" data-t="aqua_pneu_livre"></option>
+          </select>
+        </label>
+        <label class="campo linha dupla"><span data-t="aqua_pressao"></span>
+          <input type="range" id="aqua-pressao" min="1.2" max="3.5" step="0.1"><output id="aqua-pressao-valor" class="largo"></output>
+        </label>
+        <label class="campo linha dupla"><span data-t="aqua_sulco"></span>
+          <input type="range" id="aqua-sulco" min="0" max="10" step="0.1"><output id="aqua-sulco-valor" class="largo"></output>
+        </label>
+        <label class="campo linha dupla"><span data-t="aqua_lamina"></span>
+          <input type="range" id="aqua-lamina" min="0.5" max="10" step="0.1"><output id="aqua-lamina-valor" class="largo"></output>
+        </label>
+        <label class="campo linha dupla"><span data-t="aqua_velocidade"></span>
+          <input type="range" id="aqua-velocidade" min="20" max="160" step="1"><output id="aqua-velocidade-valor" class="largo"></output>
+        </label>
+      </div>
       <table id="tabela-agua"></table>
       <p class="sub" id="agua-tempo-nota" data-t="agua_tempo_nota"></p>
       <div id="agua-abbott">
@@ -152,6 +186,7 @@
       </div>
       <p class="sub limite" id="agua-limite" data-t="agua_limite"></p>
       <p class="sub limite" id="agua-limite-sob" data-t="agua_limite_sob"></p>
+      <p class="sub limite" id="agua-limite-aqua" data-t="aqua_limite" hidden></p>
     </div>
 
     <div data-aba="borracha">
@@ -247,12 +282,25 @@
       <label class="campo linha dupla"><span data-t="pendulo_pos"></span>
         <input type="range" id="pendulo-pos" min="0" max="1" step="0.005">
       </label>
+      <label class="campo marcar"><input type="checkbox" id="pendulo-agua"><span data-t="pendulo_agua"></span></label>
+      <div id="pendulo-agua-controles" hidden>
+        <label class="campo linha dupla"><span data-t="pendulo_h0"></span>
+          <input type="range" id="pendulo-h0" min="0.01" max="0.3" step="0.01">
+          <output id="pendulo-h0-valor" class="largo"></output>
+        </label>
+        <label class="campo linha dupla"><span data-t="pendulo_hcrit"></span>
+          <input type="range" id="pendulo-hcrit" min="0.5" max="5" step="0.25">
+          <output id="pendulo-hcrit-valor" class="largo"></output>
+        </label>
+        <p class="sub" data-t="pendulo_agua_nota"></p>
+      </div>
       <button id="pendulo-soltar" type="button"></button>
       <table id="tabela-pendulo"></table>
       <label class="campo empilhado"><span data-t="pendulo_x"></span>
         <select id="pendulo-x">
           <option value="frac" data-t="pendulo_x_frac"></option>
           <option value="mu" data-t="pendulo_x_mu"></option>
+          <option value="seco" data-t="pendulo_x_seco" id="pendulo-x-seco"></option>
         </select>
       </label>
       <p class="sub" data-t="pendulo_resultado"></p>

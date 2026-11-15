@@ -1,0 +1,445 @@
+# Simulador de textura de pavimento: dados, modelos e verificação
+
+*White paper técnico · Sérgio Copetti Callai · novembro de 2026 · versão do simulador: main + PR #7*
+
+## Resumo
+
+O simulador é uma página web autônoma (também empacotada como app Android) que mostra, sobre 16 superfícies de
+pavimento medidas a laser, o que a textura faz com a água, com a borracha de um pneu e com a sapata do pêndulo SRT.
+
+Nenhum número da página é digitado à mão ou inventado. Todo valor mostrado vem de uma de três fontes:
+
+1. **Dados medidos**, exportados pelo TextureLab: as alturas da superfície, os perfis, os parâmetros oficiais
+   (MPD, Sq, Ssk…) e o SRT medido.
+2. **Cálculos reproduzidos do TextureLab**: o passa-baixa da ISO 13473-1 e o MSD/MPD. A página refaz esses cálculos
+   e confere com a saída do TextureLab.
+3. **Modelos físicos** que rodam no navegador sobre esses dados: contato, escoamento, pêndulo, aquaplanagem.
+
+A pergunta "o modelo está certo?" tem três respostas diferentes, e o documento separa as três:
+
+| Nível | O que garante | Onde se aplica |
+|---|---|---|
+| **A. Reproduz o TextureLab** | mesmo dado e mesmo algoritmo dão o mesmo número | parâmetros oficiais, passa-baixa, MSD/MPD |
+| **B. Implementação verificada** | o código resolve corretamente a equação escolhida (comparado com solução exata ou com outra implementação independente) | todos os modelos |
+| **C. Comparado com medição real** | o modelo prevê o que se mede no campo | só o pêndulo × SRT medido, e o resultado é **negativo** |
+
+O nível B não implica o nível C. Um modelo pode resolver sua equação com precisão de 10⁻⁹ e ainda assim não prever
+o campo, porque a equação simplifica a física. Hoje **nenhum modelo do simulador está validado contra medições de
+campo como ferramenta de previsão**. O único teste desse tipo (o pêndulo contra o SRT de 15 pavimentos) mostrou que
+o modelo **não** prevê o SRT, e a página diz isso. O simulador é uma ferramenta para **entender e comparar** texturas,
+não para certificar pavimentos.
+
+---
+
+## 1. Objetivo
+
+Mostrar a pesquisadores, projetistas e estudantes **por que** a textura importa, com dados reais e modelos
+explícitos:
+- onde a água fica e quanto tempo de chuva leva para encher a textura;
+- quanto da borracha toca de fato o pavimento;
+- como a água escapa sob o pneu;
+- como a textura entra no atrito medido pelo pêndulo;
+- a partir de que velocidade um pneu aquaplana.
+
+Escolhas que decorrem desse objetivo:
+- **Página autônoma** (um arquivo HTML, sem servidor nem internet): pode ser enviada por e-mail, aberta no celular
+  ou instalada como app.
+- **Modelos que rodam em menos de um segundo no navegador**: o usuário mexe num controle e vê o efeito na hora.
+  Modelos de elementos finitos ficaram de fora por isso.
+- **Cada modelo vem com seus limites escritos na própria página**, ao lado do resultado.
+
+## 2. Os dados
+
+### 2.1 Origem
+
+As 16 superfícies são medições a laser processadas pelo TextureLab (núcleo 3.5.0). O simulador **não lê** os dados
+brutos. Ele lê um pacote JSON gerado pela ferramenta de exportação do TextureLab (`exportar_superficies.py`), que é o
+único ponto de contato entre os dois programas. Por superfície, o pacote traz:
+
+| Conteúdo | Como sai do TextureLab | Precisão no pacote |
+|---|---|---|
+| Superfície 3D | superfície SL5 (já filtrada pelo TextureLab), recorte central de 100 × 32 mm, reduzida por média de blocos para passo de 0,176 mm | inteiros de 16 bits, 1 µm |
+| Perfil nativo | um perfil de 100 mm no passo original (0,011 mm) | 1 µm |
+| Perfis da cadeia A | 5 perfis "limpos" e os mesmos após o passa-baixa do TextureLab | 1 µm |
+| Parâmetros oficiais | MPD, g-factor, Rsk, Sq, Ssk, Sku, Sk, Spk, Svk, Sq da cadeia SF, Hurst | como calculados pelo TextureLab, na medição inteira |
+| SRT | média do trecho, em inteiro (ver 2.3) | 1 unidade SRT |
+
+Os parâmetros oficiais aparecem na página **exatamente** como o TextureLab os calculou, sobre a medição inteira e
+na resolução total, e não sobre o recorte. A página indica isso.
+
+### 2.2 Um ponto de medição por mistura
+
+Cada trecho tem cinco pontos de medição (MP1–MP5). Entra o ponto cujo MPD fica **mais próximo da mediana** dos MPDs
+do trecho; em caso de empate, o de número menor. Motivos:
+- **Tamanho:** cada superfície ocupa cerca de 350 kB, e as 80 medições levariam a página de 5,6 para cerca de 28 MB.
+- **Representatividade:** o ponto mediano evita mostrar o mais liso ou o mais rugoso.
+
+Consequência: a variação dentro do trecho não aparece. "Típico" significa típico em MPD, não necessariamente em
+Ssk ou Rsk.
+
+### 2.3 Anonimização e SRT
+
+Nomes de rodovias, regiões, datas e nomes de arquivo foram removidos (`tools/anonimizar.py`). As superfícies se
+chamam pelo tipo e por um número ordenado pelo MPD ("SMA 3", "PA 1"). A chave que liga os nomes públicos aos reais
+fica fora do repositório. Testes automáticos conferem que nenhum nome, data ou caminho real aparece no pacote, na
+página ou no código.
+
+**Como o SRT foi ligado às superfícies:**
+- O SRT vem de uma tabela pública agregada de medições de pêndulo.
+- A ligação usa o tipo de revestimento e a data: primeiro os pares exatos, depois a data mais próxima (até 10 dias),
+  desde que a escolha seja única.
+- Só um par não foi exato: o ISO 2, com 6 dias de diferença.
+- O ISO 4 não tem SRT.
+- Vai só a **média do trecho**. O valor por ponto foi retirado porque facilitaria reidentificar o trecho na tabela
+  de origem.
+
+### 2.4 Os dados conferem com o TextureLab?
+
+Sim, nos dois testes possíveis:
+
+- **Passa-baixa:** a página reaplica o passa-baixa da ISO 13473-1 aos perfis limpos e compara com o perfil filtrado
+  pelo TextureLab que veio no pacote. A diferença máxima nas 16 superfícies é de **0,96 µm**, abaixo do
+  arredondamento de 1 µm do pacote. Comparado diretamente com as funções do TextureLab (passa-baixa e MSD), a
+  diferença é menor que **10⁻¹⁰ mm**.
+- **MPD:** a página calcula o MPD com os 5 perfis de exemplo e compara com o MPD oficial, que o TextureLab calcula
+  com todas as faixas da medição. Os dois não precisam ser iguais, mas devem ficar próximos:
+
+| Superfície | MPD oficial (mm) | MPD dos 5 perfis (mm) | Diferença |
+|---|---|---|---|
+| SMA 1 | 0,770 | 0,743 | −3,5 % |
+| SMA 2 | 0,776 | 0,742 | −4,4 % |
+| SMA 3 | 0,777 | 0,823 | +5,9 % |
+| SMA 4 | 0,830 | 0,819 | −1,4 % |
+| SMA 5 | 1,032 | 1,028 | −0,3 % |
+| SMA 6 | 1,111 | 1,140 | +2,6 % |
+| MALA 1 | 0,744 | 0,748 | +0,5 % |
+| WB 1 | 0,681 | 0,664 | −2,5 % |
+| PA 1 | 1,402 | 1,318 | −6,0 % |
+| AC 1 | 0,870 | 0,892 | +2,5 % |
+| DSHV 1 | 0,732 | 0,701 | −4,2 % |
+| DSHV 2 | 1,033 | 1,017 | −1,6 % |
+| ISO 1 | 0,353 | 0,364 | +3,1 % |
+| ISO 2 | 0,469 | 0,445 | −5,2 % |
+| ISO 3 | 0,548 | 0,512 | −6,6 % |
+| ISO 4 | 0,738 | 0,739 | +0,1 % |
+
+A diferença média é de 3,2 % e a máxima de 6,6 %. Ela é esperada, porque 10 segmentos de 100 mm são uma amostra
+pequena da medição.
+
+## 3. Como os modelos foram verificados
+
+Os modelos são funções em JavaScript puro, as mesmas que a página usa. Os testes (`tests/`, com pytest) rodam essas
+funções no Node.js e comparam o resultado com uma referência **independente**: outra implementação em
+Python/NumPy/SciPy, uma solução analítica conhecida ou a saída do TextureLab. Os testes também abrem a página
+montada num Chrome sem interface e conferem cada aba, a comparação lado a lado, o layout de celular e os três
+idiomas.
+
+Estado atual: **66 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
+quando ela é definida.
+
+| Modelo | Referência independente | Tolerância |
+|---|---|---|
+| Passa-baixa ISO 13473-1 | coeficientes do SciPy; fórmula da norma em NumPy; funções do TextureLab; saída do TextureLab no pacote | 10⁻¹² (coeficientes); 10⁻¹¹ mm; 1,5 µm (pacote, arredondado) |
+| MSD por segmento | algoritmo do TextureLab reescrito em NumPy | 10⁻¹⁰ mm |
+| Filtro gaussiano (ISO 16610-21/-61) | transmissão analítica exp(−π(αλc/λ)²), 50 % no corte; convolução direta | 0,01 no ganho; 10⁻¹² |
+| Espectro em terços de oitava | nível conhecido de uma senoide | 0,5 dB |
+| Água por nível | rotulagem de componentes conexas (SciPy) | exato |
+| Água retida (bacias) | relaxação até o ponto fixo (definição do preenchimento); tigela simples | 10⁻⁵ |
+| Contato de molas (Winkler) | solução por Brent (SciPy) | 10⁻⁶ mm |
+| Contato elástico (meio-espaço) | FFT do NumPy; **esfera de Hertz** (solução analítica); problema completo como programa quadrático (SciPy SLSQP) | 10⁻¹²; 3 % no raio e na pressão máxima de Hertz; 2·10⁻⁴ relativo |
+| Pegada do pneu | A = F/p | exato |
+| Escoamento sob a borracha (Reynolds) | placas paralelas (T = h³); faixas em série (média harmônica) e em paralelo (média aritmética); linha de contato bloqueando; giro de 90° | 10⁻⁸ a 10⁻¹² |
+| Pêndulo elástico | contato de Winkler exato em cada passo | 10⁻⁹ mm |
+| Pêndulo viscoelástico | solução fechada de Kelvin–Voigt em contato total numa senoide | 10⁻⁶ relativo |
+| Filme espremido (pêndulo molhado) | integração numérica da equação de Reynolds (SciPy, LSODA) | 10⁻⁶ relativo |
+| Aquaplanagem | a equação nas unidades originais (mph, psi, polegadas) numa grade de 144 casos; um caso calculado à mão | 10⁻⁹ relativo; 0,4 km/h |
+| Ajuste SRT × modelo | regressão e "deixando um de fora" em NumPy | exato |
+
+Além das referências, cada modelo tem **testes de tendência física**: mais pressão dá mais contato, borracha mais
+rígida dá menos contato, mais amortecimento dá mais atrito, mais lâmina d'água baixa a velocidade de aquaplanagem,
+e assim por diante.
+
+Os testes encontraram e corrigiram erros reais durante o desenvolvimento:
+- **Espectro:** estava 2,6 dB alto por um erro de normalização.
+- **Pêndulo:** a sapata estava deslocada de uma amostra.
+- **Escoamento:** o termo de fonte tinha o sinal trocado.
+- **Comparação lado a lado:** as duas vistas 3D tinham tamanhos diferentes no celular, o que fazia a mesma câmera
+  parecer ter outro zoom.
+
+## 4. Os modelos
+
+Para cada modelo: o que faz, a equação, por que foi escolhido, de onde vêm os parâmetros, como foi verificado e o
+que ele **não** faz.
+
+### 4.1 Filtros (aba Filtros)
+
+**O que faz.** Mostra passo a passo como um perfil vira MPD, conforme a cadeia A da ISO 13473-1:
+- **Cadeia A:** perfil limpo → passa-baixa (Butterworth de 2ª ordem aplicado ida e volta, o mesmo do TextureLab) →
+  segmentos de 100 mm → retirada da rampa → pico de cada metade → MSD → MPD.
+- **Filtros S e L ao vivo:** gaussianos (ISO 16610-21 para perfil, -61 para superfície, com renormalização na
+  borda), aplicados ao perfil e ao 3D.
+- **Espectro em terços de oitava:** janela de Hann.
+
+**Por que assim.** É o cálculo que o TextureLab faz. A página precisa chegar ao mesmo número para que o usuário
+confie nos passos intermediários.
+
+**Verificação.** Nível A (seção 2.4) e nível B (tabela da seção 3).
+
+**Limites.** A página usa 5 perfis de exemplo; o MPD oficial usa todos. Hoje a aba **explica**, mas não alimenta as
+outras abas (ver seção 7).
+
+### 4.2 Água sobre a textura (aba Água: nível e água retida)
+
+**O que faz.**
+- **Por nível:** enche a superfície até uma cota e classifica cada poça como **ligada à borda** (pode escoar) ou
+  **presa** numa bacia fechada.
+- **Água retida:** calcula o que sobra depois que a água escoa pelas bordas: cada bacia fica cheia até o seu ponto de
+  transbordo. É o preenchimento de depressões do tipo *priority-flood* (Barnes et al., 2014), padrão em hidrologia
+  de terrenos.
+
+**Tempo de chuva.** Tempo = lâmina média ÷ intensidade, supondo que toda a chuva fica no pavimento. É um **tempo
+mínimo**, um balanço de massa sem escoamento, infiltração nem evaporação. "Textura cheia" é o nível no quantil
+99,5 % das alturas, para que um pico isolado não domine o resultado.
+
+**Por que assim.** É geometria pura sobre a superfície medida, sem parâmetro ajustável. Mostra o volume de vazios
+da textura de forma direta.
+
+**Limites.** O modelo é estático, sem velocidade de escoamento, sem drenagem pelos poros (importante no asfalto
+poroso) e sem inclinação da pista. O recorte tem só 32 mm de largura, então quase toda poça grande alcança a borda.
+
+### 4.3 Borracha sobre a textura (aba Borracha)
+
+**O que faz.** Um bloco de borracha lisa é pressionado contra o recorte, como um pedaço da pegada do pneu. A página
+mostra onde há contato real, a pressão local e o vazio que sobra. Há dois modelos lado a lado:
+
+- **Molas independentes (Winkler):** p = k·(z − c), com k ≈ E/espessura. É simples, mas não tem acoplamento
+  lateral: cada ponto afunda sozinho.
+- **Sólido elástico (meio-espaço):** a borracha é contínua e quase incompressível (ν = 0,5), então o que um pico
+  afunda também desloca a borracha ao redor.
+  - O deslocamento vem do núcleo de Boussinesq para carga periódica, diagonal no espaço de Fourier:
+    û(q) = 2(1 − ν²)/(E·|q|)·p̂(q) (Johnson, 1985, cap. 3).
+  - O problema de contato (p ≥ 0, folga ≥ 0, p·folga = 0, pressão média imposta) é resolvido pelo gradiente
+    conjugado com restrição de Polonsky & Keer (1999), com FFT.
+
+**Por que os dois.** O Winkler é intuitivo e rápido. O meio-espaço é o padrão em mecânica de contato rugoso e
+corrige o principal defeito do Winkler, que superestima a área de contato. Mostrar os dois deixa o efeito visível.
+
+**Pegada do pneu.** A área nominal é A = F/p, com a pressão de enchimento igual à pressão média na pegada e a
+rigidez da carcaça desprezada. Os pneus de exemplo usam valores típicos: carro de 4 kN e 2,2 bar; caminhão de
+30 kN e 8 bar.
+
+**Parâmetros.** O E da borracha do pneu (padrão 10 MPa, ajustável) é uma ordem de grandeza da literatura para
+borracha de banda de rodagem, não uma medição.
+
+**Verificação.** Esfera de Hertz: raio de contato e pressão máxima dentro de 3 %. Problema completo resolvido de
+outro jeito (SciPy): diferença de 2·10⁻⁴. Equilíbrio de força exato.
+
+**Limites.**
+- A borracha é elástica linear: sem viscoelasticidade, sem atrito tangencial, sem rodagem.
+- A malha é de cerca de 0,4 mm, então a microtextura não entra.
+- A célula é periódica.
+- A área de contato real **não foi comparada com medição**, por exemplo com filme sensível à pressão.
+
+### 4.4 Água sob a borracha (aba Água: modo "sob a borracha")
+
+**O que faz.** Pega o vazio que o contato da aba Borracha deixa e calcula como a água escoa nele, ao longo e através
+da via.
+- **Equação:** Reynolds de filme fino (fluido incompressível, sem inércia): ∇·(h³∇p) = 0.
+- **Malha:** célula periódica com gradiente médio imposto; volumes finitos com condutância de face igual à média
+  harmônica de h³.
+- **Solver:** gradiente conjugado com pré-condicionador diagonal.
+- **Resultado:** a transmissividade efetiva T e a folga equivalente h_eq = T^(1/3), isto é, a fresta uniforme que
+  deixaria passar a mesma água. A ideia é próxima à dos "fatores de fluxo" de Patir & Cheng (1978).
+
+**Por que assim.** É o modelo mínimo que liga a forma da textura à drenagem sob o pneu. Ele mostra, por exemplo, que
+canais conectados drenam e bolsões fechados não.
+
+**Verificação.** As soluções exatas listadas na seção 3.
+
+**Limites.** Não há inércia, nem deformação da borracha pela pressão da água (a interação fluido-estrutura que leva
+à aquaplanagem dinâmica), e a malha é de cerca de 0,4 × 0,5 mm.
+
+### 4.5 Pêndulo SRT (aba Pêndulo)
+
+**O que faz.** Simula a sapata do pêndulo deslizando 126 mm sobre o perfil nativo.
+- **Geometria e carga:** largura de 76,2 mm, carga de 22,2 N e velocidade de cerca de 2,9 m/s, segundo a
+  EN 13036-4.
+- **Borracha:** uma fileira de elementos de Kelvin–Voigt, isto é, mola k = E/espessura em paralelo com um
+  amortecedor η = k·τ.
+- **Atrito de histerese:** μ_h = Σ p·z′ / F. Com amortecimento, a borracha empurra mais os flancos que sobem do que
+  os que descem.
+- **Fração de contato:** a página também mostra a fração da aresta em contato, como indicador de aderência.
+
+**Por que assim.** A histerese é um dos dois mecanismos clássicos do atrito da borracha; o outro é a adesão. A teoria
+completa (por exemplo, Persson, 2001) exige o espectro de toda a textura e o módulo complexo da borracha medido. O
+modelo de Kelvin–Voigt em 2D é a versão mínima que roda no navegador e mostra o mecanismo.
+
+**Parâmetros.**
+- Geometria, carga e velocidade vêm da norma.
+- O E (4 MPa) e o tan δ (0,3 em λ = 1 mm) da borracha da sapata são **estimativas** compatíveis com a dureza
+  especificada para a borracha do pêndulo. A norma especifica dureza e resiliência, não o módulo, então esses valores
+  não foram medidos.
+
+**Verificação (nível B).** Caso elástico igual à solução exata de Winkler; Kelvin–Voigt em contato total com solução
+fechada; tendências.
+
+**Comparação com o SRT medido (nível C).** Nos 15 pavimentos com SRT (média do trecho):
+
+| Grandeza do modelo | r | Erro "deixando um de fora" | Desvio do SRT |
+|---|---|---|---|
+| Atrito de histerese μ_h | 0,17 | 11,1 | 9,9 |
+| Fração da aresta em contato | 0,72 | 8,1 | 9,9 |
+
+O erro "deixando um de fora" é o erro honesto com poucos pontos: cada pavimento é previsto por uma reta ajustada sem
+ele. A histerese sozinha não acompanha o SRT. A fração de contato acompanha melhor, mas o erro é só um pouco menor que
+a dispersão do próprio SRT. Com 15 pavimentos, **o modelo não serve para prever o SRT**. O resultado não muda com a
+resolução do perfil (0,011–0,044 mm) nem com o E (2–8 MPa).
+
+**Limites.**
+- O perfil é 2D, de 100 mm, espelhado até 126 mm, em vez da faixa de 76 mm da sapata.
+- As molas não têm acoplamento lateral.
+- O tan δ de Kelvin–Voigt cresce sempre com a frequência, enquanto a borracha real tem um pico.
+- Não há temperatura nem dinâmica do braço.
+- O SRT é a média do trecho, mas o modelo roda sobre o perfil de um ponto só.
+
+### 4.6 Pêndulo molhado
+
+**O que faz.** O ensaio real é feito com a superfície molhada. O modelo é o de **três zonas de Moore** (Moore, 1975):
+1. Cada ponto entra pela frente da sapata coberto por um filme de espessura h0.
+2. A borracha espreme a água para os vales ao lado de cada mancha de contato.
+3. Para uma mancha de largura b com pressão média p, a equação de Reynolds para placas paralelas (faixa longa;
+   Hamrock et al., 2004) dá:
+
+       −dh/dt = p·h³/(η·b²)   ⇒   h(t) = (1/h0² + 2·p·t/(η·b²))^(−1/2)
+
+4. Quando h fica abaixo da altura da microtextura (h_crit), as asperezas furam o filme e o contato seca.
+5. Resultado: a frente da sapata fica molhada (zona de filme espremido) e a parte de trás seca (zona de tração).
+
+**Por que assim.** É o modelo clássico que explica por que a microtextura e a macrotextura importam no atrito
+molhado: a microtextura fura o filme, e a macrotextura dá para onde a água escapar. Tem solução fechada e roda
+instantaneamente.
+
+**Parâmetros.**
+- η = 1,0 mPa·s (água a 20 °C) é uma constante física.
+- h0 (padrão 0,05 mm) e h_crit (padrão 2 µm) são **suposições** ajustáveis. A microtextura é menor que a resolução
+  do perfil (0,044 mm), então h_crit não pode ser medido aqui.
+
+**Verificação.** A solução fechada bate com a integração numérica da EDO (10⁻⁶); no tempo longo, h ∝ b; a frente fica
+molhada; mais microtextura dá mais contato seco.
+
+**Comparação com o SRT.** Só cerca de 5 % da aresta fica seca. Na escala do perfil, a pressão média nas manchas é
+baixa (cerca de 0,1 MPa) e a água sai devagar; na realidade são as pontas da microtextura, com pressão local muito
+maior, que furam o filme. Contra o SRT, o contato seco dá r = 0,28 a 0,55 conforme h_crit (0,5 a 2 µm), com erro
+"deixando um de fora" de 9,9 a 10,1, igual ao desvio do SRT. **Também não prevê o SRT.** O que o modelo mostra bem é
+**onde** a água fica: na frente da sapata e sobre manchas largas e lisas.
+
+**Limites.** A água não muda a geometria do contato (não há sustentação hidrodinâmica). A pressão e a largura da
+mancha são as do passo atual (aproximação quase estática). O tempo de cada ponto é contado desde a frente da sapata.
+
+### 4.7 Aquaplanagem de pneu (aba Água: modo "aquaplanagem")
+
+**O que faz.** Para um pneu de carro, calcula a velocidade em que ele aquaplana sobre uma lâmina d'água, em cada
+pavimento, e desenha a curva da velocidade contra a lâmina. A equação é a empírica de **Gallaway et al. (1979)**,
+usada no modelo de drenagem PAVDRN (FHWA):
+
+    V = SD^0,04 · P^0,3 · (TD + 1)^0,06 · A
+    A = max{ 10,409 / WD^0,06 + 3,507 ;  (28,952 / WD^0,06 − 7,817) · TXD^0,14 }
+
+com V em mph, SD = perda de rotação (10 %), P em psi, TD = sulco em 1/32 pol, WD = lâmina acima da textura em pol e
+TXD = profundidade de textura em pol. A textura entra pelo MPD oficial, convertido em profundidade de textura
+estimada pela relação da ISO 13473-1: **ETD = 0,2 + 0,8·MPD** (mm).
+
+**Por que esta equação.** Entre os modelos de aquaplanagem com fórmula fechada, é a que inclui ao mesmo tempo a
+textura do pavimento, a lâmina d'água, o sulco e a pressão do pneu, que é o que a sugestão pedia (tipo de pneu e
+pressão). A fórmula de Horne (NASA), V ≈ 6,36·√p, só depende da pressão e foi feita para pneus de avião e caminhão.
+Modelos numéricos com interação fluido-estrutura (por exemplo, os de Fwa e colaboradores) são mais completos, mas
+pesados demais para o navegador.
+
+**Verificação.** O código bate com a equação reescrita nas unidades originais numa grade de 144 casos (10⁻⁹). Um caso
+calculado à mão (24 psi, sulco de 10/32 pol, lâmina de 0,1 pol, textura de 0,04 pol) dá 53,2 mph ≈ 85,6 km/h, e o
+código dá 85,7. As tendências também conferem.
+
+**Ressalva importante.** Os coeficientes foram reproduzidos **da forma como a equação é citada na literatura
+secundária** sobre o PAVDRN. O relatório original de Gallaway não foi consultado neste trabalho. Antes de qualquer
+uso quantitativo, confira os coeficientes com a fonte primária.
+
+**Limites.**
+- A equação foi ajustada com pneus de carro de passeio; não vale para caminhão nem moto.
+- A textura entra só pela profundidade média, não pela forma.
+- A lâmina é a de um estado estacionário, não a de uma poça.
+- O desenho do pneu é **ilustrativo**: a parte molhada da pegada cresce como (V/Vp)², a razão entre a pressão
+  dinâmica da água e a do pneu.
+- As velocidades **não foram comparadas com ensaios** nos pavimentos medidos.
+
+## 5. Resumo do que é medido, verificado, suposto e ilustrativo
+
+| Tipo | Itens |
+|---|---|
+| **Medido** | alturas da superfície, perfis, parâmetros oficiais do TextureLab, SRT (média do trecho) |
+| **Reproduz o TextureLab** | passa-baixa ISO 13473-1, MSD, MPD (dentro da amostra de 5 perfis) |
+| **Constantes e normas** | geometria e carga do pêndulo (EN 13036-4), viscosidade da água, ETD = 0,2 + 0,8·MPD (ISO 13473-1), filtros (ISO 16610), sulco legal de 1,6 mm |
+| **Suposto (ajustável na página)** | E e tan δ das borrachas, pressão e carga dos pneus de exemplo, filme d'água inicial h0, altura da microtextura h_crit, intensidade da chuva |
+| **Ilustrativo** | desenho do pneu na água (fração molhada), cores e exagero vertical do 3D, animações |
+| **Comparado com campo** | pêndulo × SRT: **não prevê** (seções 4.5 e 4.6) |
+| **Não comparado com campo** | área de contato real, escoamento sob a borracha, velocidade de aquaplanagem, tempo de chuva |
+
+## 6. Como reproduzir
+
+```
+python tools/gerar.py dados/superficies_publicas.json -o build/index.html     # página
+pytest tests                                                                   # 66 testes
+TEXTURELAB_PIPELINE=<pasta pipeline do TextureLab> pytest tests/test_filtros.py  # comparação direta com o TextureLab
+```
+
+Cada modelo é uma função pura em `src/` (por exemplo, `contato.js`, `escoamento.js`, `pendulo.js` e
+`aquaplanagem.js`), com a equação escrita no cabeçalho do arquivo. Os resumos de cada validação estão em
+`docs/MODELOS.md`.
+
+## 7. Próximos passos
+
+**Para chegar ao nível C (previsão de campo)**, faltam dados que o simulador ainda não tem:
+- **Área de contato:** impressões com filme sensível à pressão sob um bloco de borracha, nas mesmas superfícies.
+- **Pêndulo:** SRT seco e molhado no **mesmo ponto** medido pela textura (hoje é a média do trecho), e mais
+  pavimentos.
+- **Aquaplanagem:** ensaios de perda de rotação, ou dados de trailer, com lâmina controlada.
+- **Gelo e degelo:** varreduras repetidas da mesma superfície ao longo dos ciclos. A literatura não modela essa
+  degradação só a partir da textura. Os trabalhos mais próximos foram calibrados com ensaios de laboratório e são,
+  na maioria, sobre concreto: o modelo acoplado de Sun et al. (2026) e o modelo estatístico VRoST (Haynack et al.,
+  2026). Com três varreduras no tempo, daria para ajustar uma lei de evolução da rugosidade, como a exponencial de
+  Chen et al. (2025).
+
+**Melhorias sugeridas por um colega (em discussão):**
+- usar a aba Filtros como etapa de pré-processamento, alimentando as simulações;
+- permitir a entrada de arquivo próprio;
+- um modo avançado com séries de simulações, variando pressão, lâmina e outros parâmetros.
+
+## Referências
+
+- Barnes, R., Lehman, C., Mulla, D. (2014). Priority-flood: An optimal depression-filling and watershed-labeling
+  algorithm for digital elevation models. *Computers & Geosciences*, 62, 117–127.
+- Chen, J. et al. (2025). Study on freeze-thaw damage of surface and pore structure of steam cured concrete.
+  *Scientific Reports*, 15, 22594.
+- EN 13036-4. Road and airfield surface characteristics – Test methods – Part 4: Method for measurement of
+  slip/skid resistance of a surface: The pendulum test.
+- Gallaway, B. M. et al. (1979). *Pavement and geometric design criteria for minimizing hydroplaning.* Federal
+  Highway Administration (FHWA). Citado aqui pela literatura secundária sobre o PAVDRN; ver a ressalva na seção 4.7.
+- Hamrock, B. J., Schmid, S. R., Jacobson, B. O. (2004). *Fundamentals of Fluid Film Lubrication*, 2ª ed. Marcel
+  Dekker.
+- Haynack, A., Kränkel, T., Gehlen, C., Timothy, J. J. (2026). A statistical depth-dependent topography model for
+  virtual reconstruction of salt frost scaling in concrete. *Construction and Building Materials*, 541, 147815.
+- ISO 13473-1. Characterization of pavement texture by use of surface profiles – Part 1: Determination of mean
+  profile depth.
+- ISO 16610-21 e ISO 16610-61. Geometrical product specifications (GPS) – Filtration: linear profile filters
+  (Gaussian) e linear areal filters (Gaussian).
+- ISO 25178-2. Geometrical product specifications (GPS) – Surface texture: Areal – Part 2: Terms, definitions and
+  surface texture parameters.
+- Johnson, K. L. (1985). *Contact Mechanics.* Cambridge University Press.
+- Moore, D. F. (1975). *The Friction of Pneumatic Tyres.* Elsevier.
+- Patir, N., Cheng, H. S. (1978). An average flow model for determining effects of three-dimensional roughness on
+  partial hydrodynamic lubrication. *Journal of Lubrication Technology*, 100(1), 12–17.
+- Persson, B. N. J. (2001). Theory of rubber friction and contact mechanics. *Journal of Chemical Physics*, 115,
+  3840–3861.
+- Polonsky, I. A., Keer, L. M. (1999). A numerical method for solving rough contact problems based on the
+  multi-level multi-summation and conjugate gradient techniques. *Wear*, 231, 206–219.
+- Sun, M. et al. (2026). Wear degradation law of airport pavements under the coupled effects of freeze–thaw
+  cycles, temperature gradients, and aircraft taxiing loads. *Materials*, 19, 1368.

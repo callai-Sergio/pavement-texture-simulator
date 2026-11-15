@@ -108,3 +108,44 @@ def test_ajuste_linear_e_deixando_um_de_fora():
         loo.append(aa + bb * x[i])
     assert np.allclose(js["loo"], loo)
     assert js["rmse_loo"] == pytest.approx(np.sqrt(np.mean((np.array(loo) - y) ** 2)))
+
+
+# ------------------------------------------------------------------ pêndulo molhado (modelo de três zonas, Reynolds)
+
+def test_filme_espremido_igual_a_integracao_numerica_da_equacao_de_reynolds():
+    """−dh/dt = p·h³/(η·b²) integrada com passo pequeno (SciPy) contra a solução fechada."""
+    from scipy.integrate import solve_ivp
+    h0, p, b, eta = 0.05, 0.12, 0.8, 1.0e-9
+    ts = [1e-5, 1e-4, 1e-3, 3.4e-3]
+    sol = solve_ivp(lambda t, h: -p * h ** 3 / (eta * b * b), (0, ts[-1]), [h0], t_eval=ts, rtol=1e-10, atol=1e-14, method="LSODA")
+    r = node("console.log(JSON.stringify(e.ts.map((t) => P.filmeEspremido(e.h0, e.p, t, e.b, e.eta))));",
+             {"ts": ts, "h0": h0, "p": p, "b": b, "eta": eta})
+    assert np.allclose(r, sol.y[0], rtol=1e-6)
+
+
+def test_filme_mancha_larga_e_pressao_baixa_secam_devagar():
+    r = node("""
+      const f = (p, b) => P.filmeEspremido(0.05, p, 3.4e-3, b);
+      console.log(JSON.stringify({ estreita: f(0.1, 0.5), larga: f(0.1, 3), alta: f(1, 1), baixa: f(0.1, 1), t0: P.filmeEspremido(0.05, 1, 0, 1) }));
+    """, {})
+    assert r["larga"] > r["estreita"] and r["baixa"] > r["alta"] and r["t0"] == 0.05
+    assert r["larga"] / r["estreita"] == pytest.approx(6, rel=0.01)        # tempo longo: h ∝ b (h0 já não pesa)
+
+
+def test_pendulo_molhado_frente_molhada_atras_seco_e_tendencias():
+    """Uma mancha de contato só (perfil plano): o filme seca de trás para a frente; mais microtextura → mais contato seco."""
+    z = _rugoso(4000, 0.044, seed=3)
+    r = node("""
+      const pf = { z: Float64Array.from(e.z), passo: 0.044 };
+      const rodar = (agua) => P.simularPendulo(pf, { E_MPa: 4, tan_delta: 0.3, agua });
+      const plano = P.criarPendulo({ z: new Float64Array(1200), passo: 0.044 }, { E_MPa: 4, agua: { hcrit_mm: 0.002 } });
+      plano.avancar(50);
+      console.log(JSON.stringify({
+        frente: plano.seco[plano.m - 1], tras: plano.seco[0], hf_frente: plano.hf[plano.m - 1],
+        seco1: rodar({ hcrit_mm: 0.001 }).frac_seco, seco3: rodar({ hcrit_mm: 0.003 }).frac_seco,
+        seco_vs_contato: (() => { const x = rodar({ hcrit_mm: 0.002 }); return x.frac_seco <= x.frac_contato; })(),
+        sem_agua: rodar(undefined).frac_seco === undefined,
+      }));
+    """, {"z": z})
+    assert r["frente"] == 0 and r["hf_frente"] == pytest.approx(0.05)    # a frente acabou de entrar: filme inteiro
+    assert r["seco3"] > r["seco1"] and r["seco_vs_contato"] and r["sem_agua"]

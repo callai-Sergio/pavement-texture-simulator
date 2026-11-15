@@ -1,11 +1,18 @@
 // aba_agua.js – lâmina d'água por nível (ligada à borda × presa) e água retida depois do escoamento.
-// Endereço: &modo=nivel|retida|sob_borracha &nivel=<mm> &direcao=x|y &chuva=<mm/h>
+// Endereço: &modo=nivel|retida|sob_borracha|aquaplanagem &nivel=<mm> &direcao=x|y &chuva=<mm/h>
+//           &pneu=novo|meio|limite|murcho &lamina=<mm> &vel=<km/h>
 //           (sob_borracha usa a pressão, o E e o modelo de contato da aba Borracha)
 "use strict";
 
 const COR_AGUA = { 1: [0.24, 0.545, 0.88], 2: [0.60, 0.31, 0.82] };     // LIGADA, PRESA (iguais à legenda)
 const DURACAO_CHUVA_S = 10;
 estado.agua = { modo: "nivel", nivel: 0, direcao: "x", chuva_mmh: 10 };
+estado.aqua = { pneu: "novo", ...PNEUS_AQUA.novo, lamina_mm: 2, v_kmh: 80 };
+
+function vAquaplanagem(ctx, lamina) {
+  const q = estado.aqua;
+  return velocidadeAquaplanagem(q.pressao_bar * 100, q.sulco_mm, lamina === undefined ? q.lamina_mm : lamina, texturaPeloMPD(ctx.sup.parametros.MPD));
+}
 
 // Tempo de chuva (s) para juntar a lâmina média dada, se toda a chuva ficar no pavimento.
 function tempoDeChuva(lamina_mm, intensidade_mmh) { return lamina_mm / intensidade_mmh * 3600; }
@@ -38,6 +45,7 @@ registrarAba({
     const a = estado.agua, sup = ctx.sup, z = ctx.z, n = z.length;
     const c_ = ctx.agua || (ctx.agua = { retida: null, resumo: null });
     if (a.modo === "sob_borracha") { renderizarSobBorracha(ctx, principal); return; }
+    if (a.modo === "aquaplanagem") { renderizarAqua(ctx, principal); return; }
     let cota, classe = null;
     if (a.modo === "retida") {
       if (!c_.retida) c_.retida = preencherBacias(z, sup.nx, sup.ny);
@@ -66,7 +74,19 @@ registrarAba({
     }
   },
   textos() {
-    const a = estado.agua, [lo, hi] = faixaDoNivel(), campo = el("agua-nivel"), sob = a.modo === "sob_borracha";
+    const a = estado.agua, [lo, hi] = faixaDoNivel(), campo = el("agua-nivel"), aqua = a.modo === "aquaplanagem";
+    el("agua-aqua").hidden = !aqua;
+    el("agua-limite-aqua").hidden = !aqua;
+    el("faixa-aqua").hidden = !aqua;
+    el("agua-modo").value = a.modo;
+    if (aqua) {
+      for (const id of ["agua-sob", "agua-limite", "agua-limite-sob", "agua-controles", "agua-chuva-campo", "agua-tempo-nota", "agua-abbott", "legenda-escoamento"]) el(id).hidden = true;
+      el("legenda-agua").hidden = true;
+      el("agua-explica").textContent = t("agua_explica_aquaplanagem");
+      textosAqua();
+      return;
+    }
+    const sob = a.modo === "sob_borracha";
     el("agua-sob").hidden = !sob;
     el("agua-limite").hidden = sob;
     el("agua-limite-sob").hidden = !sob;
@@ -102,6 +122,17 @@ registrarAba({
   ligar() {
     el("agua-modo").addEventListener("change", (ev) => { chuva.parar(); estado.agua.modo = ev.target.value; renderizar(); });
     el("agua-nivel").addEventListener("input", (ev) => { chuva.parar(); estado.agua.nivel = Number(ev.target.value); renderizar(); });
+    const q = estado.aqua;
+    el("aqua-pneu").addEventListener("change", (ev) => { q.pneu = ev.target.value; if (PNEUS_AQUA[q.pneu]) Object.assign(q, PNEUS_AQUA[q.pneu]); renderizar(); });
+    el("aqua-pressao").addEventListener("input", (ev) => { q.pressao_bar = Number(ev.target.value); q.pneu = "livre"; renderizar(); });
+    el("aqua-sulco").addEventListener("input", (ev) => { q.sulco_mm = Number(ev.target.value); q.pneu = "livre"; renderizar(); });
+    el("aqua-lamina").addEventListener("input", (ev) => { q.lamina_mm = Number(ev.target.value); renderizar(); });
+    el("aqua-velocidade").addEventListener("input", (ev) => { q.v_kmh = Number(ev.target.value); renderizar(); });
+    let quadroAqua = 0;
+    new ResizeObserver(() => {
+      cancelAnimationFrame(quadroAqua);
+      quadroAqua = requestAnimationFrame(() => { if (estado.aba === "agua" && estado.agua.modo === "aquaplanagem" && estado.A) renderizar(); });
+    }).observe(el("tela-pneu-agua"));
     el("agua-intensidade").addEventListener("input", (ev) => { estado.agua.chuva_mmh = Number(ev.target.value); atualizarTextos(); });
     el("agua-direcao").addEventListener("change", (ev) => { estado.agua.direcao = ev.target.value; renderizar(); });
     el("agua-pressao").addEventListener("input", (ev) => {
@@ -116,7 +147,11 @@ registrarAba({
     });
   },
   lerEndereco(args) {
-    if (["retida", "sob_borracha"].includes(args.get("modo"))) estado.agua.modo = args.get("modo");
+    if (["retida", "sob_borracha", "aquaplanagem"].includes(args.get("modo"))) estado.agua.modo = args.get("modo");
+    const q = estado.aqua, pn = args.get("pneu"), num_ = (n) => parseFloat(args.get(n));
+    if (PNEUS_AQUA[pn]) Object.assign(q, { pneu: pn }, PNEUS_AQUA[pn]);
+    if (isFinite(num_("lamina"))) q.lamina_mm = Math.min(Math.max(num_("lamina"), 0.5), 10);
+    if (isFinite(num_("vel"))) q.v_kmh = Math.min(Math.max(num_("vel"), 20), 160);
     if (args.get("direcao") === "y") estado.agua.direcao = "y";
     const i = Number(args.get("chuva"));
     if (i >= 1 && i <= 100) estado.agua.chuva_mmh = i;
@@ -190,4 +225,44 @@ function textosSobBorracha() {
   linha(ta, t("agua_r_vazio_sob"), E((e) => e.resumo.volume_mm, 3), "mm = L/m²");
   linha(ta, t("agua_r_parada"), E((e) => e.resumo.fracao_parada * 100, 1), "%");
   linha(ta, t("agua_r_contato"), E((e) => e.contato * 100, 1), "%");
+}
+
+// ---------------------------------------------------------------- aquaplanagem (pneu de carro, Gallaway 1979)
+
+function renderizarAqua(ctx, principal) {
+  const sup = ctx.sup, z = ctx.z, n = z.length, q = estado.aqua;
+  const cota = quantil(ctx, 0.995) + q.lamina_mm, mostrado = new Float32Array(n).fill(cota), rgb = new Float32Array(n * 3);
+  for (let p = 0; p < n; p++) {                                       // lâmina acima da textura: tudo coberto, mais escuro no fundo
+    const f = 1 - 0.45 * Math.min((cota - z[p]) / (q.lamina_mm + 1.5), 1), k = p * 3;
+    rgb[k] = COR_AGUA[1][0] * f; rgb[k + 1] = COR_AGUA[1][1] * f; rgb[k + 2] = COR_AGUA[1][2] * f;
+  }
+  mostrarNaVisao(ctx, mostrado, rgb);
+  if (!principal) return;
+  const K = coresDoTema(), vp = vAquaplanagem(ctx);
+  desenharPneuAgua(el("tela-pneu-agua"), {
+    v_kmh: q.v_kmh, vp_kmh: vp, lamina_mm: q.lamina_mm, sulco_mm: q.sulco_mm,
+    textos: { v: t("aqua_texto_v", { v: num(q.v_kmh, 0) }), vp: nomeDaSuperficie(sup) + ": " + t("aqua_texto_vp", { v: num(vp, 0) }),
+      adere: t("aqua_adere"), aquaplana: t("aqua_aquaplana"), pegada: t("aqua_texto_pegada", { p: "{p}" }) },
+  });
+  const laminas = []; for (let l = 0.5; l <= 10.001; l += 0.25) laminas.push(l);
+  const curvas = contextos().map((c, i) => ({
+    nome: nomeDaSuperficie(c.sup), cor: i ? K.pressao : K.destaque,
+    pontos: laminas.map((l) => [l, vAquaplanagem(c, l)]), atual: [q.lamina_mm, vAquaplanagem(c)],
+  }));
+  desenharCurvaAqua(el("tela-curva-aqua"), { curvas, v_kmh: q.v_kmh,
+    textos: { x: t("aqua_eixo_x"), y: t("aqua_eixo_y"), v: t("aqua_texto_v", { v: num(q.v_kmh, 0) }) } });
+}
+
+function textosAqua() {
+  const q = estado.aqua;
+  el("aqua-pneu").value = q.pneu;
+  el("aqua-pressao").value = q.pressao_bar; el("aqua-pressao-valor").textContent = num(q.pressao_bar, 1) + " bar";
+  el("aqua-sulco").value = q.sulco_mm; el("aqua-sulco-valor").textContent = num(q.sulco_mm, 1) + " mm";
+  el("aqua-lamina").value = q.lamina_mm; el("aqua-lamina-valor").textContent = num(q.lamina_mm, 1) + " mm";
+  el("aqua-velocidade").value = q.v_kmh; el("aqua-velocidade-valor").textContent = num(q.v_kmh, 0) + " km/h";
+  const ta = el("tabela-agua");
+  cabecalho(ta);
+  linha(ta, t("aqua_r_textura"), deCadaUm((ctx) => texturaPeloMPD(ctx.sup.parametros.MPD), 2), "mm");
+  linha(ta, t("aqua_r_vp"), deCadaUm((ctx) => vAquaplanagem(ctx), 0), "km/h");
+  linha(ta, t("aqua_r_situacao"), deCadaUm((ctx) => t(q.v_kmh >= vAquaplanagem(ctx) ? "aqua_aquaplana" : "aqua_adere")), "");
 }

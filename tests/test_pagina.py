@@ -196,3 +196,17 @@ def test_agua_tempo_ate_encher_a_textura(pagina):
     tempo = valor_da_linha(dom, "tabela-agua", "Rain time to fill the texture")[0]
     minutos = numero(tempo) * {"s": 1 / 60, "min": 1, "h": 60}[tempo.split()[-1]]
     assert 1 < minutos < 30          # PA 1 (MPD ≈ 1,4 mm): lâmina da textura cheia de 0,5 a 2 mm → 3 a 12 min a 10 mm/h
+
+
+def test_pendulo_molhado_mostra_contato_seco(pagina):
+    dom = abrir(pagina, "lang=en&aba=pendulo&sup=8&agua_p=1", tempo_ms=30000)
+    seco = numero(valor_da_linha(dom, "tabela-pendulo", "Edge in dry contact")[0])
+    contato = numero(valor_da_linha(dom, "tabela-pendulo", "Edge in contact")[0])
+    assert 0 <= seco <= contato
+
+
+def test_aquaplanagem_dos_dois_pavimentos(pagina):
+    dom = abrir(pagina, "lang=en&aba=agua&modo=aquaplanagem&sup=8&comparar=12&vel=95")
+    pa, iso = (numero(v) for v in valor_da_linha(dom, "tabela-agua", "Hydroplaning speed"))
+    assert 60 < iso < pa < 140                            # PA 1 tem muito mais textura que ISO 1
+    assert valor_da_linha(dom, "tabela-agua", "At the chosen speed") == ["contact", "hydroplanes"]

@@ -1,6 +1,6 @@
 # Simulador de textura de pavimento: dados, modelos e verificação
 
-*White paper técnico · Sérgio Copetti Callai · novembro de 2026 · versão do simulador: main + água sob o pneu*
+*White paper técnico · Sérgio Copetti Callai · novembro de 2026 · versão do simulador: 1.4 (branch feat/faixas-normativas; estado anterior na tag v-antes-faixas)*
 
 ## Resumo
 

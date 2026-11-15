@@ -36,7 +36,8 @@ Chrome opens the page (those tests are skipped if missing).
 python tools/acrescentar_srt.py dados/superficies_publicas.json --chave <private key CSV> --srt <SRT table CSV>
 ```
 
-adds the pendulum SRT to the public package (section mean only, rounded; the private files must stay outside the repository).
+adds the pendulum SRT to the public package; `tools/acrescentar_psd.py` adds the power spectrum C(q), Hurst and Sq of all
+measurement points from the (private) TextureLab results folder. `acrescentar_srt.py` adds the SRT (section mean only, rounded; the private files must stay outside the repository).
 
 ## Data
 

@@ -134,7 +134,7 @@ Python/NumPy/SciPy, uma solução analítica conhecida ou a saída do TextureLab
 montada num Chrome sem interface e conferem cada aba, a comparação lado a lado, o layout de celular e os três
 idiomas.
 
-Estado atual: **80 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
+Estado atual: **89 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
 quando ela é definida.
 
 | Modelo | Referência independente | Tolerância |
@@ -152,6 +152,7 @@ quando ela é definida.
 | Pêndulo elástico | contato de Winkler exato em cada passo | 10⁻⁹ mm |
 | Pêndulo viscoelástico (Kelvin–Voigt) | solução fechada em contato total numa senoide | 10⁻⁶ relativo |
 | Pêndulo viscoelástico (Zener/Prony) | solução fechada μ_h = k″(ω)·h²·q·L·b/(2·F); sem braços = Winkler; faixas iguais = um perfil | 0,2 % (2ª ordem no passo); 10⁻⁹ |
+| Espectro de potência C(q), Hurst, anisotropia | Parseval; FFT do NumPy; senoide; ruído autoafim com Hurst conhecido; implementação independente em NumPy na exportação | 10⁻¹⁰; 10⁻⁹; 0,06 em H; 10⁻⁷ |
 | Borracha da sapata (faixas normativas) | Gent em Shore 50/55/60; R ↔ tan δ; tan δ analítico do Zener e módulo complexo em NumPy; calibração em f_reb | 0,05 MPa; 0,001; 10⁻¹⁰ |
 | Filme espremido (pêndulo molhado) | integração numérica da equação de Reynolds (SciPy, LSODA) | 10⁻⁶ relativo |
 | Água sob o pneu | tempo para secar = inverso exato do filme espremido; manchas = componentes conexas (SciPy); limites | 10⁻⁹ relativo; exato |
@@ -478,12 +479,41 @@ contato seco, e a carga na água vale 1 em Vp. Na página, o contato cai com a v
 - A curva contato × velocidade usa o modelo de molas, que é instantâneo; a tabela usa o modelo escolhido.
 - O resultado **não foi comparado com medições**.
 
+### 4.9 Espectro de potência C(q) e Hurst
+
+**O que faz.** Calcula o espectro de potência radial da superfície, na convenção de Persson: a variância é
+σ² = ∫ d²q C(q). Passos: falhas de leitura trocadas pela média, plano de mínimos quadrados removido, janela de Hann
+2D, FFT 2D, C(q_x, q_y) = Δx·Δy/(4π²·N_x·N_y)·|ĥ|²/⟨w²⟩ e média radial em faixas logarítmicas de |q|. O expoente de
+Hurst sai da inclinação de log C × log q (C ∝ q^(−2(H+1))), entre q = 1,5 e 12 mm⁻¹ (λ de 0,5 a 4 mm).
+
+**Todas as 80 medições.** A ferramenta `tools/acrescentar_psd.py` calcula C(q), Hurst e Sq da superfície SL5 inteira
+(32 × 247 mm, passo de 0,088 mm) dos cinco pontos de cada trecho e os grava no pacote público (32 faixas por ponto;
+a página cresceu 0,06 MB). A aba Superfície mostra Sq e H dos cinco pontos, o que deixa ver a variação dentro do
+trecho que o 3D de um ponto só não mostra.
+
+**Confere com o TextureLab (nível A).** O Sq calculado aqui sobre a superfície SL5 inteira reproduz o SL5_Sq oficial:
+PA 1 (MP2) 0,4543 contra 0,4542 mm; ISO 1 (MP4) 0,2365 contra 0,2365 mm. O Hurst **não** é o H_macro do TextureLab:
+método e faixa de comprimentos de onda são diferentes (PA 1: 0,62 aqui, 0,68 no TextureLab).
+
+**Verificação (nível B).**
+- Parseval: Σ C·Δq_x·Δq_y = variância, a 10⁻¹⁰ sem janela.
+- Igual à mesma conta com a FFT do NumPy (10⁻⁹).
+- Senoide: toda a potência (A²/2) no número de onda dela.
+- Ruído autoafim com H = 0,3, 0,6 e 0,9: Hurst recuperado dentro de 0,06.
+- Anisotropia perto de 1 em ruído isotrópico e muito diferente de 1 em superfície com sulcos.
+- Plano inclinado não entra no espectro; 1 % de falhas quase não muda Sq nem H.
+- A implementação da exportação (NumPy) e a da página (JavaScript) dão o mesmo C(q) na mesma superfície (10⁻⁷).
+
+**Limites.** A superfície SL5 já é filtrada pelo TextureLab: o espectro não contém a microtextura nem as ondas mais
+longas que o filtro L. A janela de Hann conserva a variância só em média. Com 32 mm de largura, as ondas mais longas
+têm poucas amostras.
+
 ## 5. Resumo do que é medido, verificado, suposto e ilustrativo
 
 | Tipo | Itens |
 |---|---|
-| **Medido** | alturas da superfície, perfis, parâmetros oficiais do TextureLab, SRT (média do trecho) |
-| **Reproduz o TextureLab** | passa-baixa ISO 13473-1, MSD, MPD (dentro da amostra de 5 perfis) |
+| **Medido** | alturas da superfície, perfis, parâmetros oficiais do TextureLab, SRT (média do trecho), espectro C(q) dos 80 pontos de medição |
+| **Reproduz o TextureLab** | passa-baixa ISO 13473-1, MSD, MPD (dentro da amostra de 5 perfis), Sq da superfície SL5 inteira (pelo espectro) |
 | **Faixa normativa (derivada)** | E quase estático da borracha da sapata (2,46 a 3,61 MPa, Gent a partir de Shore A 55 ± 5) e tan δ em f_reb (0,100 a 0,132, a partir da resiliência de 66 a 73 %). Fonte da especificação a conferir no texto vigente (EN 13036-4 / ASTM E303) |
 | **Constantes e normas** | geometria e carga do pêndulo (EN 13036-4), viscosidade da água, ETD = 0,2 + 0,8·MPD (ISO 13473-1), filtros (ISO 16610), sulco legal de 1,6 mm |
 | **Suposto (ajustável na página)** | E da borracha do pneu, dependência da borracha da sapata com a frequência (f_reb e E∞/E0 do Zener), pressão e carga dos pneus de exemplo, filme d'água inicial h0, altura da microtextura h_crit, intensidade da chuva, comprimento de drenagem e declividade |
@@ -495,7 +525,7 @@ contato seco, e a carga na água vale 1 em Vp. Na página, o contato cai com a v
 
 ```
 python tools/gerar.py dados/superficies_publicas.json -o build/index.html     # página
-pytest tests                                                                   # 80 testes
+pytest tests                                                                   # 89 testes
 TEXTURELAB_PIPELINE=<pasta pipeline do TextureLab> pytest tests/test_filtros.py  # comparação direta com o TextureLab
 ```
 

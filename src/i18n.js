@@ -171,6 +171,12 @@ const TEXTOS = {
     de: "{cx} × {cy} mm der {cadeia}-Oberfläche, Raster {passo} mm ({nx} × {ny} Punkte). Höhen relativ zum Mittelwert.",
   },
   parametros: { pt: "Parâmetros oficiais", en: "Official parameters", de: "Offizielle Kennwerte" },
+  mps_titulo: { pt: "Os pontos de medição do trecho", en: "Measurement points of the section", de: "Messpunkte des Abschnitts" },
+  mps_nota: {
+    pt: "Sq (mm) e expoente de Hurst H do espectro de potência da superfície SL5 inteira de cada ponto (C ∝ q^−2(H+1), λ de 0,5 a 4 mm). ◄ é o ponto mostrado em 3D. Mostra a variação dentro do trecho.",
+    en: "Sq (mm) and Hurst exponent H from the power spectrum of the whole SL5 surface of each point (C ∝ q^−2(H+1), λ from 0.5 to 4 mm). ◄ is the point shown in 3D. Shows the variation within the section.",
+    de: "Sq (mm) und Hurst-Exponent H aus dem Leistungsspektrum der gesamten SL5-Oberfläche jedes Punkts (C ∝ q^−2(H+1), λ von 0,5 bis 4 mm). ◄ ist der in 3D gezeigte Punkt. Zeigt die Streuung innerhalb des Abschnitts.",
+  },
   parametros_nota: {
     pt: "Calculados pelo pipeline na medição inteira e em resolução total, não no recorte.",
     en: "Computed by the pipeline on the whole scan at full resolution, not on the patch.",

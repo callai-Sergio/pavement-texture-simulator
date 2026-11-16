@@ -192,6 +192,17 @@ const TEXTOS = {
     de: "{cx} × {cy} mm der {cadeia}-Oberfläche, Raster {passo} mm ({nx} × {ny} Punkte). Höhen relativ zum Mittelwert.",
   },
   parametros: { pt: "Parâmetros oficiais", en: "Official parameters", de: "Offizielle Kennwerte" },
+  mc_titulo: { pt: "Incerteza (Monte Carlo)", en: "Uncertainty (Monte Carlo)", de: "Unsicherheit (Monte Carlo)" },
+  mc_n: { pt: "Número de sorteios", en: "Number of draws", de: "Anzahl der Ziehungen" },
+  mc_desligado: { pt: "desligado", en: "off", de: "aus" },
+  mc_nota: {
+    pt: "Banda = variação permitida pela norma da sapata + suposições. E e tan δ da sapata são sorteados de forma uniforme nas faixas normativas; os parâmetros supostos (filme d'água, microtextura, pressão do pneu), em ±25 % ou ±15 % do valor escolhido. As tabelas mostram a mediana e [5 % – 95 %], e o intervalo dos cantos da faixa. Semente fixa. A banda não inclui o erro do próprio modelo nem a dependência suposta da borracha com a frequência.",
+    en: "Band = variation allowed by the slider standard + assumptions. Slider E and tan δ are drawn uniformly within the normative ranges; the assumed parameters (water film, microtexture, tyre pressure) within ±25 % or ±15 % of the chosen value. Tables show the median and [5 % – 95 %], and the interval of the range corners. Fixed seed. The band does not include the error of the model itself nor the assumed frequency dependence of the rubber.",
+    de: "Band = von der Gleiternorm erlaubte Streuung + Annahmen. E und tan δ des Gleiters werden gleichverteilt in den normativen Bereichen gezogen; die angenommenen Parameter (Wasserfilm, Mikrotextur, Reifendruck) in ±25 % bzw. ±15 % des gewählten Werts. Die Tabellen zeigen den Median und [5 % – 95 %] sowie das Intervall der Bereichsecken. Fester Startwert. Das Band enthält weder den Fehler des Modells selbst noch die angenommene Frequenzabhängigkeit des Gummis.",
+  },
+  mc_r_banda: { pt: "mediana [5 % – 95 %]", en: "median [5 % – 95 %]", de: "Median [5 % – 95 %]" },
+  mc_r_cantos: { pt: "cantos da faixa", en: "range corners", de: "Bereichsecken" },
+  mc_r_vp: { pt: "Início com a pressão em ±15 % (suposto)", en: "Onset with pressure within ±15 % (assumed)", de: "Beginn mit Druck in ±15 % (angenommen)" },
   mps_titulo: { pt: "Os pontos de medição do trecho", en: "Measurement points of the section", de: "Messpunkte des Abschnitts" },
   mps_nota: {
     pt: "Sq (mm) e expoente de Hurst H do espectro de potência da superfície SL5 inteira de cada ponto (C ∝ q^−2(H+1), λ de 0,5 a 4 mm). ◄ é o ponto mostrado em 3D. Mostra a variação dentro do trecho.",

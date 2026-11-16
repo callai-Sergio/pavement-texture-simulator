@@ -134,7 +134,7 @@ Python/NumPy/SciPy, uma solução analítica conhecida ou a saída do TextureLab
 montada num Chrome sem interface e conferem cada aba, a comparação lado a lado, o layout de celular e os três
 idiomas.
 
-Estado atual: **103 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
+Estado atual: **106 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
 quando ela é definida.
 
 | Modelo | Referência independente | Tolerância |
@@ -152,6 +152,7 @@ quando ela é definida.
 | Pegada do pneu | A = F/p | exato |
 | Escoamento sob a borracha (Reynolds) | placas paralelas (T = h³); faixas em série (média harmônica) e em paralelo (média aritmética); linha de contato bloqueando; giro de 90° | 10⁻⁸ a 10⁻¹² |
 | Curva IFI | caso feito à mão; fórmulas em Python | 2·10⁻⁴; 10⁻¹² |
+| Monte Carlo | variância zero; semente fixa; percentis do NumPy; uniformidade e independência do sorteio | 10⁻¹² |
 | Outflow meter virtual | placas paralelas: forma fechada e integração numérica do esvaziamento (SciPy) | 10⁻⁹; 10⁻⁶ |
 | Pêndulo elástico | contato de Winkler exato em cada passo | 10⁻⁹ mm |
 | Pêndulo viscoelástico (Kelvin–Voigt) | solução fechada em contato total numa senoide | 10⁻⁶ relativo |
@@ -601,6 +602,28 @@ ou num relatório de calibração.
 **Verificação (nível B).** Caso feito à mão (MPD = 1 mm, SRT = 60: Sp = 103,9; F60 = 0,3527) e as fórmulas reescritas
 em Python. Só confere a implementação; a relação em si não foi comparada com medições destes pavimentos.
 
+### 4.12 Incerteza por Monte Carlo
+
+**O que faz.** Sorteia os parâmetros incertos de forma uniforme e independente nas suas faixas, avalia o modelo em
+cada sorteio e mostra a mediana e a banda de 5 a 95 %. O número de sorteios é ajustável (padrão 60) e a semente é
+fixa. Para comparação, o modelo também é avaliado nos cantos da faixa (todas as combinações de mínimo e máximo).
+
+| Modelo | Parâmetros sorteados | Exemplo (PA 1) |
+|---|---|---|
+| Pêndulo | E e tan δ nas faixas normativas; no molhado, também h0 e h_crit em ±25 % | μ_h = 0,297 [0,281 – 0,319]; cantos 0,278 – 0,322 |
+| Atrito por espectro | E e tan δ nas faixas normativas | μ = 1,78 [1,72 – 1,89]; cantos 1,70 – 1,90 |
+| Aquaplanagem | pressão do pneu em ±15 % (suposto) | início a 99 [94 – 102] km/h |
+
+**Rótulo da banda na página:** "variação permitida pela norma da sapata + suposições".
+
+**O que a banda não inclui.** O erro do próprio modelo e a dependência suposta da borracha com a frequência. Esta
+última muda o μ_h várias vezes (seção 4.5), muito mais do que a faixa normativa de E e tan δ, que o move em cerca de
+±7 %. A banda é estreita porque a norma restringe bem E e tan δ em f_reb, não porque o modelo seja preciso.
+
+**Verificação.** A banda colapsa quando as entradas têm variância zero; com a mesma semente o resultado se repete;
+os percentis são iguais aos do NumPy; o sorteio é uniforme e independente; para função monótona, os cantos contêm a
+banda.
+
 ## 5. Resumo do que é medido, verificado, suposto e ilustrativo
 
 | Tipo | Itens |
@@ -619,7 +642,7 @@ em Python. Só confere a implementação; a relação em si não foi comparada c
 
 ```
 python tools/gerar.py dados/superficies_publicas.json -o build/index.html     # página
-pytest tests                                                                   # 103 testes
+pytest tests                                                                   # 106 testes
 TEXTURELAB_PIPELINE=<pasta pipeline do TextureLab> pytest tests/test_filtros.py  # comparação direta com o TextureLab
 ```
 

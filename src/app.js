@@ -25,6 +25,8 @@ function atualizarTextos() {
     passo: num(sup.passo_mm, 3), nx: sup.nx, ny: sup.ny,
   });
   el("exagero-valor").textContent = num(estado.exagero, 1) + "×";
+  el("bloco-mc").hidden = !["pendulo", "atrito", "agua"].includes(estado.aba) || (estado.aba === "agua" && estado.agua.modo !== "aquaplanagem");
+  el("mc-n").value = estado.mc.n; el("mc-n-valor").textContent = estado.mc.n > 0 ? String(estado.mc.n) : t("mc_desligado");
   el("rodape").textContent = t("rodape", { projeto: DADOS.projeto, versao: DADOS.versao_nucleo || "?", n: DADOS.superficies.length });
   el("rotulo-a").textContent = nomeDaSuperficie(sup);
   if (comparando) el("rotulo-b").textContent = nomeDaSuperficie(estado.B.sup);
@@ -134,6 +136,7 @@ function iniciar() {
     for (const v of [visoes.A, visoes.B]) if (v) v.definirExagero(estado.exagero);
     atualizarTextos();
   });
+  el("mc-n").addEventListener("input", (ev) => { estado.mc.n = Number(ev.target.value); atualizarTextos(); });
   el("reiniciar").addEventListener("click", () => visoes.A && visoes.A.reiniciarVista());
   for (const a of ABAS) if (a.ligar) a.ligar();
 

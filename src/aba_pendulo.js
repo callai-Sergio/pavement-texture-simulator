@@ -213,6 +213,23 @@ registrarAba({
       linha(tb, t("pendulo_r_seco"), R((r) => r.frac_seco * 100, 1), "%");
       linha(tb, t("pendulo_r_seco_parte"), R((r) => (r.frac_contato > 0 ? r.frac_seco / r.frac_contato * 100 : 0), 0), "%");
     }
+    const mc = (ctx) => {
+      const pf = perfilPendulo(ctx.indice);
+      if (!pf) return null;
+      const faixas = { E: FAIXA_E_MPA, tan: FAIXA_TAN };
+      if (pe.agua) { faixas.h0 = [0.75 * pe.h0, 1.25 * pe.h0]; faixas.hc = [0.75 * pe.hcrit_um, 1.25 * pe.hcrit_um]; }
+      return bandaMC(ctx, "pendulo", chavePendulo(), faixas, (p) => {
+        const o = pe.visco === "kv" ? { E_MPa: p.E, tan_delta: p.tan, f_reb_Hz: pe.f_reb }
+          : { borracha: borrachaSapata({ E_MPa: p.E, tan_delta: p.tan, f_reb_Hz: pe.f_reb, razao: pe.razao }) };
+        if (pe.agua) o.agua = { h0_mm: p.h0, hcrit_mm: p.hc / 1000 };
+        const r = simularPendulo(pf, o);
+        return [r.mu_h, r.frac_contato, r.frac_seco || 0];
+      });
+    };
+    linha(tb, "μ_h: " + t("mc_r_banda"), deCadaUm((ctx) => { const b = mc(ctx); return textoBanda(b && b[0], 3); }), "");
+    linha(tb, "μ_h: " + t("mc_r_cantos"), deCadaUm((ctx) => { const b = mc(ctx); return textoCantos(b && b[0], 3); }), "");
+    linha(tb, t("pendulo_r_frac") + ": " + t("mc_r_banda"), deCadaUm((ctx) => { const b = mc(ctx); return textoBanda(b && b[1], 1, 100); }), "%");
+    if (pe.agua) linha(tb, t("pendulo_r_seco") + ": " + t("mc_r_banda"), deCadaUm((ctx) => { const b = mc(ctx); return textoBanda(b && b[2], 1, 100); }), "%");
     linha(tb, t("pendulo_r_previsto"), deCadaUm((ctx) => (aj && ctx.indice in aj.prev ? aj.prev[ctx.indice] : null), 0), "SRT");
   },
   ligar() {

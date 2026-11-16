@@ -305,6 +305,12 @@ function textosAqua() {
   linha(ta, t("aqua_r_textura"), deCadaUm((ctx) => texturaPeloMPD(ctx.sup.parametros.MPD), 2), "mm");
   if (q.fonte === "chuva") linha(ta, t("aqua_r_lamina_chuva"), deCadaUm((ctx) => laminaAqua(ctx), 2), "mm");
   linha(ta, t("aqua_r_vp"), deCadaUm((ctx) => { const v = vAquaplanagem(ctx); return isFinite(v) ? num(v, 0) + " ± " + BANDA_GALLAWAY_KMH : "–"; }), "km/h");
+  if (estado.mc.n > 0) linha(ta, t("mc_r_vp"), deCadaUm((ctx) => {
+    const l = laminaAqua(ctx), txd = texturaPeloMPD(ctx.sup.parametros.MPD);
+    if (!(l > 0)) return "–";
+    const b = monteCarlo((p) => velocidadeAquaplanagem(p.P * 100, q.sulco_mm, l, txd), { P: [0.85 * q.pressao_bar, 1.15 * q.pressao_bar] }, estado.mc.n);
+    return num(b.mediana, 0) + " [" + num(b.p5, 0) + " – " + num(b.p95, 0) + "]";
+  }), "km/h");
   linha(ta, t("aqua_r_situacao"), deCadaUm((ctx) => {
     const v = vAquaplanagem(ctx);
     return t(!isFinite(v) ? "aqua_sem_lamina_curto" : q.v_kmh >= v + BANDA_GALLAWAY_KMH ? "aqua_aquaplana" : q.v_kmh > v - BANDA_GALLAWAY_KMH ? "aqua_na_banda" : "aqua_adere");

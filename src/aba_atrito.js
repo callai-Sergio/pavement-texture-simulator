@@ -81,6 +81,15 @@ registrarAba({
     const R = (f, casas) => deCadaUm((ctx) => (ctx.atrito && ctx.atrito.res ? f(ctx.atrito.res, ctx) : null), casas);
     linha(tb, t("atrito_r_mu"), R((r) => r.inteiro.mu, 2), "");
     if (a.q1x > 1) linha(tb, t("atrito_r_mu_medido"), R((r) => r.inteiro_medido.mu, 2), "");
+    const pe = estado.pendulo, mc = (ctx) => {
+      const E = espectrosAtrito(ctx), base = E.ponto || E.seco, esp = criarEspectro(base.q, base.C, E.hurst);
+      return bandaMC(ctx, "atrito", [a.v, a.sigma0, a.q1x, pe.f_reb, pe.razao].join("|"), { E: FAIXA_E_MPA, tan: FAIXA_TAN }, (p) => {
+        const b = borrachaSapata({ E_MPa: p.E, tan_delta: p.tan, f_reb_Hz: pe.f_reb, razao: pe.razao });
+        return atritoPersson({ espectro: esp, q0: base.q[0], q1: esp.q_medido * a.q1x, v_mm_s: a.v, sigma0_MPa: a.sigma0, modulo: (w) => moduloProny(w, b.E0, b.termos), n_q: 120, n_phi: 24 }).mu;
+      });
+    };
+    linha(tb, "μ: " + t("mc_r_banda"), deCadaUm((ctx) => { const b = mc(ctx); return textoBanda(b && b[0], 2); }), "");
+    linha(tb, "μ: " + t("mc_r_cantos"), deCadaUm((ctx) => { const b = mc(ctx); return textoCantos(b && b[0], 2); }), "");
     linha(tb, t("atrito_r_area"), R((r) => r.inteiro.area * 100, 2), "%");
     linha(tb, t("atrito_r_lambda"), R((r) => { const alvo = 0.5 * r.inteiro.mu, i = r.inteiro.mu_acumulado.findIndex((v) => v >= alvo); return i >= 0 ? 2 * Math.PI / r.inteiro.q[i] : null; }, 2), "mm");
     linha(tb, t("atrito_r_hurst"), R((r, ctx) => espectrosAtrito(ctx).hurst, 2), "");

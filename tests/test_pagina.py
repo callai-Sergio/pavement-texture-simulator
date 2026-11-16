@@ -256,3 +256,15 @@ def test_curva_ifi_na_aba_pendulo(pagina):
     f60 = [numero(v) for v in valor_da_linha(dom, "tabela-ifi", "F60")]
     assert sp[0] > sp[1] > 14.2 and all(0.05 < f < 1 for f in f60)             # PA 1 tem mais macrotextura que ISO 1
     assert "Not validated on these pavements" in dom
+
+
+def test_bandas_de_monte_carlo_nas_tabelas(pagina):
+    dom = abrir(pagina, "lang=en&aba=pendulo&sup=8", tempo_ms=60000)
+    banda = valor_da_linha(dom, "tabela-pendulo", "μ_h: median")[0]
+    med, p5, p95 = (float(x.replace(",", ".")) for x in re.findall(r"\d+[.,]\d+", banda))
+    cmin, cmax = (float(x.replace(",", ".")) for x in re.findall(r"\d+[.,]\d+", valor_da_linha(dom, "tabela-pendulo", "μ_h: range corners")[0]))
+    assert p5 <= med <= p95 and cmin <= cmax and cmin <= p5 + 0.02 and cmax >= p95 - 0.02
+    assert "variation allowed by the slider standard + assumptions" in dom
+    aqua = abrir(pagina, "lang=en&aba=agua&modo=aquaplanagem&sup=8")
+    v = [float(x) for x in re.findall(r"\d+", valor_da_linha(aqua, "tabela-agua", "Onset with pressure")[0])]
+    assert v[1] < v[0] < v[2]

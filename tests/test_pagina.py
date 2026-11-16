@@ -238,3 +238,12 @@ def test_aba_atrito_psd_seco_selado_e_tabela_de_pontos(pagina):
     sup = abrir(pagina, "lang=en&aba=superficie&sup=8")
     linhas = [valor_da_linha(sup, "tabela-mps", f"MP{k}")[0] for k in range(1, 6)]
     assert all(v.startswith("Sq ") and "H " in v for v in linhas) and sum("◄" in v for v in linhas) == 1
+
+
+def test_borracha_camada_finita_e_malha_citada(pagina):
+    meio = abrir(pagina, "lang=en&aba=borracha&sup=8", tempo_ms=30000)
+    fina = abrir(pagina, "lang=en&aba=borracha&sup=8&camada=1", tempo_ms=30000)
+    assert "mm grid)" in meio                                                    # a fração de contato cita a malha
+    a = numero(valor_da_linha(meio, "tabela-borracha", "Real contact, share")[0])
+    b = numero(valor_da_linha(fina, "tabela-borracha", "Real contact, share")[0])
+    assert 0 < b < a                                                             # camada incompressível fina: mais rígida, menos contato

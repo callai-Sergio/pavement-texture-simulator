@@ -134,7 +134,7 @@ Python/NumPy/SciPy, uma solução analítica conhecida ou a saída do TextureLab
 montada num Chrome sem interface e conferem cada aba, a comparação lado a lado, o layout de celular e os três
 idiomas.
 
-Estado atual: **96 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
+Estado atual: **100 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
 quando ela é definida.
 
 | Modelo | Referência independente | Tolerância |
@@ -147,6 +147,8 @@ quando ela é definida.
 | Água retida (bacias) | relaxação até o ponto fixo (definição do preenchimento); tigela simples | 10⁻⁵ |
 | Contato de molas (Winkler) | solução por Brent (SciPy) | 10⁻⁶ mm |
 | Contato elástico (meio-espaço) | FFT do NumPy; **esfera de Hertz** (solução analítica); problema completo como programa quadrático (SciPy SLSQP) | 10⁻¹²; 3 % no raio e na pressão máxima de Hertz; 2·10⁻⁴ relativo |
+| (*) Camada finita colada | os três limites de S(qh); camada fina compressível = Winkler com módulo confinado; camada espessa = meio-espaço | 0,2 %; 3 %; 10⁻⁶ |
+| Contato: referência autoafim | A ∝ p a baixa pressão, κ entre Persson (1,60) e as soluções numéricas (≈ 2) | κ em 1,55–2,6; variação < 20 % |
 | Pegada do pneu | A = F/p | exato |
 | Escoamento sob a borracha (Reynolds) | placas paralelas (T = h³); faixas em série (média harmônica) e em paralelo (média aritmética); linha de contato bloqueando; giro de 90° | 10⁻⁸ a 10⁻¹² |
 | Pêndulo elástico | contato de Winkler exato em cada passo | 10⁻⁹ mm |
@@ -245,6 +247,26 @@ outro jeito (SciPy): diferença de 2·10⁻⁴. Equilíbrio de força exato.
 - A malha é de cerca de 0,4 mm, então a microtextura não entra.
 - A célula é periódica.
 - A área de contato real **não foi comparada com medição**, por exemplo com filme sensível à pressão.
+
+**Área de contato × resolução.** A área de contato real **não converge** com a resolução: quanto mais fina a malha,
+menor a área. A página refaz o contato com o recorte reduzido por média de blocos a malhas de 6,2 a 0,39 mm e mostra a
+curva (PA 1: de quase 100 % para 8,7 %). Por isso a fração de contato da tabela cita a malha ("malha de 0,39 mm").
+
+**(*) Camada de espessura finita.** Como opção, a borracha é uma camada de espessura h colada a uma base rígida, em
+vez de um meio-espaço. No espaço de Fourier o núcleo ganha um fator S(qh):
+
+    û(q) = 2(1 − ν²)/(E·|q|) · S(qh) · p̂(q)
+    S(x) = [(3 − 4ν)·sinh(2x) − 2x] / [(3 − 4ν)·cosh(2x) + 2x² + 5 − 12ν + 8ν²]
+
+A fórmula é sustentada pelos três limites conferidos em teste: h → ∞ recupera Boussinesq (S → 1); camada fina com
+ν < ½ dá molas de Winkler com o módulo confinado (u = h·p/M); camada fina incompressível dá û = h³q²p̂/E, cada vez mais
+rígida para ondas longas. Numericamente, uma camada fina compressível reproduz o Winkler (3 %) e uma muito espessa
+reproduz o meio-espaço. Está rotulada na página como **ideia não validada nestes dados**; a espessura é suposta.
+
+**Referência autoafim.** Numa superfície autoafim sintética, sem adesão e a baixa pressão, a área é proporcional à
+pressão, com κ = (A/A0)·E*·h′/p entre 1,55 e 2,6. A teoria de Persson dá √(8/π) ≈ 1,60 e as soluções numéricas do
+Contact-Mechanics Challenge (Müser et al., 2017) dão κ ≈ 2. A superfície de referência do desafio não estava
+disponível offline, então o teste usa uma superfície sintética e a previsão analítica.
 
 ### 4.4 Água sob a borracha (aba Água: modo "sob a borracha")
 
@@ -554,7 +576,8 @@ aquecimento da borracha. A dependência da borracha com a frequência é suposta
 | **Reproduz o TextureLab** | passa-baixa ISO 13473-1, MSD, MPD (dentro da amostra de 5 perfis), Sq da superfície SL5 inteira (pelo espectro) |
 | **Faixa normativa (derivada)** | E quase estático da borracha da sapata (2,46 a 3,61 MPa, Gent a partir de Shore A 55 ± 5) e tan δ em f_reb (0,100 a 0,132, a partir da resiliência de 66 a 73 %). Fonte da especificação a conferir no texto vigente (EN 13036-4 / ASTM E303) |
 | **Constantes e normas** | geometria e carga do pêndulo (EN 13036-4), viscosidade da água, ETD = 0,2 + 0,8·MPD (ISO 13473-1), filtros (ISO 16610), sulco legal de 1,6 mm |
-| **Suposto (ajustável na página)** | pressão nominal σ0 e extrapolação de C(q) no atrito por espectro, E da borracha do pneu, dependência da borracha da sapata com a frequência (f_reb e E∞/E0 do Zener), pressão e carga dos pneus de exemplo, filme d'água inicial h0, altura da microtextura h_crit, intensidade da chuva, comprimento de drenagem e declividade |
+| **Ideia não validada (*)** | camada de borracha de espessura finita no contato (derivação conferida nos limites) |
+| **Suposto (ajustável na página)** | espessura da camada de borracha, pressão nominal σ0 e extrapolação de C(q) no atrito por espectro, E da borracha do pneu, dependência da borracha da sapata com a frequência (f_reb e E∞/E0 do Zener), pressão e carga dos pneus de exemplo, filme d'água inicial h0, altura da microtextura h_crit, intensidade da chuva, comprimento de drenagem e declividade |
 | **Ilustrativo** | desenho do pneu na água (fração molhada), cores e exagero vertical do 3D, animações |
 | **Comparado com campo** | pêndulo × SRT e atrito por espectro × SRT: **não preveem** (seções 4.5, 4.6 e 4.10) |
 | **Não comparado com campo** | atrito por espectro (seco e selado), área de contato real, escoamento sob a borracha, velocidade de aquaplanagem, contato na pista molhada, tempo de chuva |
@@ -563,7 +586,7 @@ aquecimento da borracha. A dependência da borracha com a frequência é suposta
 
 ```
 python tools/gerar.py dados/superficies_publicas.json -o build/index.html     # página
-pytest tests                                                                   # 96 testes
+pytest tests                                                                   # 100 testes
 TEXTURELAB_PIPELINE=<pasta pipeline do TextureLab> pytest tests/test_filtros.py  # comparação direta com o TextureLab
 ```
 
@@ -615,6 +638,7 @@ Cada modelo é uma função pura em `src/` (por exemplo, `contato.js`, `escoamen
   surface texture parameters.
 - Johnson, K. L. (1985). *Contact Mechanics.* Cambridge University Press.
 - Moore, D. F. (1975). *The Friction of Pneumatic Tyres.* Elsevier.
+- Müser, M. H. et al. (2017). Meeting the Contact-Mechanics Challenge. *Tribology Letters*, 65, 118.
 - Patir, N., Cheng, H. S. (1978). An average flow model for determining effects of three-dimensional roughness on
   partial hydrodynamic lubrication. *Journal of Lubrication Technology*, 100(1), 12–17.
 - Persson, B. N. J. (2001). Theory of rubber friction and contact mechanics. *Journal of Chemical Physics*, 115,

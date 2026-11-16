@@ -252,6 +252,17 @@
           <option value="winkler" data-t="borracha_modelo_winkler"></option>
         </select>
       </label>
+      <div id="borracha-camada-bloco">
+        <label class="campo empilhado"><span data-t="borracha_camada_tipo"></span>
+          <select id="borracha-camada-tipo">
+            <option value="meio" data-t="borracha_camada_meio"></option>
+            <option value="camada" data-t="borracha_camada_finita"></option>
+          </select>
+        </label>
+        <label class="campo linha dupla" id="borracha-camada-campo" hidden><span data-t="borracha_camada"></span>
+          <input type="range" id="borracha-camada" min="0.5" max="30" step="0.5"><output id="borracha-camada-valor" class="largo"></output>
+        </label>
+      </div>
       <label class="campo marcar"><input type="checkbox" id="borracha-agua"><span data-t="borracha_agua"></span></label>
       <div id="borracha-agua-controles" hidden>
         <label class="campo linha dupla"><span data-t="aqua_lamina"></span>
@@ -277,6 +288,9 @@
       <table id="tabela-borracha"></table>
       <h3 data-t="borracha_abbott"></h3>
       <canvas id="grafico-borracha" class="grafico" width="288" height="180"></canvas>
+      <h3 data-t="borracha_res_titulo"></h3>
+      <canvas id="grafico-borracha-res" class="grafico" width="288" height="190"></canvas>
+      <p class="sub" data-t="borracha_res_nota"></p>
       <div id="borracha-agua-grafico" hidden>
         <h3 data-t="borracha_agua_titulo"></h3>
         <canvas id="grafico-borracha-agua" class="grafico" width="288" height="200"></canvas>

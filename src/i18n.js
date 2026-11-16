@@ -4,6 +4,18 @@
 const IDIOMAS = ["pt", "en", "de"];
 
 const TEXTOS = {
+  borracha_camada_tipo: { pt: "Corpo de borracha", en: "Rubber body", de: "Gummikörper" },
+  borracha_camada_meio: { pt: "Meio-espaço (borracha muito espessa)", en: "Half-space (very thick rubber)", de: "Halbraum (sehr dicker Gummi)" },
+  borracha_camada_finita: { pt: "(*) Camada finita colada a base rígida", en: "(*) Finite layer bonded to a rigid base", de: "(*) Endliche Schicht auf starrer Unterlage" },
+  borracha_camada: { pt: "(*) Espessura da camada (suposto)", en: "(*) Layer thickness (assumed)", de: "(*) Schichtdicke (angenommen)" },
+  borracha_r_malha: { pt: "(malha de {d} mm)", en: "({d} mm grid)", de: "({d}-mm-Raster)" },
+  borracha_res_titulo: { pt: "Área de contato × resolução", en: "Contact area × resolution", de: "Kontaktfläche × Auflösung" },
+  borracha_res_eixo: { pt: "tamanho da malha (mm)", en: "grid size (mm)", de: "Rastergröße (mm)" },
+  borracha_res_nota: {
+    pt: "O contato refeito com o recorte reduzido a malhas mais grossas. A área de contato real não converge com a resolução: quanto mais fina a malha, menor a área. Por isso toda fração de contato aqui vale para a malha citada. (*) Camada finita: núcleo de camada colada no espaço de Fourier; derivação conferida nos limites (meio-espaço, Winkler, camada incompressível), ideia não validada nestes dados.",
+    en: "The contact recomputed with the patch reduced to coarser grids. The real contact area does not converge with resolution: the finer the grid, the smaller the area. So every contact fraction here holds for the quoted grid. (*) Finite layer: bonded-layer kernel in Fourier space; derivation checked in its limits (half-space, Winkler, incompressible layer), idea not validated on these data.",
+    de: "Der Kontakt neu berechnet mit dem auf gröbere Raster reduzierten Ausschnitt. Die echte Kontaktfläche konvergiert nicht mit der Auflösung: je feiner das Raster, desto kleiner die Fläche. Daher gilt jeder Kontaktanteil hier für das genannte Raster. (*) Endliche Schicht: Kern der gebundenen Schicht im Fourier-Raum; Herleitung in den Grenzfällen geprüft (Halbraum, Winkler, inkompressible Schicht), an diesen Daten nicht validiert.",
+  },
   borracha_agua: { pt: "Pista molhada (água sob o pneu)", en: "Wet road (water under the tyre)", de: "Nasse Fahrbahn (Wasser unter dem Reifen)" },
   borracha_agua_nota: {
     pt: "A água que entra sob a pegada carrega parte da carga, que cresce como (V/Vp)² e chega a 100 % na velocidade de aquaplanagem Vp (Gallaway, pelo MPD, pressão e sulco). O contato real é recalculado com a pressão que sobra, então encolhe com mais água ou mais velocidade. Em cada mancha de contato a borracha espreme o filme (Reynolds, como no pêndulo): se ele fica mais fino que a microtextura (2 µm) antes de a mancha sair da pegada, o contato fica seco, com aderência; se não, fica molhado.",

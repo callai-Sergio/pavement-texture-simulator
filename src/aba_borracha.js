@@ -3,6 +3,7 @@
 // Endereço: &preset=carro|caminhao|livre &pressao=<MPa> &carga=<kN> &e=<MPa> &modelo=solido|winkler
 //           &vista=pavimento|borracha &corte=<0–1>
 //           &molhado=1 &lamina=<mm> &vel=<km/h> &sulco=<mm>   (água sob o pneu: agua_pneu.js e aquaplanagem.js)
+//           &camada=<mm>   ((*) camada de borracha de espessura finita colada a base rígida; sem isso, meio-espaço)
 "use strict";
 
 const COR_BORRACHA = [0.17, 0.17, 0.19];                                  // face da borracha sem contato
@@ -14,7 +15,9 @@ estado.borracha = {
   preset: "carro", geo: PNEUS.carro, pressao: PNEUS.carro.pressao_MPa, carga: PNEUS.carro.carga_kN, E: 10,
   modelo: "solido", vista: "pavimento", corte: 0.5,
   agua: false, lamina: 1, v: 60, sulco: 8,
+  camada: 0,                                   // (*) espessura da camada finita (mm); 0 = meio-espaço
 };
+const NIVEIS_RESOLUCAO = [16, 32, 64, 128, 256];   // larguras de malha (no sentido da via) da curva área × resolução
 const COR_MOLHADO = [0.55, 0.80, 0.97];                                   // contato que ainda tem filme d'água
 
 // Água sob o pneu (null se a pista está seca): velocidade de aquaplanagem e fração da carga levada pela água.
@@ -56,7 +59,10 @@ function contatoAtual(ctx, modelo, orcamento_ms) {
   for (let i = 0; i < g.n; i++) g.pW[i] = k * Math.max(g.z[i] - cW, 0);
   const winkler = { c: cW, resumo: resW, p: g.pW, u: null, pronto: true, k };
   if (modelo !== "solido") return { ...winkler, winkler };
-  if (!b.solver) b.solver = criarContato({ z: g.z, nx: NX_C, ny: NY_C, dx: g.dx, dy: g.dy, E_MPa: bo.E });
+  if (!b.solver || b.camada !== bo.camada) {
+    b.solver = criarContato({ z: g.z, nx: NX_C, ny: NY_C, dx: g.dx, dy: g.dy, E_MPa: bo.E, espessura_mm: bo.camada || undefined });
+    b.camada = bo.camada; b.chave = "";
+  }
   const chave = P + "|" + bo.E;
   if (chave !== b.chave) { b.solver.definir(P, bo.E); b.chave = chave; }
   const s = b.solver, t0 = performance.now();
@@ -134,6 +140,7 @@ registrarAba({
     mostrarNaVisao(ctx, mostrado, rgb);
     if (!principal) return;
     desenharAbbott(el("grafico-borracha"), ctx, r.c, true, "--pressao", estado.B);
+    desenharResolucao();
     if (ag) desenharContatoVelocidade(el("grafico-borracha-agua"), curvasContatoVelocidade(), bo.v,
       { x: t("borracha_agua_eixo_x"), real: t("borracha_agua_real"), seco: t("borracha_agua_seco") });
 
@@ -178,6 +185,10 @@ registrarAba({
     el("borracha-corte").value = bo.corte;
     el("borracha-vista").value = bo.vista;
     el("borracha-carga").textContent = t(carga.ativa ? "agua_pausar" : "borracha_carregar");
+    el("borracha-camada-tipo").value = bo.camada > 0 ? "camada" : "meio";
+    el("borracha-camada-campo").hidden = !(bo.camada > 0) || bo.modelo !== "solido";
+    el("borracha-camada-bloco").hidden = bo.modelo !== "solido";
+    el("borracha-camada").value = bo.camada || 5; el("borracha-camada-valor").textContent = num(bo.camada || 5, 1) + " mm";
     el("borracha-agua").checked = bo.agua;
     el("borracha-agua-controles").hidden = !bo.agua;
     el("borracha-agua-grafico").hidden = !bo.agua;
@@ -199,7 +210,7 @@ registrarAba({
       linha(tb, t("aqua_r_vp"), r((x) => x.vp, 0), "km/h");
       linha(tb, t("borracha_r_agua_carga"), r((x) => x.f_agua * 100, 0), "%");
     }
-    linha(tb, t("borracha_r_area"), r((x) => x.fracao_contato * 100, 1), "%");
+    linha(tb, t("borracha_r_area") + " " + t("borracha_r_malha", { d: num(estado.A.borracha.grade.dx, 2) }), r((x) => x.fracao_contato * 100, 1), "%");
     if (bo.agua) linha(tb, t("borracha_r_area_seca"), r((x) => x.fracao_seca * 100, 1), "%");
     linha(tb, t("borracha_r_area_cm2"), r((x) => x.area_real_cm2, 1), "cm²");
     if (bo.modelo === "solido") linha(tb, t("borracha_r_winkler"), r((x) => x.winkler_fracao * 100, 1), "%");
@@ -226,6 +237,8 @@ registrarAba({
     el("borracha-corte").addEventListener("input", (ev) => { bo.corte = Number(ev.target.value); renderizar(); });
     el("borracha-vista").addEventListener("change", (ev) => { bo.vista = ev.target.value; renderizar(); });
     el("borracha-agua").addEventListener("change", (ev) => { bo.agua = ev.target.checked; renderizar(); });
+    el("borracha-camada-tipo").addEventListener("change", (ev) => { bo.camada = ev.target.value === "camada" ? 5 : 0; renderizar(); });
+    el("borracha-camada").addEventListener("input", (ev) => { bo.camada = Number(ev.target.value); renderizar(); });
     el("borracha-lamina").addEventListener("input", (ev) => { bo.lamina = Number(ev.target.value); renderizar(); });
     el("borracha-vel").addEventListener("input", (ev) => { bo.v = Number(ev.target.value); renderizar(); });
     el("borracha-sulco").addEventListener("input", (ev) => { bo.sulco = Number(ev.target.value); renderizar(); });
@@ -253,6 +266,7 @@ registrarAba({
     if (isFinite(v("corte"))) bo.corte = Math.min(Math.max(v("corte"), 0), 1);
     if (args.get("vista") === "borracha") bo.vista = "borracha";
     if (args.get("molhado") === "1") bo.agua = true;
+    if (isFinite(v("camada")) && v("camada") > 0) bo.camada = Math.min(Math.max(v("camada"), 0.5), 30);
     if (isFinite(v("lamina"))) bo.lamina = Math.min(Math.max(v("lamina"), 0.1), 10);
     if (isFinite(v("vel"))) bo.v = Math.min(Math.max(v("vel"), 0), 160);
     if (isFinite(v("sulco"))) bo.sulco = Math.min(Math.max(v("sulco"), 0), 10);
@@ -277,4 +291,49 @@ function curvasContatoVelocidade() {
     }
     return { nome: nomeDaSuperficie(ctx.sup), cor: ic ? K.pressao : K.destaque, real, seco, vp: ag.vp };
   });
+}
+
+// Curva área de contato × resolução: o contato é refeito com o recorte reduzido por média de blocos a malhas cada vez
+// mais grossas. A área de contato real NÃO converge com a resolução (quanto mais fina a malha, menor a área): toda
+// fração de contato mostrada vale para a malha citada. Um nível por vez, sem travar a página.
+function curvaResolucao(ctx) {
+  const bo = estado.borracha, b = ctx.borracha || (ctx.borracha = {}), ag = aguaPneu(ctx), P = ag ? bo.pressao * (1 - ag.f) : bo.pressao;
+  const chave = [P, bo.E, bo.modelo, bo.camada].join("|");
+  if (!b.res || b.res.chave !== chave) b.res = { chave, pontos: [], nivel: 0 };
+  return b.res;
+}
+function avancarResolucao(ctx) {
+  const bo = estado.borracha, c = curvaResolucao(ctx), sup = ctx.sup;
+  if (c.nivel >= NIVEIS_RESOLUCAO.length) return false;
+  const nx = NIVEIS_RESOLUCAO[c.nivel++], ny = nx / 4, P = Number(c.chave.split("|")[0]);
+  const z = Float64Array.from(reamostrarMedia(ctx.z, sup.ny, sup.nx, ny, nx)), dx = sup.nx * sup.passo_mm / nx, dy = sup.ny * sup.passo_mm / ny;
+  let fracao = 0;
+  if (P > 1e-4) {
+    if (bo.modelo === "solido") {
+      const s = criarContato({ z, nx, ny, dx, dy, E_MPa: bo.E, espessura_mm: bo.camada || undefined });
+      s.definir(P, bo.E); s.iterar(MAX_ITER_CONTATO);
+      fracao = s.campos().resumo.fracao_contato;
+    } else {
+      const k = bo.E / ESPESSURA_MM, cW = cotaDaBorracha(prepararContato(Float64Array.from(z).sort()), P / k);
+      fracao = resumirContato(z, cW, k).fracao_contato;
+    }
+  }
+  c.pontos.push([dx, fracao * 100]);
+  return true;
+}
+let resolucaoAgendada = false;
+function desenharResolucao() {
+  const K = coresDoTema(), series = contextos().map((ctx, i) => {
+    const c = curvaResolucao(ctx);
+    return { nome: nomeDaSuperficie(ctx.sup), cor: i ? K.pressao : K.destaque, pontos: c.pontos.slice().sort((a, b) => a[0] - b[0]), ponto: c.pontos[c.pontos.length - 1] };
+  });
+  desenharCurvas(el("grafico-borracha-res"), { series, logX: true, x: t("borracha_res_eixo"), y: "%", yMin: 0 });
+  if (resolucaoAgendada || !contextos().some((ctx) => curvaResolucao(ctx).nivel < NIVEIS_RESOLUCAO.length)) return;
+  resolucaoAgendada = true;
+  setTimeout(() => {
+    resolucaoAgendada = false;
+    if (estado.aba !== "borracha") return;
+    for (const ctx of contextos()) if (avancarResolucao(ctx)) break;
+    desenharResolucao();
+  }, 30);
 }

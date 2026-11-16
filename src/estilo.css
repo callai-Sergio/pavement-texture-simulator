@@ -166,6 +166,7 @@ footer a { color: inherit; }
 .corte-pos { position: absolute; right: 10px; top: 4px; display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--suave); }
 .corte-pos input { width: 110px; }
 .faixa.tres { grid-template-columns: 1.25fr 1.25fr 1fr; }
+.faixa.quatro { grid-template-columns: 1.2fr 1.2fr 1fr 1fr; }
 .legenda .barra.divergente { background: linear-gradient(to right, #2b6bc7, #bdbdbd, #cc3829); }
 .aviso-l { color: var(--pressao); }
 .campo.linha.dupla { flex-wrap: wrap; row-gap: 0; }
@@ -180,7 +181,7 @@ footer a { color: inherit; }
   .vista3d { flex: none; height: clamp(260px, 48vh, 520px); }
   .vista3d.dupla { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); height: clamp(420px, 70vh, 760px); }
   .rotulo.a { left: auto; right: 10px; top: calc(50% - 30px); transform: none; }
-  .faixa, .faixa.tres { height: auto; grid-template-columns: 1fr; }
+  .faixa, .faixa.tres, .faixa.quatro { height: auto; grid-template-columns: 1fr; }
   .quadro canvas { height: 220px; flex: none; }
   .corte-pos { position: static; padding: 4px 10px 0; }
   .painel { flex: none; border-left: 0; border-top: 1px solid var(--borda); overflow: visible; }

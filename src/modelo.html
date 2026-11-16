@@ -79,7 +79,7 @@
         </label>
       </figure>
     </div>
-    <div class="faixa tres" data-aba="filtros">
+    <div class="faixa quatro" data-aba="filtros">
       <figure class="quadro">
         <figcaption data-t="filtros_cadeia_titulo"></figcaption>
         <canvas id="tela-cadeia"></canvas>
@@ -92,6 +92,10 @@
       <figure class="quadro">
         <figcaption data-t="filtros_espectro_titulo"></figcaption>
         <canvas id="tela-espectro"></canvas>
+      </figure>
+      <figure class="quadro">
+        <figcaption data-t="filtros_psd_titulo" data-todos></figcaption>
+        <canvas id="tela-psd"></canvas>
       </figure>
     </div>
     <div class="faixa" data-aba="agua" id="faixa-aqua">
@@ -339,6 +343,16 @@
         </select>
       </label>
       <table id="tabela-sl"></table>
+      <h3 data-t="janela_titulo"></h3>
+      <p class="sub" data-t="janela_nota"></p>
+      <label class="campo linha dupla"><span data-t="janela_min"></span>
+        <input type="range" id="janela-min" min="0" max="5" step="1"><output id="janela-min-valor" class="largo"></output>
+      </label>
+      <label class="campo linha dupla"><span data-t="janela_max"></span>
+        <input type="range" id="janela-max" min="0" max="5" step="1"><output id="janela-max-valor" class="largo"></output>
+      </label>
+      <table id="tabela-janela"></table>
+      <p class="sub" data-t="janela_nota2"></p>
       <p class="sub limite" data-t="filtros_limite"></p>
     </div>
 

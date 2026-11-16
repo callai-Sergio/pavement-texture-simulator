@@ -12,7 +12,7 @@ const queda = criarAnimacao();
 const DURACAO_QUEDA_S = 4;
 const dispersao = { chave: "", res: [], fila: 0, timer: 0 };
 
-function chavePendulo() { const pe = estado.pendulo; return [pe.E, pe.tan, pe.agua, pe.h0, pe.hcrit_um, pe.visco, pe.f_reb, pe.razao, pe.janela].join("|"); }
+function chavePendulo() { const pe = estado.pendulo; return [pe.E, pe.tan, pe.agua, pe.h0, pe.hcrit_um, pe.visco, pe.f_reb, pe.razao, pe.janela, estado.janela.min, estado.janela.max].join("|"); }
 function opcoesPendulo() {
   const pe = estado.pendulo;
   const o = pe.visco === "kv" ? { E_MPa: pe.E, tan_delta: pe.tan, f_reb_Hz: pe.f_reb }
@@ -25,13 +25,14 @@ function opcoesPendulo() {
 // nativo único (0,044 mm). Nos dois casos os 100 mm são espelhados até cobrir o percurso de 126 mm.
 function perfilPendulo(indice) {
   const s = DADOS.superficies[indice], N = s.perfis && s.perfis.nativo, janela = estado.pendulo.janela;
-  const cache = perfilPendulo.cache || (perfilPendulo.cache = {}), chave = janela + indice;
+  const cache = perfilPendulo.cache || (perfilPendulo.cache = {}), chave = janela + indice + "|" + estado.janela.min + "|" + estado.janela.max;
   if (cache[chave]) return cache[chave];
   if (janela === "nativo") {
     if (!N) return null;
-    return (cache[chave] = prepararPerfilPendulo(decodificarPerfil(N)[0].map((v) => (isFinite(v) ? v : 0)), N.passo_mm));
+    const bruto = decodificarPerfil(N)[0].map((v) => (isFinite(v) ? v : 0));
+    return (cache[chave] = prepararPerfilPendulo(Array.from(janelaDeEscalaPerfil(bruto, N.passo_mm, estado.janela.min, estado.janela.max)), N.passo_mm));
   }
-  const z = estado.A && estado.A.indice === indice ? estado.A.z : estado.B && estado.B.indice === indice ? estado.B.z : decodificarAlturas(s);
+  const z = estado.A && estado.A.indice === indice ? estado.A.z : estado.B && estado.B.indice === indice ? estado.B.z : alturasComJanela(s);
   const faixas = [];
   let passo = s.passo_mm;
   for (let f = 0; f < FAIXAS_3D; f++) {

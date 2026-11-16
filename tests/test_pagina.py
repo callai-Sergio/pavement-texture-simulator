@@ -268,3 +268,17 @@ def test_bandas_de_monte_carlo_nas_tabelas(pagina):
     aqua = abrir(pagina, "lang=en&aba=agua&modo=aquaplanagem&sup=8")
     v = [float(x) for x in re.findall(r"\d+", valor_da_linha(aqua, "tabela-agua", "Onset with pressure")[0])]
     assert v[1] < v[0] < v[2]
+
+
+def test_janela_de_escala_alimenta_os_modelos(pagina):
+    base = abrir(pagina, "lang=en&aba=borracha&modelo=winkler&sup=8", tempo_ms=15000)
+    jan = abrir(pagina, "lang=en&aba=borracha&modelo=winkler&sup=8&jmin=2.5&jmax=8", tempo_ms=15000)
+    a = numero(valor_da_linha(base, "tabela-borracha", "Real contact, share")[0])
+    b = numero(valor_da_linha(jan, "tabela-borracha", "Real contact, share")[0])
+    info = lambda dom: re.search(r'id="info-medicao">([^<]*)', dom).group(1)
+    assert b > a and "scale window λ 2.50–8.0 mm" in info(jan) and "scale window" not in info(base)     # superfície mais lisa: mais contato
+    filt = abrir(pagina, "lang=en&aba=filtros&sup=8&jmin=1", tempo_ms=20000)
+    sq = numero(valor_da_linha(filt, "tabela-janela", "Sq of the patch in the window")[0])
+    assert 0 < sq < 0.6 and numero(valor_da_linha(filt, "tabela-janela", "Spectrum anisotropy")[0]) > 0
+    assert numero(valor_da_linha(filt, "tabela-cadeia", "Official MPD")[0]) == pytest.approx(1.402, abs=0.001)   # o MPD não muda com a janela
+    assert "scale window λ 1.00–∞ mm" in info(filt)

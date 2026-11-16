@@ -207,7 +207,37 @@ function estatisticas2D(z, nx, ny, margem) {
   return estatisticas(v, 0);
 }
 
+// Janela de escala global [λ_min, λ_max] (filtros S e L gaussianos, ISO 16610-61 na superfície e -21 no perfil):
+// λ_min > 0 tira os comprimentos de onda mais curtos (passa-baixa S); λ_max > 0 tira os mais longos (subtrai a linha
+// média L). Zero desliga o lado correspondente: janela (0, 0) devolve a superfície como está.
+// É esta janela que alimenta o contato, a água, o pêndulo e o espectro. A cadeia A da ISO 13473-1 (passa-baixa de
+// Butterworth) serve SÓ ao MPD e não alimenta os modelos de atrito, porque tira justamente as ondas curtas.
+function janelaDeEscala2D(z, nx, ny, passo, lmin_mm, lmax_mm) {
+  if (!(lmin_mm > 0) && !(lmax_mm > 0)) return z;
+  const suave = lmin_mm > 0 ? gauss2D(z, nx, ny, passo, lmin_mm) : Float64Array.from(z);
+  if (!(lmax_mm > 0)) return suave;
+  const media = gauss2D(suave, nx, ny, passo, lmax_mm);
+  for (let i = 0; i < suave.length; i++) suave[i] -= media[i];
+  return suave;
+}
+function janelaDeEscalaPerfil(x, passo, lmin_mm, lmax_mm) {
+  if (!(lmin_mm > 0) && !(lmax_mm > 0)) return x;
+  const suave = lmin_mm > 0 ? gaussPerfil(x, passo, lmin_mm) : Float64Array.from(x);
+  if (!(lmax_mm > 0)) return suave;
+  const media = gaussPerfil(suave, passo, lmax_mm);
+  for (let i = 0; i < suave.length; i++) suave[i] -= media[i];
+  return suave;
+}
+// Fator pelo qual a janela multiplica C(q) no número de onda q (transmissão de amplitude ao quadrado).
+function transmissaoJanela(q, lmin_mm, lmax_mm) {
+  const lam = 2 * Math.PI / q;
+  let a = 1;
+  if (lmin_mm > 0) a *= transmissaoGauss(lam, lmin_mm, false);
+  if (lmax_mm > 0) a *= transmissaoGauss(lam, lmax_mm, true);
+  return a * a;
+}
+
 if (typeof module !== "undefined") {
-  module.exports = { ALFA_GAUSS, decodificarPerfil, butter2, passaBaixaISO13473, segmentosMSD, gaussPerfil, filtrarSL,
+  module.exports = { janelaDeEscala2D, janelaDeEscalaPerfil, transmissaoJanela, ALFA_GAUSS, decodificarPerfil, butter2, passaBaixaISO13473, segmentosMSD, gaussPerfil, filtrarSL,
     estatisticas, fft, centrosTercos, espectroTercos, transmissaoGauss, gauss2D, estatisticas2D };
 }

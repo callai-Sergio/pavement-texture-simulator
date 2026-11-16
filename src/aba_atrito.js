@@ -20,7 +20,9 @@ function espectrosAtrito(ctx) {
   const seco = resumirPSD(ctx.z, s.nx, s.ny, s.passo_mm, s.passo_mm, { q_a: Q_HURST_PSD[0], q_b: Q_HURST_PSD[1] });
   const cheia = (ctx.agua && ctx.agua.retida) || preencherBacias(ctx.z, s.nx, s.ny);
   const selado = resumirPSD(cheia, s.nx, s.ny, s.passo_mm, s.passo_mm, { q_a: Q_HURST_PSD[0], q_b: Q_HURST_PSD[1] });
-  return (c.esp = { ponto: m, seco, selado, cheia, hurst: m && m.hurst !== null ? m.hurst : seco.hurst });
+  // Espectro do ponto inteiro (pacote) com a janela de escala aplicada pela transmissão dos filtros.
+  const j = estado.janela, ponto = m && janelaAtiva() ? { ...m, C: m.C.map((v, i) => v * transmissaoJanela(m.q[i], j.min, j.max)) } : m;
+  return (c.esp = { ponto, seco, selado, cheia, hurst: m && m.hurst !== null ? m.hurst : seco.hurst });
 }
 
 function calcularAtrito(ctx) {

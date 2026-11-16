@@ -43,9 +43,18 @@ function decodificarAlturas(sup) {
 }
 
 // Contexto de uma superfície: alturas, quantis e os caches que cada aba pendura nele (ctx.agua, ctx.borracha…).
+// Janela de escala global (aba Filtros): λ_min e λ_max em mm; 0 = sem filtro desse lado.
+estado.janela = { min: 0, max: 0 };
+function janelaAtiva() { return estado.janela.min > 0 || estado.janela.max > 0; }
+// Alturas do recorte já com a janela de escala (é o que os modelos usam).
+function alturasComJanela(sup, bruto) {
+  const z = bruto || decodificarAlturas(sup);
+  return janelaAtiva() ? Float32Array.from(janelaDeEscala2D(Float64Array.from(z), sup.nx, sup.ny, sup.passo_mm, estado.janela.min, estado.janela.max)) : z;
+}
+
 function criarContexto(indice) {
-  const sup = DADOS.superficies[indice], z = decodificarAlturas(sup), ordenado = Float32Array.from(z).sort();
-  const ctx = { indice, sup, z, ordenado, faixa: null };
+  const sup = DADOS.superficies[indice], zBruto = decodificarAlturas(sup), z = alturasComJanela(sup, zBruto), ordenado = Float32Array.from(z).sort();
+  const ctx = { indice, sup, z, zBruto, ordenado, faixa: null };
   ctx.faixa = [quantil(ctx, 0.01), quantil(ctx, 0.99)];      // vales extremos saturam em vez de achatar as cores
   return ctx;
 }

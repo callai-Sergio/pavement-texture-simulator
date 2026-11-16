@@ -134,7 +134,7 @@ Python/NumPy/SciPy, uma solução analítica conhecida ou a saída do TextureLab
 montada num Chrome sem interface e conferem cada aba, a comparação lado a lado, o layout de celular e os três
 idiomas.
 
-Estado atual: **106 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
+Estado atual: **108 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
 quando ela é definida.
 
 | Modelo | Referência independente | Tolerância |
@@ -143,6 +143,7 @@ quando ela é definida.
 | MSD por segmento | algoritmo do TextureLab reescrito em NumPy | 10⁻¹⁰ mm |
 | Filtro gaussiano (ISO 16610-21/-61) | transmissão analítica exp(−π(αλc/λ)²), 50 % no corte; convolução direta | 0,01 no ganho; 10⁻¹² |
 | Espectro em terços de oitava | nível conhecido de uma senoide | 0,5 dB |
+| Janela de escala global | identidade em (0, 0); ganho de 50 % nos cortes; senoides dentro e fora; transmissão² no espectro | exato; 0,01 |
 | Água por nível | rotulagem de componentes conexas (SciPy) | exato |
 | Água retida (bacias) | relaxação até o ponto fixo (definição do preenchimento); tigela simples | 10⁻⁵ |
 | Contato de molas (Winkler) | solução por Brent (SciPy) | 10⁻⁶ mm |
@@ -196,8 +197,26 @@ confie nos passos intermediários.
 
 **Verificação.** Nível A (seção 2.4) e nível B (tabela da seção 3).
 
-**Limites.** A página usa 5 perfis de exemplo; o MPD oficial usa todos. Hoje a aba **explica**, mas não alimenta as
-outras abas (ver seção 7).
+**Janela de escala global.** A aba Filtros agora também **alimenta os modelos**. Dois controles, λ mínimo (filtro S
+gaussiano) e λ máximo (filtro L gaussiano), ISO 16610-21 no perfil e -61 na superfície, definem os comprimentos de onda
+que entram no contato, na água, no pêndulo e no atrito por espectro. No espectro do ponto inteiro, a janela entra pela
+transmissão dos filtros ao quadrado. Exemplo: no PA 1 o contato real vai de 8,7 % (sem janela) a 10,5 % (λ ≥ 1 mm) e
+15,6 % (λ de 2,5 a 8 mm). A janela ativa aparece ao lado do ponto de medição em todas as abas.
+
+**A cadeia A não alimenta os modelos.** O passa-baixa de Butterworth da ISO 13473-1 serve **só** ao MPD. Ele não entra
+nos modelos de atrito porque remove justamente as ondas curtas; o MPD mostrado não muda com a janela.
+
+**Espectro e anisotropia.** Ao lado do espectro em terços de oitava há o espectro de potência em log–log (recorte como
+medido, recorte com a janela e ponto inteiro do pacote). A tabela mostra o Hurst, a anisotropia (razão entre o
+espectro ao longo da via e o transversal, por faixa de λ), a inclinação residual removida e as falhas de leitura.
+Antes da FFT: falhas trocadas pela média, plano removido e janela de Hann.
+
+**Verificação da janela.** Janela (0, 0) é a identidade; λ máximo muito maior que o recorte só tira a média; senoides
+dentro da janela passam e fora são cortadas; no corte o ganho é de 50 % para S e para L; a transmissão usada no
+espectro é o quadrado do ganho.
+
+**Limites.** A página usa 5 perfis de exemplo; o MPD oficial usa todos. O recorte 3D tem passo de 0,176 mm, então λ
+mínimo abaixo de 0,5 mm não faz sentido nele.
 
 ### 4.2 Água sobre a textura (aba Água: nível e água retida)
 
@@ -642,7 +661,7 @@ banda.
 
 ```
 python tools/gerar.py dados/superficies_publicas.json -o build/index.html     # página
-pytest tests                                                                   # 106 testes
+pytest tests                                                                   # 108 testes
 TEXTURELAB_PIPELINE=<pasta pipeline do TextureLab> pytest tests/test_filtros.py  # comparação direta com o TextureLab
 ```
 
@@ -664,7 +683,7 @@ Cada modelo é uma função pura em `src/` (por exemplo, `contato.js`, `escoamen
   Chen et al. (2025).
 
 **Melhorias sugeridas por um colega (em discussão):**
-- usar a aba Filtros como etapa de pré-processamento, alimentando as simulações;
+- usar a aba Filtros como etapa de pré-processamento, alimentando as simulações (**feito**: janela de escala global);
 - permitir a entrada de arquivo próprio;
 - um modo avançado com séries de simulações, variando pressão, lâmina e outros parâmetros.
 

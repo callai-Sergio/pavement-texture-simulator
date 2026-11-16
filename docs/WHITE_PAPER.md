@@ -134,7 +134,7 @@ Python/NumPy/SciPy, uma solução analítica conhecida ou a saída do TextureLab
 montada num Chrome sem interface e conferem cada aba, a comparação lado a lado, o layout de celular e os três
 idiomas.
 
-Estado atual: **100 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
+Estado atual: **101 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
 quando ela é definida.
 
 | Modelo | Referência independente | Tolerância |
@@ -151,6 +151,7 @@ quando ela é definida.
 | Contato: referência autoafim | A ∝ p a baixa pressão, κ entre Persson (1,60) e as soluções numéricas (≈ 2) | κ em 1,55–2,6; variação < 20 % |
 | Pegada do pneu | A = F/p | exato |
 | Escoamento sob a borracha (Reynolds) | placas paralelas (T = h³); faixas em série (média harmônica) e em paralelo (média aritmética); linha de contato bloqueando; giro de 90° | 10⁻⁸ a 10⁻¹² |
+| Outflow meter virtual | placas paralelas: forma fechada e integração numérica do esvaziamento (SciPy) | 10⁻⁹; 10⁻⁶ |
 | Pêndulo elástico | contato de Winkler exato em cada passo | 10⁻⁹ mm |
 | Pêndulo viscoelástico (Kelvin–Voigt) | solução fechada em contato total numa senoide | 10⁻⁶ relativo |
 | Pêndulo viscoelástico (Zener/Prony) | solução fechada μ_h = k″(ω)·h²·q·L·b/(2·F); sem braços = Winkler; faixas iguais = um perfil | 0,2 % (2ª ordem no passo); 10⁻⁹ |
@@ -283,6 +284,17 @@ da via.
 canais conectados drenam e bolsões fechados não.
 
 **Verificação.** As soluções exatas listadas na seção 3.
+
+**Ensaio virtual de outflow meter.** Com a mesma transmissividade, a página estima o tempo de um ensaio de outflow
+meter (princípio da ASTM E2380): um cilindro com anel de borracha na base, cheio de água, e o tempo para o nível cair
+entre duas marcas. Modelo: escoamento de Reynolds radial e quase estático sob o anel,
+
+    Q = 2π·T·ρ·g·h / (12·μ·ln(r_o/r_i)),   tempo = 12·μ·A_c·ln(r_o/r_i) / (2π·T·ρ·g) · ln(h1/h2),
+
+com T = √(T_x·T_y). A 0,22 MPa dá 7,2 s no PA 1 e 7,2 min no ISO 1. As dimensões do aparelho são **supostas** e
+ajustáveis (a conferir na norma). O modelo só tem filme fino laminar: em textura aberta o escoamento real tem inércia
+e turbulência, e o tempo real é maior. Verificação: placas paralelas contra a forma fechada (10⁻⁹) e contra a
+integração numérica da equação de esvaziamento (10⁻⁶). **Não comparado com medições.**
 
 **Limites.** Não há inércia, nem deformação da borracha pela pressão da água (a interação fluido-estrutura que leva
 à aquaplanagem dinâmica), e a malha é de cerca de 0,4 × 0,5 mm.
@@ -577,16 +589,16 @@ aquecimento da borracha. A dependência da borracha com a frequência é suposta
 | **Faixa normativa (derivada)** | E quase estático da borracha da sapata (2,46 a 3,61 MPa, Gent a partir de Shore A 55 ± 5) e tan δ em f_reb (0,100 a 0,132, a partir da resiliência de 66 a 73 %). Fonte da especificação a conferir no texto vigente (EN 13036-4 / ASTM E303) |
 | **Constantes e normas** | geometria e carga do pêndulo (EN 13036-4), viscosidade da água, ETD = 0,2 + 0,8·MPD (ISO 13473-1), filtros (ISO 16610), sulco legal de 1,6 mm |
 | **Ideia não validada (*)** | camada de borracha de espessura finita no contato (derivação conferida nos limites) |
-| **Suposto (ajustável na página)** | espessura da camada de borracha, pressão nominal σ0 e extrapolação de C(q) no atrito por espectro, E da borracha do pneu, dependência da borracha da sapata com a frequência (f_reb e E∞/E0 do Zener), pressão e carga dos pneus de exemplo, filme d'água inicial h0, altura da microtextura h_crit, intensidade da chuva, comprimento de drenagem e declividade |
+| **Suposto (ajustável na página)** | dimensões do outflow meter virtual, espessura da camada de borracha, pressão nominal σ0 e extrapolação de C(q) no atrito por espectro, E da borracha do pneu, dependência da borracha da sapata com a frequência (f_reb e E∞/E0 do Zener), pressão e carga dos pneus de exemplo, filme d'água inicial h0, altura da microtextura h_crit, intensidade da chuva, comprimento de drenagem e declividade |
 | **Ilustrativo** | desenho do pneu na água (fração molhada), cores e exagero vertical do 3D, animações |
 | **Comparado com campo** | pêndulo × SRT e atrito por espectro × SRT: **não preveem** (seções 4.5, 4.6 e 4.10) |
-| **Não comparado com campo** | atrito por espectro (seco e selado), área de contato real, escoamento sob a borracha, velocidade de aquaplanagem, contato na pista molhada, tempo de chuva |
+| **Não comparado com campo** | tempo de outflow virtual, atrito por espectro (seco e selado), área de contato real, escoamento sob a borracha, velocidade de aquaplanagem, contato na pista molhada, tempo de chuva |
 
 ## 6. Como reproduzir
 
 ```
 python tools/gerar.py dados/superficies_publicas.json -o build/index.html     # página
-pytest tests                                                                   # 100 testes
+pytest tests                                                                   # 101 testes
 TEXTURELAB_PIPELINE=<pasta pipeline do TextureLab> pytest tests/test_filtros.py  # comparação direta com o TextureLab
 ```
 

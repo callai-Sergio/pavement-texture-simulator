@@ -91,6 +91,7 @@ def test_agua_sob_a_borracha(pagina):
     ao_longo = numero(valor_da_linha(dom, "tabela-agua", "Equivalent gap, along")[0])
     atraves = numero(valor_da_linha(dom, "tabela-agua", "Equivalent gap, across")[0])
     assert 1 < ao_longo < 2000 and 1 < atraves < 2000
+    assert re.search(r"\d ?(s|min|h)$", valor_da_linha(dom, "tabela-agua", "Virtual outflow time")[0])     # ensaio virtual de outflow
 
 
 def test_comparacao_lado_a_lado(pagina):

@@ -146,6 +146,8 @@ registrarAba({
       cancelAnimationFrame(quadroAqua);
       quadroAqua = requestAnimationFrame(() => { if (estado.aba === "agua" && estado.agua.modo === "aquaplanagem" && estado.A) renderizar(); });
     }).observe(el("tela-pneu-agua"));
+    el("agua-anel").addEventListener("input", (ev) => { estado.outflow.anel_mm = Number(ev.target.value); atualizarTextos(); });
+    el("agua-carga-h").addEventListener("input", (ev) => { estado.outflow.h1_mm = Number(ev.target.value); atualizarTextos(); });
     el("agua-intensidade").addEventListener("input", (ev) => { estado.agua.chuva_mmh = Number(ev.target.value); atualizarTextos(); });
     el("agua-direcao").addEventListener("change", (ev) => { estado.agua.direcao = ev.target.value; renderizar(); });
     el("agua-pressao").addEventListener("input", (ev) => {
@@ -242,7 +244,13 @@ function textosSobBorracha() {
   linha(ta, t("agua_r_vazio_sob"), E((e) => e.resumo.volume_mm, 3), "mm = L/m²");
   linha(ta, t("agua_r_parada"), E((e) => e.resumo.fracao_parada * 100, 1), "%");
   linha(ta, t("agua_r_contato"), E((e) => e.contato * 100, 1), "%");
+  // Ensaio virtual de outflow meter com a transmissividade isotrópica equivalente (média geométrica de T_x e T_y).
+  const of = estado.outflow;
+  el("agua-anel").value = of.anel_mm; el("agua-anel-valor").textContent = num(of.anel_mm, 0) + " mm";
+  el("agua-carga-h").value = of.h1_mm; el("agua-carga-h-valor").textContent = num(of.h1_mm, 0) + " → " + num(OUTFLOW.h2_mm, 0) + " mm";
+  linha(ta, t("agua_r_outflow"), E((e) => { const s = tempoOutflow(Math.sqrt(e.ex.T * e.ey.T), of); return isFinite(s) ? textoDoTempo(s) : "∞"; }), "");
 }
+estado.outflow = { anel_mm: OUTFLOW.anel_mm, h1_mm: OUTFLOW.h1_mm };
 
 // ---------------------------------------------------------------- aquaplanagem (pneu de carro, Gallaway 1979)
 

@@ -134,7 +134,7 @@ Python/NumPy/SciPy, uma solução analítica conhecida ou a saída do TextureLab
 montada num Chrome sem interface e conferem cada aba, a comparação lado a lado, o layout de celular e os três
 idiomas.
 
-Estado atual: **108 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
+Estado atual: **110 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
 quando ela é definida.
 
 | Modelo | Referência independente | Tolerância |
@@ -643,6 +643,24 @@ fixa. Para comparação, o modelo também é avaliado nos cantos da faixa (todas
 os percentis são iguais aos do NumPy; o sorteio é uniforme e independente; para função monótona, os cantos contêm a
 banda.
 
+### 4.13 Séries de simulações (aba Séries)
+
+**O que faz.** Varre um parâmetro e mostra o gráfico, a tabela e um CSV: contato real × pressão do pneu, contato real
+× módulo E, início da aquaplanagem × lâmina d'água, início da aquaplanagem × pressão do pneu e contato seco do pêndulo
+molhado × filme d'água. Os demais valores são os escolhidos nas abas de cada modelo, e a janela de escala também vale.
+O gráfico e o CSV trazem os 16 pavimentos; a tabela, os que estão na tela. A série do pêndulo roda só nos pavimentos
+mostrados, porque cada ponto é uma simulação inteira.
+
+**Mais de um parâmetro incerto.** Em vez de varrer um por vez, a série "Monte Carlo" sorteia a pressão (±15 %) e o E
+(±25 %) juntos e dá, por pavimento, a mediana, a banda de 5 a 95 % e o intervalo dos cantos.
+
+**Limites.** As séries herdam os limites de cada modelo; nenhuma foi comparada com medições. O contato usa o modelo de
+molas, que é instantâneo e dá mais área do que o sólido elástico. No app Android o botão de baixar pode não funcionar;
+há um botão de copiar e o texto fica visível num quadro.
+
+**Verificação.** Na página: o CSV tem os 16 pavimentos e 12 pontos; mais água antecipa a aquaplanagem em todos; mais
+pressão dá mais contato; na série de Monte Carlo os cantos contêm a banda.
+
 ## 5. Resumo do que é medido, verificado, suposto e ilustrativo
 
 | Tipo | Itens |
@@ -657,11 +675,32 @@ banda.
 | **Comparado com campo** | pêndulo × SRT e atrito por espectro × SRT: **não preveem** (seções 4.5, 4.6 e 4.10) |
 | **Não comparado com campo** | curva IFI (F60 e F(S)), tempo de outflow virtual, atrito por espectro (seco e selado), área de contato real, escoamento sob a borracha, velocidade de aquaplanagem, contato na pista molhada, tempo de chuva |
 
-## 6. Como reproduzir
+## 6. O que ainda NÃO foi validado
+
+Nenhum modelo deste simulador chegou ao nível C (comparação favorável com medição de campo). A tabela deixa explícito
+o teto de cada item: **nível B no máximo**, isto é, o código resolve corretamente a equação escolhida.
+
+| Item | O que foi verificado (nível B) | O que falta para o nível C |
+|---|---|---|
+| Atrito por espectro (Persson) e selamento, seção 4.10 | fórmula contra integração independente; limites; tendências | medir o módulo complexo da borracha (DMA) e a microtextura; comparar com atrito medido. Hoje não prevê o SRT (r = −0,31) |
+| (*) Camada finita no contato, seção 4.3 | os três limites da fórmula; Winkler e meio-espaço | medir a área de contato (filme sensível à pressão) com borracha de espessura conhecida |
+| Referência autoafim do contato, seção 4.3 | A ∝ p com κ entre a teoria e as soluções numéricas | rodar a superfície de referência do Contact-Mechanics Challenge, não disponível offline |
+| Outflow meter virtual, seção 4.4 | placas paralelas: forma fechada e integração numérica | conferir as dimensões na ASTM E2380 e comparar com tempos medidos; o modelo não tem inércia |
+| Curva IFI, seção 4.11 | caso feito à mão; fórmulas | conferir as constantes A e B do pêndulo; comparar com atrito medido a 60 km/h |
+| Pêndulo (Zener, faixas normativas), seção 4.5 | soluções fechadas; calibração do Zener | DMA da borracha da sapata; SRT no mesmo ponto da textura. Hoje não prevê o SRT |
+| Pêndulo molhado, seção 4.6 | filme espremido contra integração numérica | mostra onde a água fica; não é um modelo de atrito molhado |
+| Aquaplanagem, seção 4.7 | equação conferida no relatório original | ensaios de perda de rotação nestes pavimentos; o asfalto poroso drena por dentro |
+| Pista molhada no pneu, seção 4.8 | filme espremido, manchas, limites | a divisão da carga por (V/Vp)² é uma aproximação de primeira ordem não medida |
+| Faixas normativas da sapata | Gent e resiliência conferidos numericamente | **conferir a especificação no texto vigente (EN 13036-4 / ASTM E303)** |
+
+Itens que seguem **supostos** e dominam os valores absolutos: a dependência da borracha com a frequência (f_reb e
+E∞/E0), a extrapolação do espectro além do medido, a altura da microtextura e a pressão nominal σ0.
+
+## 7. Como reproduzir
 
 ```
 python tools/gerar.py dados/superficies_publicas.json -o build/index.html     # página
-pytest tests                                                                   # 108 testes
+pytest tests                                                                   # 110 testes
 TEXTURELAB_PIPELINE=<pasta pipeline do TextureLab> pytest tests/test_filtros.py  # comparação direta com o TextureLab
 ```
 
@@ -669,7 +708,7 @@ Cada modelo é uma função pura em `src/` (por exemplo, `contato.js`, `escoamen
 `aquaplanagem.js`, `agua_pneu.js`), com a equação escrita no cabeçalho do arquivo. Os resumos de cada validação estão em
 `docs/MODELOS.md`.
 
-## 7. Próximos passos
+## 8. Próximos passos
 
 **Para chegar ao nível C (previsão de campo)**, faltam dados que o simulador ainda não tem:
 - **Área de contato:** impressões com filme sensível à pressão sob um bloco de borracha, nas mesmas superfícies.
@@ -684,8 +723,8 @@ Cada modelo é uma função pura em `src/` (por exemplo, `contato.js`, `escoamen
 
 **Melhorias sugeridas por um colega (em discussão):**
 - usar a aba Filtros como etapa de pré-processamento, alimentando as simulações (**feito**: janela de escala global);
-- permitir a entrada de arquivo próprio;
-- um modo avançado com séries de simulações, variando pressão, lâmina e outros parâmetros.
+- um modo avançado com séries de simulações (**feito**: aba Séries, com CSV);
+- entrada de arquivo próprio: ainda não feita.
 
 ## Referências
 

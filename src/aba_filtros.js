@@ -6,6 +6,7 @@ const S_LISTA = [0, 0.025, 0.05, 0.08, 0.25, 0.5, 0.8];        // 0 = sem filtro
 const L_LISTA = [0.25, 0.5, 0.8, 1, 2.5, 5, 8, 25];
 const L_MAX_3D = 5;                                              // o recorte publicado já é SL5: o L no 3D vai até 5 mm
 const ZOOM_LISTA = [100, 25, 5];
+const JANELA_MIN = [0, 0.5, 0.8, 1, 2, 2.5], JANELA_MAX = [0, 25, 10, 8, 5, 2.5];   // 0 = sem filtro; o recorte tem passo de 0,176 mm
 estado.filtros = { faixa: 2, lp: 2.4, S: 0.05, L: 5, mostrar: "banda", zoom: 100 };
 
 function perfisDe(ctx) {
@@ -41,7 +42,7 @@ function calcularFiltros(ctx) {
   const L3 = Math.min(f.L, L_MAX_3D), chave3 = f.S + "|" + L3;
   if (c.chave3 !== chave3) {
     c.chave3 = chave3;
-    const sup = ctx.sup, z = Float64Array.from(ctx.z);
+    const sup = ctx.sup, z = Float64Array.from(ctx.zBruto);            // demonstração local: sempre sobre o recorte como medido
     const suave = f.S > 0 ? gauss2D(z, sup.nx, sup.ny, sup.passo_mm, f.S) : z;
     const media = L3 < L_MAX_3D ? gauss2D(suave, sup.nx, sup.ny, sup.passo_mm, L3) : null;
     const n = z.length, banda = new Float32Array(n), tiradoL = new Float32Array(n), tiradoS = new Float32Array(n);
@@ -52,6 +53,15 @@ function calcularFiltros(ctx) {
     }
     c.banda = banda; c.tiradoL = tiradoL; c.tiradoS = tiradoS;
     c.stats3D = estatisticas2D(banda, sup.nx, sup.ny, Math.ceil(L3 / sup.passo_mm));
+  }
+  const jk = estado.janela.min + "|" + estado.janela.max;
+  if (c.chavePSD !== jk) {                                             // espectro do recorte: como medido e com a janela global
+    c.chavePSD = jk;
+    const sup = ctx.sup;
+    c.psdBruto = c.psdBruto || resumirPSD(ctx.zBruto, sup.nx, sup.ny, sup.passo_mm, sup.passo_mm, { q_a: 1.5, q_b: 12 });
+    c.psdJanela = janelaAtiva() ? resumirPSD(ctx.z, sup.nx, sup.ny, sup.passo_mm, sup.passo_mm, { q_a: 1.5, q_b: 12 }) : null;
+    const b = Float64Array.from(ctx.zBruto, (v) => (isFinite(v) ? v : 0)), pl = removerPlano(b, sup.nx, sup.ny);
+    c.inclinacao = [pl.bx / sup.passo_mm * 100, pl.by / sup.passo_mm * 100];          // % ao longo e através da via
   }
   return c;
 }
@@ -86,6 +96,16 @@ registrarAba({
         textos: { bruto: t("filtros_bruto"), suave: t("filtros_suave", { s: num(f.S, 3) }), media: t("filtros_media", { l: num(f.L, f.L < 1 ? 2 : 1) }),
           banda: t("filtros_banda_rotulo"), x: "mm" },
       });
+      const K = coresDoTema(), series = [];
+      contextos().forEach((cx, i) => {
+        const cc = calcularFiltros(cx), cor = i ? K.pressao : K.destaque, m = (cx.sup.psd_medicoes || []).find((x) => x.mp === cx.sup.mp);
+        series.push({ nome: nomeDaSuperficie(cx.sup), cor, pontos: cc.psdBruto.q.map((q, k) => [q, cc.psdBruto.C[k]]) });
+        if (cc.psdJanela) series.push({ nome: i ? "" : t("filtros_psd_janela"), cor, tracejado: true, pontos: cc.psdJanela.q.map((q, k) => [q, cc.psdJanela.C[k]]) });
+        if (m && m.q1d && !i) { const e2 = espectro2DDe1D(m.q1d, m.C1d); series.push({ nome: t("filtros_psd_ponto"), cor: K.suave, fino: true, pontos: e2.q.map((q, k) => [q, e2.C[k]]) }); }
+      });
+      const j = estado.janela;
+      desenharCurvas(el("tela-psd"), { series, logX: true, logY: true, x: t("atrito_eixo_q"), y: "C(q) (mm⁴)",
+        verticais: [...(j.min > 0 ? [{ x: 2 * Math.PI / j.min, texto: "λ min" }] : []), ...(j.max > 0 ? [{ x: 2 * Math.PI / j.max, texto: "λ max" }] : [])] });
       desenharEspectro(el("tela-espectro"), {
         antes: c.espAntes, depois: c.espDepois, S: f.S, L: f.L,
         textos: { antes: t("filtros_esp_antes"), depois: t("filtros_esp_depois"), transmissao: t("filtros_esp_transmissao"), x: "λ (mm)" },
@@ -125,6 +145,16 @@ registrarAba({
     linha(ts, t("filtros_r_sku"), F((c) => c.stats3D.ku, 1), "");
     linha(ts, t("filtros_r_oficial_sq"), F((c, ctx) => ctx.sup.parametros.SL5_Sq, 3), "mm");
     linha(ts, t("filtros_r_oficial_ssk"), F((c, ctx) => ctx.sup.parametros.SL5_Ssk, 2), "");
+    const tj = el("tabela-janela"), j = estado.janela;
+    el("janela-min").value = JANELA_MIN.indexOf(j.min); el("janela-min-valor").textContent = j.min > 0 ? num(j.min, 2) + " mm" : t("filtros_sem");
+    el("janela-max").value = JANELA_MAX.indexOf(j.max); el("janela-max-valor").textContent = j.max > 0 ? num(j.max, 1) + " mm" : t("filtros_sem");
+    cabecalho(tj);
+    linha(tj, t("janela_r_sq"), F((c) => (c.psdJanela || c.psdBruto).sq, 3), "mm");
+    linha(tj, t("janela_r_hurst_oficial"), F((c, ctx) => ctx.sup.parametros.H_macro, 2), "");
+    linha(tj, t("janela_r_hurst"), F((c) => c.psdBruto.hurst, 2), "");
+    linha(tj, t("janela_r_anis"), F((c) => c.psdBruto.anisotropia, 2), "");
+    linha(tj, t("janela_r_inclinacao"), F((c) => num(c.inclinacao[0], 3) + " / " + num(c.inclinacao[1], 3)), "%");
+    linha(tj, t("janela_r_falhas"), F((c, ctx) => (ctx.sup.frac_invalidos || 0) * 100, 2), "%");
   },
   ligar() {
     const f = estado.filtros, sel = el("filtros-faixa");
@@ -141,6 +171,8 @@ registrarAba({
       if (f.S * 2 >= f.L) f.S = [...S_LISTA].reverse().find((s) => s * 2 < f.L) || 0;
       renderizar();
     });
+    el("janela-min").addEventListener("change", (ev) => definirJanela(JANELA_MIN[Number(ev.target.value)], estado.janela.max));
+    el("janela-max").addEventListener("change", (ev) => definirJanela(estado.janela.min, JANELA_MAX[Number(ev.target.value)]));
     el("filtros-mostrar").addEventListener("change", (ev) => { f.mostrar = ev.target.value; renderizar(); });
     const z = el("filtros-zoom");
     for (const v of ZOOM_LISTA) z.add(new Option(v + " mm", v));

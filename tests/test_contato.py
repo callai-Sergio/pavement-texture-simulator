@@ -126,3 +126,70 @@ def test_reamostragem():
     assert np.mean(js["b"]) == pytest.approx(z.mean(), rel=1e-6)                   # a média global se conserva
     g = np.array(js["g"]).reshape(8, 12)
     assert g.min() >= esperado.min() - 1e-4 and g.max() <= esperado.max() + 1e-4    # interpolar não extrapola
+
+
+# ------------------------------------------------------------------ (*) camada finita e referência autoafim
+
+def test_fator_da_camada_finita_limites():
+    """S(qh) nos três limites que sustentam a fórmula: meio-espaço, Winkler com módulo confinado, camada incompressível."""
+    r = node("""const f = c.fatorCamada;
+      console.log(JSON.stringify({ inf: [f(30, 0.5), f(30, 0.3), f(1e3, 0.5)], w: [1e-2, 3e-2].map((x) => f(x, 0.3) / x), inc: [1e-2, 3e-2].map((x) => f(x, 0.5) / (x * x * x)),
+        mono: [0.01, 0.1, 0.5, 1, 2, 5, 20].map((x) => f(x, 0.5)), cont: [f(0.999e-3, 0.5) / f(1.001e-3, 0.5), f(0.999e-3, 0.3) / f(1.001e-3, 0.3)] }));""", {})
+    assert r["inf"] == pytest.approx([1, 1, 1], abs=1e-9)                                  # h → ∞: Boussinesq
+    nu = 0.3
+    assert r["w"] == pytest.approx([(1 - 2 * nu) / (2 * (1 - nu) ** 2)] * 2, rel=2e-3)     # ν < ½: u = h·p/M
+    assert r["inc"] == pytest.approx([2 / 3] * 2, rel=2e-3)                                # ν = ½: û = h³q²p̂/E
+    assert all(b > a for a, b in zip(r["mono"], r["mono"][1:])) and r["mono"][-1] <= 1 + 1e-12
+    assert r["cont"] == pytest.approx([0.997 ** 1 * 1.0, 1.0], abs=0.01)                   # contínuo na troca para a série
+
+
+def test_camada_fina_compressivel_tende_ao_winkler_e_grossa_ao_meio_espaco():
+    rng = np.random.default_rng(3)
+    ny = nx = 32
+    z = rng.normal(size=(ny, nx))
+    for _ in range(6):
+        z = (z + np.roll(z, 1, 0) + np.roll(z, -1, 0) + np.roll(z, 1, 1) + np.roll(z, -1, 1)) / 5
+    z = (z / z.std() * 0.05).ravel()
+    E, nu, P, d = 10.0, 0.3, 0.2, 2.0                                            # λ mínimo = 4 mm ≫ h = 0,05 mm
+    js = node("""
+      const rodar = (h) => { const s = c.criarContato({ z: Float64Array.from(e.z), nx: 32, ny: 32, dx: e.d, dy: e.d, E_MPa: e.E, nu: e.nu, espessura_mm: h });
+        s.definir(e.P, e.E); s.iterar(3000, 1e-9); return { f: s.campos().resumo.fracao_contato, p: Array.from(s.p) }; };
+      console.log(JSON.stringify({ fina: rodar(0.05), grossa: rodar(1e4), meio: rodar(undefined) }));""",
+              {"z": z.tolist(), "E": E, "nu": nu, "P": P, "d": d})
+    M = E * (1 - nu) / ((1 + nu) * (1 - 2 * nu))
+    k = M / 0.05                                                                 # Winkler equivalente
+    # Winkler: p = k·(z − c)+ com média P (o modo q = 0 fica livre nos dois modelos)
+    from scipy.optimize import brentq
+    c = brentq(lambda c: np.clip(k * (z - c), 0, None).mean() - P, z.min() - P / k - 1, z.max())
+    pw = np.clip(k * (z - c), 0, None)
+    assert np.abs(np.array(js["fina"]["p"]) - pw).max() < 0.03 * pw.max()
+    assert js["fina"]["f"] == pytest.approx((pw > 0).mean(), abs=0.02)
+    assert np.allclose(js["grossa"]["p"], js["meio"]["p"], atol=1e-6)            # h enorme = meio-espaço
+
+
+def test_referencia_autoafim_area_proporcional_a_pressao():
+    """Superfície autoafim sintética (periódica), sem adesão, baixa pressão. Teoria de Persson: A/A0 = erf(√2·p/(E*·h′))
+    → inclinação κ = (A/A0)·E*·h′/p = √(8/π) ≈ 1,60; soluções numéricas (Contact-Mechanics Challenge, Müser et al. 2017)
+    dão κ ≈ 2. Confere-se a proporcionalidade A ∝ p e κ entre os dois valores (a superfície de referência do desafio
+    não está disponível offline)."""
+    n, H, d = 256, 0.8, 1.0
+    rng = np.random.default_rng(11)
+    fx, fy = np.fft.fftfreq(n, d)[None, :], np.fft.fftfreq(n, d)[:, None]
+    q = 2 * np.pi * np.hypot(fx, fy)
+    q[0, 0] = 1
+    amp = q ** (-(H + 1)) * (q >= 2 * np.pi / 64) * (q <= 2 * np.pi / 8)          # λ de 8 a 64 malhas: bem resolvida
+    zh = np.fft.fft2(rng.normal(size=(n, n))) * amp
+    z = np.fft.ifft2(zh).real
+    z *= 0.05 / z.std()
+    zh = np.fft.fft2(z)
+    hp = np.sqrt(np.mean(np.fft.ifft2(1j * 2 * np.pi * fx * zh).real ** 2 + np.fft.ifft2(1j * 2 * np.pi * fy * zh).real ** 2))   # inclinação rms
+    E, nu = 10.0, 0.5
+    Es = E / (1 - nu * nu)
+    ps = [0.01 * Es * hp, 0.02 * Es * hp, 0.04 * Es * hp]
+    js = node("""const s = c.criarContato({ z: Float64Array.from(e.z), nx: e.n, ny: e.n, dx: 1, dy: 1, E_MPa: e.E, nu: 0.5 });
+      console.log(JSON.stringify(e.ps.map((p) => { s.definir(p, e.E); s.iterar(4000, 1e-6); return s.campos().resumo.fracao_contato; })));""",
+              {"z": z.ravel().tolist(), "n": n, "E": E, "ps": ps})
+    kappa = [a * Es * hp / p for a, p in zip(js, ps)]
+    assert all(1.55 < k < 2.6 for k in kappa), kappa
+    assert max(kappa) / min(kappa) < 1.2                                         # A ∝ p na baixa pressão
+    assert js[0] < js[1] < js[2] < 0.12

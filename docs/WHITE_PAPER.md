@@ -1,6 +1,6 @@
 # Simulador de textura de pavimento: dados, modelos e verificação
 
-*White paper técnico · Sérgio Copetti Callai · novembro de 2026 · versão do simulador: main + PR #7*
+*White paper técnico · Sérgio Copetti Callai · novembro de 2026 · versão do simulador: 1.4 (branch feat/faixas-normativas; estado anterior na tag v-antes-faixas)*
 
 ## Resumo
 
@@ -134,7 +134,7 @@ Python/NumPy/SciPy, uma solução analítica conhecida ou a saída do TextureLab
 montada num Chrome sem interface e conferem cada aba, a comparação lado a lado, o layout de celular e os três
 idiomas.
 
-Estado atual: **66 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
+Estado atual: **112 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
 quando ela é definida.
 
 | Modelo | Referência independente | Tolerância |
@@ -143,16 +143,29 @@ quando ela é definida.
 | MSD por segmento | algoritmo do TextureLab reescrito em NumPy | 10⁻¹⁰ mm |
 | Filtro gaussiano (ISO 16610-21/-61) | transmissão analítica exp(−π(αλc/λ)²), 50 % no corte; convolução direta | 0,01 no ganho; 10⁻¹² |
 | Espectro em terços de oitava | nível conhecido de uma senoide | 0,5 dB |
+| Janela de escala global | identidade em (0, 0); ganho de 50 % nos cortes; senoides dentro e fora; transmissão² no espectro | exato; 0,01 |
 | Água por nível | rotulagem de componentes conexas (SciPy) | exato |
 | Água retida (bacias) | relaxação até o ponto fixo (definição do preenchimento); tigela simples | 10⁻⁵ |
 | Contato de molas (Winkler) | solução por Brent (SciPy) | 10⁻⁶ mm |
 | Contato elástico (meio-espaço) | FFT do NumPy; **esfera de Hertz** (solução analítica); problema completo como programa quadrático (SciPy SLSQP) | 10⁻¹²; 3 % no raio e na pressão máxima de Hertz; 2·10⁻⁴ relativo |
+| (*) Camada finita colada | os três limites de S(qh); camada fina compressível = Winkler com módulo confinado; camada espessa = meio-espaço | 0,2 %; 3 %; 10⁻⁶ |
+| Contato: referência autoafim | A ∝ p a baixa pressão, κ entre Persson (1,60) e as soluções numéricas (≈ 2) | κ em 1,55–2,6; variação < 20 % |
 | Pegada do pneu | A = F/p | exato |
 | Escoamento sob a borracha (Reynolds) | placas paralelas (T = h³); faixas em série (média harmônica) e em paralelo (média aritmética); linha de contato bloqueando; giro de 90° | 10⁻⁸ a 10⁻¹² |
+| Curva IFI | caso feito à mão; fórmulas em Python | 2·10⁻⁴; 10⁻¹² |
+| Monte Carlo | variância zero; semente fixa; percentis do NumPy; uniformidade e independência do sorteio | 10⁻¹² |
+| Outflow meter virtual | placas paralelas: forma fechada e integração numérica do esvaziamento (SciPy) | 10⁻⁹; 10⁻⁶ |
 | Pêndulo elástico | contato de Winkler exato em cada passo | 10⁻⁹ mm |
-| Pêndulo viscoelástico | solução fechada de Kelvin–Voigt em contato total numa senoide | 10⁻⁶ relativo |
+| Pêndulo viscoelástico (Kelvin–Voigt) | solução fechada em contato total numa senoide | 10⁻⁶ relativo |
+| Pêndulo viscoelástico (Zener/Prony) | solução fechada μ_h = k″(ω)·h²·q·L·b/(2·F); sem braços = Winkler; faixas iguais = um perfil | 0,2 % (2ª ordem no passo); 10⁻⁹ |
+| Espectro de potência C(q), Hurst, anisotropia | Parseval; FFT do NumPy; senoide; ruído autoafim com Hurst conhecido; implementação independente em NumPy na exportação | 10⁻¹⁰; 10⁻⁹; 0,06 em H; 10⁻⁷ |
+| Espectro 1D → 2D | lei de potência (exata); espectro com joelho de forma fechada; 1D oficial × 2D da SL5 nos 16 pavimentos | 10⁻⁶; 3 % longe do joelho; mediana da razão entre 0,7 e 1,4 |
+| Atrito por espectro (Persson) | limite elástico; integral feita à mão; a fórmula integrada com SciPy (quad); selamento em superfícies sintéticas | 10⁻⁴; 0,2 % |
+| Borracha da sapata (faixas normativas) | Gent em Shore 50/55/60; R ↔ tan δ; tan δ analítico do Zener e módulo complexo em NumPy; calibração em f_reb | 0,05 MPa; 0,001; 10⁻¹⁰ |
 | Filme espremido (pêndulo molhado) | integração numérica da equação de Reynolds (SciPy, LSODA) | 10⁻⁶ relativo |
-| Aquaplanagem | a equação nas unidades originais (mph, psi, polegadas) numa grade de 144 casos; um caso calculado à mão | 10⁻⁹ relativo; 0,4 km/h |
+| Água sob o pneu | tempo para secar = inverso exato do filme espremido; manchas = componentes conexas (SciPy); limites | 10⁻⁹ relativo; exato |
+| Aquaplanagem (Gallaway) | texto do relatório original; a equação nas unidades originais numa grade de 144 casos; forma em SI; números de conferência (3,09 e 0,9143) | 10⁻⁹ relativo |
+| Lâmina pela chuva, PAVDRN lâmina fina, Horne | as equações nas unidades originais (81 casos); forma métrica da literatura | 10⁻⁹ relativo; 0,6 km/h |
 | Ajuste SRT × modelo | regressão e "deixando um de fora" em NumPy | exato |
 
 Além das referências, cada modelo tem **testes de tendência física**: mais pressão dá mais contato, borracha mais
@@ -185,8 +198,26 @@ confie nos passos intermediários.
 
 **Verificação.** Nível A (seção 2.4) e nível B (tabela da seção 3).
 
-**Limites.** A página usa 5 perfis de exemplo; o MPD oficial usa todos. Hoje a aba **explica**, mas não alimenta as
-outras abas (ver seção 7).
+**Janela de escala global.** A aba Filtros agora também **alimenta os modelos**. Dois controles, λ mínimo (filtro S
+gaussiano) e λ máximo (filtro L gaussiano), ISO 16610-21 no perfil e -61 na superfície, definem os comprimentos de onda
+que entram no contato, na água, no pêndulo e no atrito por espectro. No espectro do ponto inteiro, a janela entra pela
+transmissão dos filtros ao quadrado. Exemplo: no PA 1 o contato real vai de 8,7 % (sem janela) a 10,5 % (λ ≥ 1 mm) e
+15,6 % (λ de 2,5 a 8 mm). A janela ativa aparece ao lado do ponto de medição em todas as abas.
+
+**A cadeia A não alimenta os modelos.** O passa-baixa de Butterworth da ISO 13473-1 serve **só** ao MPD. Ele não entra
+nos modelos de atrito porque remove justamente as ondas curtas; o MPD mostrado não muda com a janela.
+
+**Espectro e anisotropia.** Ao lado do espectro em terços de oitava há o espectro de potência em log–log (recorte como
+medido, recorte com a janela e ponto inteiro do pacote). A tabela mostra o Hurst, a anisotropia (razão entre o
+espectro ao longo da via e o transversal, por faixa de λ), a inclinação residual removida e as falhas de leitura.
+Antes da FFT: falhas trocadas pela média, plano removido e janela de Hann.
+
+**Verificação da janela.** Janela (0, 0) é a identidade; λ máximo muito maior que o recorte só tira a média; senoides
+dentro da janela passam e fora são cortadas; no corte o ganho é de 50 % para S e para L; a transmissão usada no
+espectro é o quadrado do ganho.
+
+**Limites.** A página usa 5 perfis de exemplo; o MPD oficial usa todos. O recorte 3D tem passo de 0,176 mm, então λ
+mínimo abaixo de 0,5 mm não faz sentido nele.
 
 ### 4.2 Água sobre a textura (aba Água: nível e água retida)
 
@@ -240,6 +271,26 @@ outro jeito (SciPy): diferença de 2·10⁻⁴. Equilíbrio de força exato.
 - A célula é periódica.
 - A área de contato real **não foi comparada com medição**, por exemplo com filme sensível à pressão.
 
+**Área de contato × resolução.** A área de contato real **não converge** com a resolução: quanto mais fina a malha,
+menor a área. A página refaz o contato com o recorte reduzido por média de blocos a malhas de 6,2 a 0,39 mm e mostra a
+curva (PA 1: de quase 100 % para 8,7 %). Por isso a fração de contato da tabela cita a malha ("malha de 0,39 mm").
+
+**(*) Camada de espessura finita.** Como opção, a borracha é uma camada de espessura h colada a uma base rígida, em
+vez de um meio-espaço. No espaço de Fourier o núcleo ganha um fator S(qh):
+
+    û(q) = 2(1 − ν²)/(E·|q|) · S(qh) · p̂(q)
+    S(x) = [(3 − 4ν)·sinh(2x) − 2x] / [(3 − 4ν)·cosh(2x) + 2x² + 5 − 12ν + 8ν²]
+
+A fórmula é sustentada pelos três limites conferidos em teste: h → ∞ recupera Boussinesq (S → 1); camada fina com
+ν < ½ dá molas de Winkler com o módulo confinado (u = h·p/M); camada fina incompressível dá û = h³q²p̂/E, cada vez mais
+rígida para ondas longas. Numericamente, uma camada fina compressível reproduz o Winkler (3 %) e uma muito espessa
+reproduz o meio-espaço. Está rotulada na página como **ideia não validada nestes dados**; a espessura é suposta.
+
+**Referência autoafim.** Numa superfície autoafim sintética, sem adesão e a baixa pressão, a área é proporcional à
+pressão, com κ = (A/A0)·E*·h′/p entre 1,55 e 2,6. A teoria de Persson dá √(8/π) ≈ 1,60 e as soluções numéricas do
+Contact-Mechanics Challenge (Müser et al., 2017) dão κ ≈ 2. A superfície de referência do desafio não estava
+disponível offline, então o teste usa uma superfície sintética e a previsão analítica.
+
 ### 4.4 Água sob a borracha (aba Água: modo "sob a borracha")
 
 **O que faz.** Pega o vazio que o contato da aba Borracha deixa e calcula como a água escoa nele, ao longo e através
@@ -256,53 +307,99 @@ canais conectados drenam e bolsões fechados não.
 
 **Verificação.** As soluções exatas listadas na seção 3.
 
+**Ensaio virtual de outflow meter.** Com a mesma transmissividade, a página estima o tempo de um ensaio de outflow
+meter (princípio da ASTM E2380): um cilindro com anel de borracha na base, cheio de água, e o tempo para o nível cair
+entre duas marcas. Modelo: escoamento de Reynolds radial e quase estático sob o anel,
+
+    Q = 2π·T·ρ·g·h / (12·μ·ln(r_o/r_i)),   tempo = 12·μ·A_c·ln(r_o/r_i) / (2π·T·ρ·g) · ln(h1/h2),
+
+com T = √(T_x·T_y). A 0,22 MPa dá 7,2 s no PA 1 e 7,2 min no ISO 1. As dimensões do aparelho são **supostas** e
+ajustáveis (a conferir na norma). O modelo só tem filme fino laminar: em textura aberta o escoamento real tem inércia
+e turbulência, e o tempo real é maior. Verificação: placas paralelas contra a forma fechada (10⁻⁹) e contra a
+integração numérica da equação de esvaziamento (10⁻⁶). **Não comparado com medições.**
+
 **Limites.** Não há inércia, nem deformação da borracha pela pressão da água (a interação fluido-estrutura que leva
 à aquaplanagem dinâmica), e a malha é de cerca de 0,4 × 0,5 mm.
 
 ### 4.5 Pêndulo SRT (aba Pêndulo)
 
-**O que faz.** Simula a sapata do pêndulo deslizando 126 mm sobre o perfil nativo.
+**O que faz.** Simula a sapata do pêndulo deslizando 126 mm sobre o pavimento.
 - **Geometria e carga:** largura de 76,2 mm, carga de 22,2 N e velocidade de cerca de 2,9 m/s, segundo a
   EN 13036-4.
-- **Borracha:** uma fileira de elementos de Kelvin–Voigt, isto é, mola k = E/espessura em paralelo com um
-  amortecedor η = k·τ.
-- **Atrito de histerese:** μ_h = Σ p·z′ / F. Com amortecimento, a borracha empurra mais os flancos que sobem do que
-  os que descem.
-- **Fração de contato:** a página também mostra a fração da aresta em contato, como indicador de aderência.
+- **Janela:** 8 faixas paralelas tiradas do recorte 3D (passo de 0,176 mm), sob a mesma sapata rígida: uma só cota
+  equilibra a força somada das faixas. Como opção, um único perfil nativo (0,044 mm). Nos dois casos os 100 mm
+  medidos são espelhados até 126 mm.
+- **Borracha:** fileira de elementos de **Zener** (sólido linear padrão; um termo de série de Prony): mola
+  k0 = E0/espessura em paralelo com um braço de Maxwell. O Kelvin–Voigt fica como opção de comparação.
+- **Atrito de histerese:** μ_h = Σ p·z′ / Σ p.
+- **Fração de contato:** a fração dos elementos em contato, como indicador de aderência.
 
-**Por que assim.** A histerese é um dos dois mecanismos clássicos do atrito da borracha; o outro é a adesão. A teoria
-completa (por exemplo, Persson, 2001) exige o espectro de toda a textura e o módulo complexo da borracha medido. O
-modelo de Kelvin–Voigt em 2D é a versão mínima que roda no navegador e mostra o mecanismo.
+**Parâmetros da borracha: faixa normativa (derivada).** E e tan δ deixaram de ser estimativas livres. Passam a ser
+**faixas restringidas pela especificação da borracha da sapata a 20 °C**, definidas num só arquivo
+(`src/parametros_sapata.js`). A fonte da especificação (dureza 55 ± 5; resiliência de 66 a 73 % a 20 °C) está
+marcada **"a conferir no texto vigente (EN 13036-4 / ASTM E303)"**.
 
-**Parâmetros.**
-- Geometria, carga e velocidade vêm da norma.
-- O E (4 MPa) e o tan δ (0,3 em λ = 1 mm) da borracha da sapata são **estimativas** compatíveis com a dureza
-  especificada para a borracha do pêndulo. A norma especifica dureza e resiliência, não o módulo, então esses valores
-  não foram medidos.
-
-**Verificação (nível B).** Caso elástico igual à solução exata de Winkler; Kelvin–Voigt em contato total com solução
-fechada; tendências.
-
-**Comparação com o SRT medido (nível C).** Nos 15 pavimentos com SRT (média do trecho):
-
-| Grandeza do modelo | r | Erro "deixando um de fora" | Desvio do SRT |
+| Grandeza | Derivação | Faixa | Padrão |
 |---|---|---|---|
-| Atrito de histerese μ_h | 0,17 | 11,1 | 9,9 |
-| Fração da aresta em contato | 0,72 | 8,1 | 9,9 |
+| E quase estático | relação de Gent (1958) entre dureza Shore A e módulo: E = 0,0981·(56 + 7,62336·S)/(0,137505·(254 − 2,54·S)) | 2,46 a 3,61 MPa (S = 50 a 60) | 2,97 MPa (S = 55) |
+| tan δ em f_reb | resiliência de rebote R ≈ exp(−π·tan δ) | 0,100 a 0,132 (R = 73 a 66 %) | 0,116 |
 
-O erro "deixando um de fora" é o erro honesto com poucos pontos: cada pavimento é previsto por uma reta ajustada sem
-ele. A histerese sozinha não acompanha o SRT. A fração de contato acompanha melhor, mas o erro é só um pouco menor que
-a dispersão do próprio SRT. Com 15 pavimentos, **o modelo não serve para prever o SRT**. O resultado não muda com a
-resolução do perfil (0,011–0,044 mm) nem com o E (2–8 MPa).
+O tan δ da faixa vale **na frequência do ensaio de resiliência** (f_reb, **suposta**: 30 Hz por padrão, ajustável), e
+não nas frequências do deslizamento.
+
+**Dependência com a frequência: suposta.** O Zener é calibrado para dar o tan δ da faixa em f_reb (raiz de baixa
+frequência) e o E de Gent em ω → 0. A razão E∞/E0 (padrão 10) é **suposta**. A 2,9 m/s, um comprimento de onda de
+1 mm excita 2,9 kHz; ali o modelo padrão dá tan δ ≈ 0,68 e E′ ≈ 19 MPa. **Essa extrapolação é o ponto mais incerto do
+modelo**: o atrito de histerese médio vai de 0,09 (razão 3) a 0,44 (razão 100). Sem ensaio dinâmico (DMA) da borracha
+da sapata não há como restringi-la, e portanto não há nível C.
+
+**Um efeito contraintuitivo.** tan δ maior em f_reb não dá mais atrito: a calibração aumenta τ, e nas frequências do
+deslizamento o Zener já passou do pico de perda. Os quatro cantos da faixa dão μ_h médio entre 0,27 e 0,30.
+
+**Temperatura.** Fixa em 20 °C. O SRT da tabela já vem corrigido pela norma (informação do autor dos dados). O
+deslocamento tempo–temperatura (WLF) **não** faz parte desta versão (fator = 1, sem controle na página).
+
+**Kelvin–Voigt de comparação.** Mesmo E; tan δ definido em f_reb (τ = tan δ/(2π·f_reb)). Ele extrapola tan δ
+linearmente com a frequência e por isso exagera a perda (μ_h médio de 0,76). Serve só para comparação.
+
+**Verificação (nível B).**
+- Gent com Shore 50/55/60 dá 2,46/2,97/3,61 MPa; R ↔ tan δ ida e volta (73 % → 0,100; 66 % → 0,132).
+- tan δ do Zener contra a fórmula analítica e contra o módulo complexo em NumPy; a calibração atinge o alvo em f_reb
+  em 36 combinações; padrões dentro das faixas.
+- Zener/Prony em contato total numa senoide contra a solução fechada μ_h = k″(ω)·h²·q·L·b/(2·F), com erro de 2ª ordem
+  no passo (menor que 0,2 % no passo fino).
+- Prony sem braços = contato elástico de Winkler; três faixas iguais = um perfil (10⁻⁹).
+- Os testes anteriores (elástico e Kelvin–Voigt com parâmetros explícitos) continuam passando sem alteração.
+
+**Comparação com o SRT medido (refeita com as novas faixas).** Nos 15 pavimentos com SRT (média do trecho; desvio do
+SRT = 9,9):
+
+| Caso | μ_h: r / erro LOO | Fração de contato: r / erro LOO |
+|---|---|---|
+| 3D, 8 faixas, centro da faixa | −0,45 / 9,4 | 0,47 / 10,4 |
+| 3D, quatro cantos da faixa | −0,45 / 9,4 | 0,43 a 0,50 / 10,1 a 10,7 |
+| Perfil nativo, centro | −0,20 / 11,1 | 0,39 / 11,5 |
+| Razão E∞/E0 de 3 a 100 | −0,36 a −0,49 / 9,2 a 10,0 | 0,43 a 0,53 / 10,1 a 10,4 |
+| Kelvin–Voigt em f_reb | −0,43 / 9,6 | 0,26 / 10,9 |
+
+"Erro LOO" é o erro deixando um de fora: cada pavimento é previsto por uma reta ajustada sem ele. **A conclusão não
+muda:** em todos os casos o erro fica igual ao desvio do próprio SRT. O modelo **não prevê o SRT**. O sinal da
+correlação da histerese agora é negativo (mais histerese de macrotextura, menos SRT), o que reforça que o SRT destes
+pavimentos não é governado pela histerese na escala resolvida.
 
 **Limites.**
-- O perfil é 2D, de 100 mm, espelhado até 126 mm, em vez da faixa de 76 mm da sapata.
-- As molas não têm acoplamento lateral.
-- O tan δ de Kelvin–Voigt cresce sempre com a frequência, enquanto a borracha real tem um pico.
-- Não há temperatura nem dinâmica do braço.
-- O SRT é a média do trecho, mas o modelo roda sobre o perfil de um ponto só.
+- O recorte 3D tem 100 × 32 mm e passo de 0,176 mm; a janela real é 126 × 76 mm. A superfície SL5 não contém a
+  microtextura.
+- Os elementos não têm acoplamento lateral.
+- A dependência da borracha com a frequência é suposta.
+- Não há adesão nem dinâmica do braço.
+- O SRT é a média do trecho, mas o modelo roda sobre um ponto de medição.
 
 ### 4.6 Pêndulo molhado
+
+**O que este modo é.** Ele mostra **onde** a água fica sob a sapata; **não prevê o SRT**. A baixa velocidade, a queda
+do atrito molhado é atribuída na literatura ao selamento das poças pela borracha (Persson et al., 2005), não à
+hidrodinâmica; esse efeito será tratado no modelo de atrito por espectro (ainda não implementado).
 
 **O que faz.** O ensaio real é feito com a superfície molhada. O modelo é o de **três zonas de Moore** (Moore, 1975):
 1. Cada ponto entra pela frente da sapata coberto por um filme de espessura h0.
@@ -333,69 +430,303 @@ maior, que furam o filme. Contra o SRT, o contato seco dá r = 0,28 a 0,55 confo
 "deixando um de fora" de 9,9 a 10,1, igual ao desvio do SRT. **Também não prevê o SRT.** O que o modelo mostra bem é
 **onde** a água fica: na frente da sapata e sobre manchas largas e lisas.
 
+**Quanto a quantidade de água importa no pêndulo.** Pouco. No PA 1, a sapata toca 32,7 % do perfil a seco; molhada, a
+parte seca cai para 2,5 % com filme de 0,005 mm e fica em 2,1 % de 0,05 a 0,3 mm. No tempo longo o filme deixa de
+depender de h0: h → (η·b²/(2·p·t))^½. A queda acontece ao molhar; mais água quase não muda o resultado. Isso combina
+com a norma, que pede a superfície molhada sem fixar a lâmina. A 2,9 m/s a sustentação hidrodinâmica da sapata não
+foi modelada.
+
 **Limites.** A água não muda a geometria do contato (não há sustentação hidrodinâmica). A pressão e a largura da
 mancha são as do passo atual (aproximação quase estática). O tempo de cada ponto é contado desde a frente da sapata.
 
 ### 4.7 Aquaplanagem de pneu (aba Água: modo "aquaplanagem")
 
-**O que faz.** Para um pneu de carro, calcula a velocidade em que ele aquaplana sobre uma lâmina d'água, em cada
-pavimento, e desenha a curva da velocidade contra a lâmina. A equação é a empírica de **Gallaway et al. (1979)**,
-usada no modelo de drenagem PAVDRN (FHWA):
+**O que faz.** Para um pneu de carro, calcula a velocidade de **início da aquaplanagem** em cada pavimento e desenha
+a curva contra a lâmina d'água. A equação é a empírica de **Gallaway et al. (1979, FHWA-RD-79-30)**, usada no HEC-21 e
+no PAVDRN (FHWA):
 
     V = SD^0,04 · P^0,3 · (TD + 1)^0,06 · A
     A = max{ 10,409 / WD^0,06 + 3,507 ;  (28,952 / WD^0,06 − 7,817) · TXD^0,14 }
 
-com V em mph, SD = perda de rotação (10 %), P em psi, TD = sulco em 1/32 pol, WD = lâmina acima da textura em pol e
-TXD = profundidade de textura em pol. A textura entra pelo MPD oficial, convertido em profundidade de textura
-estimada pela relação da ISO 13473-1: **ETD = 0,2 + 0,8·MPD** (mm).
+com V em mph, SD = perda de rotação (%), P em psi, TD = sulco em 1/32 pol, WD = lâmina acima das asperezas em pol e
+TXD = profundidade de textura em pol. Forma equivalente em SI: V(km/h) = 0,9143·SD^0,04·P(kPa)^0,3·(TD(mm) +
+25,4/32)^0,06·A.
 
-**Por que esta equação.** Entre os modelos de aquaplanagem com fórmula fechada, é a que inclui ao mesmo tempo a
-textura do pavimento, a lâmina d'água, o sulco e a pressão do pneu, que é o que a sugestão pedia (tipo de pneu e
-pressão). A fórmula de Horne (NASA), V ≈ 6,36·√p, só depende da pressão e foi feita para pneus de avião e caminhão.
-Modelos numéricos com interação fluido-estrutura (por exemplo, os de Fwa e colaboradores) são mais completos, mas
-pesados demais para o navegador.
+**O que o número significa.** Com SD = 10 %, é o **início de perda de rotação de 10 %**, o indicador de aquaplanagem
+escolhido no relatório, e não a perda total de contato. O relatório observa que a 10 % a aquaplanagem dinâmica já está
+quase plena e que as forças de controle se deterioram ao longo de cerca de 32 km/h.
 
-**Verificação.** O código bate com a equação reescrita nas unidades originais numa grade de 144 casos (10⁻⁹). Um caso
-calculado à mão (24 psi, sulco de 10/32 pol, lâmina de 0,1 pol, textura de 0,04 pol) dá 53,2 mph ≈ 85,6 km/h, e o
-código dá 85,7. As tendências também conferem.
+**Incerteza e validade (do próprio relatório).**
+- Cerca de 99 % das observações ficam a ±5 mph (8 km/h) do previsto, com r = 0,85. A página mostra essa banda no
+  gráfico e na tabela ("99 ± 8").
+- O ajuste usa 1 038 pontos de cerca de 1 300 ensaios, entre 45 e 77 mph (72 a 124 km/h), com pneus de carro de
+  passeio. Fora dessa faixa de velocidade a página avisa que é extrapolação.
+- Para lâmina abaixo de 2,4 mm (0,095 pol), a página avisa que Gallaway está sendo extrapolado e desenha junto o ramo
+  de lâmina fina do PAVDRN, V = 26,04·WD^−0,259 (mph, pol). Estudos da FDOT apontam que esse ramo superestima a
+  velocidade.
+- A reta de NASA/Horne, V = 6,36·√p (km/h, kPa), aparece como referência. Ela vem de pneus de avião e não depende da
+  água nem da textura.
 
-**Ressalva importante.** Os coeficientes foram reproduzidos **da forma como a equação é citada na literatura
-secundária** sobre o PAVDRN. O relatório original de Gallaway não foi consultado neste trabalho. Antes de qualquer
-uso quantitativo, confira os coeficientes com a fonte primária.
+**Textura.** Entra pelo MPD oficial, convertido pela relação da ISO 13473-1, **ETD = 0,2 + 0,8·MPD** (mm). Gallaway
+mediu a textura com massa de silicone; a ETD estima a mancha de areia. A conversão é uma aproximação.
+
+**Da chuva à lâmina.** Opcionalmente a lâmina sai da chuva pela equação do mesmo relatório (Eq. 16; também no HEC-21):
+
+    WD = 3,38·10⁻³ · TXD^0,11 · L^0,43 · I^0,59 · (1/S)^0,42 − TXD      (pol, pés, pol/h, pé/pé)
+
+com L = comprimento do caminho de drenagem e S = declividade transversal. Cada pavimento recebe a sua lâmina, porque
+ela depende da textura. Valor negativo significa que a água fica dentro da textura; a página mostra "sem lâmina".
+
+**Por que esta equação.** Entre os modelos com fórmula fechada, é a que inclui ao mesmo tempo a textura, a lâmina, o
+sulco e a pressão do pneu. Modelos numéricos com interação fluido-estrutura são mais completos, mas pesados demais
+para o navegador.
+
+**Verificação (nível B).**
+- A equação foi conferida no texto digitalizado do relatório original: expoentes e coeficientes batem. O termo 7,817
+  está ilegível nessa cópia e vem do HEC-21 e da literatura secundária.
+- O código bate com a equação nas unidades originais numa grade de 144 casos (10⁻⁹) e com a forma em SI.
+- Números de conferência: SD^0,04·P^0,3·(TD+1)^0,06 = 3,09 para SD = 10, P = 24 psi, TD = 3/32 pol; constante SI = 0,9143.
+- A equação da lâmina bate com a forma original numa grade de 81 casos; o ramo do PAVDRN bate com a forma métrica da
+  literatura (96,3·t^−0,259).
 
 **Limites.**
-- A equação foi ajustada com pneus de carro de passeio; não vale para caminhão nem moto.
+- Pneus de carro de passeio; não vale para caminhão nem moto.
 - A textura entra só pela profundidade média, não pela forma.
-- A lâmina é a de um estado estacionário, não a de uma poça.
-- O desenho do pneu é **ilustrativo**: a parte molhada da pegada cresce como (V/Vp)², a razão entre a pressão
-  dinâmica da água e a do pneu.
-- As velocidades **não foram comparadas com ensaios** nos pavimentos medidos.
+- **Asfalto poroso (PA):** a água também drena por dentro da camada, o que o modelo ignora. A página avisa quando um
+  PA está na tela.
+- O desenho do pneu é **ilustrativo**: a parte molhada da pegada cresce como (V/Vp)².
+- As velocidades **não foram comparadas com ensaios** nos pavimentos medidos (não é nível C).
+
+### 4.8 Pneu na pista molhada (aba Borracha: "pista molhada")
+
+**O que faz.** Junta o contato da aba Borracha com a aquaplanagem. Com pista seca, o contato é o da seção 4.3. Com
+água:
+1. **Carga na água.** A pressão hidrodinâmica da água que entra sob a pegada é da ordem de ½·ρ·V². A sustentação
+   cresce com V² e iguala a carga na velocidade de aquaplanagem Vp. A fração da carga levada pela água é
+   f = min(1, (V/Vp)²), com Vp de Gallaway (seção 4.7). É a mesma hipótese que está por trás da fórmula de Horne e do
+   modelo de três zonas de Moore.
+2. **Contato que sobra.** O contato real é recalculado com a pressão que sobra, p·(1 − f), no modelo escolhido (molas
+   ou sólido elástico). Mais água ou mais velocidade baixam Vp ou sobem V, então o contato encolhe e zera em Vp.
+3. **Seco × molhado.** Cada mancha de contato (região contígua da malha) espreme o filme como no pêndulo. O tempo
+   para o filme cair de h0 até a microtextura é t_s = η·b²/(2·p)·(1/h_crit² − 1/h0²). A mancha atravessa a pegada em
+   T = L/V e fica seca na fração 1 − t_s/T da passagem.
+
+**Exemplo (PA 1, carro, 2,2 bar, sulco de 8 mm, 2 mm de água, sólido elástico).**
+
+| Velocidade | Carga na água | Contato real | Contato seco |
+|---|---|---|---|
+| 0 km/h | 0 % | 8,7 % | 8,7 % |
+| 40 km/h | 16 % | 7,0 % | 6,8 % |
+| 80 km/h | 66 % | 2,7 % | 2,6 % |
+| 95 km/h | 93 % | 0,4 % | 0,4 % |
+| ≥ 99 km/h (Vp) | 100 % | 0 | 0 |
+
+Na escala do pneu a pressão nas manchas é alta (cerca de 2,5 MPa), então quase todo o contato que sobra seca a
+tempo; o efeito dominante da água é **tirar carga** do contato.
+
+**Verificação.** O tempo para secar é o inverso exato do filme espremido. As manchas são iguais às componentes
+conexas do SciPy. Os limites conferem: passagem instantânea não deixa nada seco, passagem infinita deixa todo o
+contato seco, e a carga na água vale 1 em Vp. Na página, o contato cai com a velocidade e zera acima de Vp.
+
+**Limites.**
+- A divisão da carga por (V/Vp)² é uma aproximação de primeira ordem. Modelos numéricos mostram uma curva parecida,
+  mas não idêntica.
+- O recorte de 100 × 32 mm representa a pegada inteira; não há variação da frente para trás.
+- Vp herda as ressalvas de Gallaway (seção 4.7).
+- A curva contato × velocidade usa o modelo de molas, que é instantâneo; a tabela usa o modelo escolhido.
+- O resultado **não foi comparado com medições**.
+
+### 4.9 Espectro de potência C(q) e Hurst
+
+**O que faz.** Calcula o espectro de potência radial da superfície, na convenção de Persson: a variância é
+σ² = ∫ d²q C(q). Passos: falhas de leitura trocadas pela média, plano de mínimos quadrados removido, janela de Hann
+2D, FFT 2D, C(q_x, q_y) = Δx·Δy/(4π²·N_x·N_y)·|ĥ|²/⟨w²⟩ e média radial em faixas logarítmicas de |q|. O expoente de
+Hurst sai da inclinação de log C × log q (C ∝ q^(−2(H+1))), entre q = 1,5 e 12 mm⁻¹ (λ de 0,5 a 4 mm).
+
+**Todas as 80 medições.** A ferramenta `tools/acrescentar_psd.py` calcula C(q), Hurst e Sq da superfície SL5 inteira
+(32 × 247 mm, passo de 0,088 mm) dos cinco pontos de cada trecho e os grava no pacote público (32 faixas por ponto;
+a página cresceu 0,06 MB). A aba Superfície mostra Sq e H dos cinco pontos, o que deixa ver a variação dentro do
+trecho que o 3D de um ponto só não mostra.
+
+**Alinhado com o TextureLab (nível A).**
+- **Sq:** o calculado aqui sobre a superfície SL5 inteira reproduz o SL5_Sq oficial: PA 1 (MP2) 0,4543 contra
+  0,4542 mm; ISO 1 (MP4) 0,2365 contra 0,2365 mm.
+- **Hurst:** o simulador usa e mostra o **H_macro oficial** do TextureLab (PA 1: 0,685; ISO 1: 0,352), lido do resumo de
+  cada medição. Um teste confere que o valor do pacote é o oficial nos 16 pavimentos.
+- **Espectro:** o pacote traz também o espectro 1D oficial do TextureLab de cada um dos 80 pontos (Welch no sentido da
+  via, linhas na resolução nativa, **sem filtro**, λ de 0,05 a 90 mm), em 45 faixas.
+
+**Por que havia dois valores de Hurst.** A inclinação do espectro 2D da superfície SL5 (λ de 0,5 a 4 mm) dá outro
+número (PA 1: 0,62; ISO 1: 0,44), porque o dado é filtrado, o espectro é 2D e a faixa de ajuste é mais curta. O
+espectro de um pavimento não é uma reta em log–log, então faixas diferentes dão inclinações diferentes. Esse valor
+continua no pacote como `hurst_sl5` e aparece na aba Filtros rotulado como "inclinação do recorte SL5", só para
+comparação.
+
+**Do espectro 1D ao 2D.** Os modelos precisam do espectro 2D. Para superfície isotrópica, C1D(q) = ∫ dq_y C2D, e com
+lei de potência local C2D(q) = C1D(q)/(q·√π·Γ(H + ½)/Γ(H + 1)), com H tirado da inclinação local. A conversão é exata
+para lei de potência (10⁻⁶) e erra menos de 3 % longe de um joelho do espectro (até 35 % em cima dele). Checagem
+cruzada com dados reais: entre λ = 1,3 e 3 mm, onde os dois espectros valem, o 1D oficial convertido bate com o 2D da
+superfície SL5 (PA 1 em λ = 2 mm: 1,02·10⁻³ contra 1,04·10⁻³ mm⁴), embora venham de caminhos de cálculo independentes.
+
+**Verificação (nível B).**
+- Parseval: Σ C·Δq_x·Δq_y = variância, a 10⁻¹⁰ sem janela.
+- Igual à mesma conta com a FFT do NumPy (10⁻⁹).
+- Senoide: toda a potência (A²/2) no número de onda dela.
+- Ruído autoafim com H = 0,3, 0,6 e 0,9: Hurst recuperado dentro de 0,06.
+- Anisotropia perto de 1 em ruído isotrópico e muito diferente de 1 em superfície com sulcos.
+- Plano inclinado não entra no espectro; 1 % de falhas quase não muda Sq nem H.
+- A implementação da exportação (NumPy) e a da página (JavaScript) dão o mesmo C(q) na mesma superfície (10⁻⁷).
+
+**Limites.** A superfície SL5 já é filtrada pelo TextureLab: o espectro não contém a microtextura nem as ondas mais
+longas que o filtro L. A janela de Hann conserva a variância só em média. Com 32 mm de largura, as ondas mais longas
+têm poucas amostras.
+
+### 4.10 Atrito de histerese pelo espectro (aba Atrito (PSD))
+
+**Estado: não validado contra medição; não prevê o SRT.** Nível B no máximo.
+
+**O que faz.** Calcula o atrito de histerese pela teoria de Persson (2001), em que cada comprimento de onda da
+textura deforma a borracha na frequência ω = q·v:
+
+    μ = ½ ∫ dq q³ C(q) P(q) ∫ dφ cos φ · Im[ E(q v cos φ) / ((1 − ν²) σ0) ]
+    P(q) = erf(1/(2√G)),   G(q) = ⅛ ∫ dq′ q′³ C(q′) ∫ dφ |E(q′ v cos φ)/((1 − ν²) σ0)|²
+
+Entram o espectro do ponto de medição (por padrão o 1D oficial do TextureLab convertido para 2D, de λ = 20 mm a 0,05 mm; como opção, o 2D da superfície SL5; seção 4.9), a borracha da sapata (faixa normativa e Zener, seção 4.5), a
+velocidade e a pressão nominal σ0 (suposta: 22,2 N sobre 76,2 × 10 mm = 0,029 MPa). O gráfico de μ acumulado × q
+mostra quais comprimentos de onda mandam.
+
+**Extrapolação.** O espectro 1D oficial vai até λ = 0,05 mm (o do SL5, até 0,19 mm). Opcionalmente a página o estende
+pela lei de potência do Hurst oficial, rotulada "extrapolado" e suposta; o μ cresce com ela. Abaixo de λ = 0,5 mm o
+próprio TextureLab marca a faixa como provisória, porque depende da resolução óptica do sensor.
+
+**Molhado: efeito de selamento (Persson et al., 2005).** As poças fechadas do modo "água retida" são preenchidas, o
+espectro é recalculado na superfície preenchida do recorte e o μ é refeito. A página mostra μ seco, μ molhado e a
+razão, que fica entre 0,37 e 0,85 nos 16 pavimentos. Ressalva: na estrada a borracha sela mais poças do que as que
+ficam fechadas num recorte de 32 mm de largura.
+
+**O que os números dizem.** Com os parâmetros padrão e o espectro 1D oficial, μ fica entre 0,6 e 2,2 e a área de contato na menor escala entre
+0,06 e 0,26 %. Os valores absolutos são altos demais para um pêndulo e dependem da dependência suposta da borracha
+com a frequência. Contra o SRT dos 15 pavimentos: r = −0,37 e erro deixando um de fora de 10,0, igual ao desvio do
+SRT (9,9).
+
+**Verificação (nível B).**
+- Limite elástico (Im E = 0): μ = 0.
+- Integral feita à mão (perda constante, espectro constante numa faixa, contato total): 10⁻⁴.
+- Caso geral (Zener, espectro autoafim, contato parcial) contra a mesma fórmula integrada com SciPy: 0,2 %.
+- Tendências: mais perda, mais μ; superfície mais lisa, menos μ; mais pressão, mais área; μ acumulado não decresce.
+- Selamento em superfícies sintéticas: o espectro selado tem menos variância e o μ não aumenta.
+
+**Limites.** Só histerese, sem adesão. Superfície tratada como isotrópica. O espectro SL5 não tem a microtextura. Sem
+aquecimento da borracha. A dependência da borracha com a frequência é suposta e domina o valor absoluto.
+
+### 4.11 Curva IFI (aba Pêndulo)
+
+**O que faz.** Desenha o atrito contra a velocidade de deslizamento pelo modelo do Índice Internacional de Atrito
+(experimento PIARC; prática ASTM E1960), a partir do MPD oficial e do SRT médio do trecho:
+
+    Sp = 14,2 + 89,7·MPD        F60 = A + B·SRT·e^(−50/Sp)        F(S) = F60·e^((60 − S)/Sp)
+
+**Rótulo na página:** relação empírica do experimento PIARC; as constantes dependem do método de macrotextura; não
+validada nestes pavimentos.
+
+**Constantes.** 14,2 e 89,7 são as da ASTM E1960 para o MPD. As constantes A e B do pêndulo são **supostas** e
+ajustáveis: a literatura cita 0,056 e 0,008 (padrão aqui) e também 0,0436 e 0,0095; falta conferir no texto da norma
+ou num relatório de calibração.
+
+**O que mostra.** A macrotextura decide como o atrito cai com a velocidade. Exemplo: o ISO 1 tem SRT 80 e Sp de
+46 km/h, o que dá F60 = 0,27; o PA 1 tem SRT 45 e Sp de 140 km/h, o que dá F60 = 0,31.
+
+**Verificação (nível B).** Caso feito à mão (MPD = 1 mm, SRT = 60: Sp = 103,9; F60 = 0,3527) e as fórmulas reescritas
+em Python. Só confere a implementação; a relação em si não foi comparada com medições destes pavimentos.
+
+### 4.12 Incerteza por Monte Carlo
+
+**O que faz.** Sorteia os parâmetros incertos de forma uniforme e independente nas suas faixas, avalia o modelo em
+cada sorteio e mostra a mediana e a banda de 5 a 95 %. O número de sorteios é ajustável (padrão 60) e a semente é
+fixa. Para comparação, o modelo também é avaliado nos cantos da faixa (todas as combinações de mínimo e máximo).
+
+| Modelo | Parâmetros sorteados | Exemplo (PA 1) |
+|---|---|---|
+| Pêndulo | E e tan δ nas faixas normativas; no molhado, também h0 e h_crit em ±25 % | μ_h = 0,297 [0,281 – 0,319]; cantos 0,278 – 0,322 |
+| Atrito por espectro | E e tan δ nas faixas normativas | μ = 1,78 [1,72 – 1,89]; cantos 1,70 – 1,90 |
+| Aquaplanagem | pressão do pneu em ±15 % (suposto) | início a 99 [94 – 102] km/h |
+
+**Rótulo da banda na página:** "variação permitida pela norma da sapata + suposições".
+
+**O que a banda não inclui.** O erro do próprio modelo e a dependência suposta da borracha com a frequência. Esta
+última muda o μ_h várias vezes (seção 4.5), muito mais do que a faixa normativa de E e tan δ, que o move em cerca de
+±7 %. A banda é estreita porque a norma restringe bem E e tan δ em f_reb, não porque o modelo seja preciso.
+
+**Verificação.** A banda colapsa quando as entradas têm variância zero; com a mesma semente o resultado se repete;
+os percentis são iguais aos do NumPy; o sorteio é uniforme e independente; para função monótona, os cantos contêm a
+banda.
+
+### 4.13 Séries de simulações (aba Séries)
+
+**O que faz.** Varre um parâmetro e mostra o gráfico, a tabela e um CSV: contato real × pressão do pneu, contato real
+× módulo E, início da aquaplanagem × lâmina d'água, início da aquaplanagem × pressão do pneu e contato seco do pêndulo
+molhado × filme d'água. Os demais valores são os escolhidos nas abas de cada modelo, e a janela de escala também vale.
+O gráfico e o CSV trazem os 16 pavimentos; a tabela, os que estão na tela. A série do pêndulo roda só nos pavimentos
+mostrados, porque cada ponto é uma simulação inteira.
+
+**Mais de um parâmetro incerto.** Em vez de varrer um por vez, a série "Monte Carlo" sorteia a pressão (±15 %) e o E
+(±25 %) juntos e dá, por pavimento, a mediana, a banda de 5 a 95 % e o intervalo dos cantos.
+
+**Limites.** As séries herdam os limites de cada modelo; nenhuma foi comparada com medições. O contato usa o modelo de
+molas, que é instantâneo e dá mais área do que o sólido elástico. No app Android o botão de baixar pode não funcionar;
+há um botão de copiar e o texto fica visível num quadro.
+
+**Verificação.** Na página: o CSV tem os 16 pavimentos e 12 pontos; mais água antecipa a aquaplanagem em todos; mais
+pressão dá mais contato; na série de Monte Carlo os cantos contêm a banda.
 
 ## 5. Resumo do que é medido, verificado, suposto e ilustrativo
 
 | Tipo | Itens |
 |---|---|
-| **Medido** | alturas da superfície, perfis, parâmetros oficiais do TextureLab, SRT (média do trecho) |
-| **Reproduz o TextureLab** | passa-baixa ISO 13473-1, MSD, MPD (dentro da amostra de 5 perfis) |
+| **Medido** | alturas da superfície, perfis, parâmetros oficiais do TextureLab, SRT (média do trecho), espectro C(q) dos 80 pontos de medição |
+| **Reproduz o TextureLab** | passa-baixa ISO 13473-1, MSD, MPD (dentro da amostra de 5 perfis), Sq da superfície SL5 inteira (pelo espectro), Hurst (H_macro oficial) e espectro 1D oficial |
+| **Faixa normativa (derivada)** | E quase estático da borracha da sapata (2,46 a 3,61 MPa, Gent a partir de Shore A 55 ± 5) e tan δ em f_reb (0,100 a 0,132, a partir da resiliência de 66 a 73 %). Fonte da especificação a conferir no texto vigente (EN 13036-4 / ASTM E303) |
 | **Constantes e normas** | geometria e carga do pêndulo (EN 13036-4), viscosidade da água, ETD = 0,2 + 0,8·MPD (ISO 13473-1), filtros (ISO 16610), sulco legal de 1,6 mm |
-| **Suposto (ajustável na página)** | E e tan δ das borrachas, pressão e carga dos pneus de exemplo, filme d'água inicial h0, altura da microtextura h_crit, intensidade da chuva |
+| **Ideia não validada (*)** | camada de borracha de espessura finita no contato (derivação conferida nos limites) |
+| **Suposto (ajustável na página)** | constantes A e B do pêndulo na curva IFI, dimensões do outflow meter virtual, espessura da camada de borracha, pressão nominal σ0 e extrapolação de C(q) no atrito por espectro, E da borracha do pneu, dependência da borracha da sapata com a frequência (f_reb e E∞/E0 do Zener), pressão e carga dos pneus de exemplo, filme d'água inicial h0, altura da microtextura h_crit, intensidade da chuva, comprimento de drenagem e declividade |
 | **Ilustrativo** | desenho do pneu na água (fração molhada), cores e exagero vertical do 3D, animações |
-| **Comparado com campo** | pêndulo × SRT: **não prevê** (seções 4.5 e 4.6) |
-| **Não comparado com campo** | área de contato real, escoamento sob a borracha, velocidade de aquaplanagem, tempo de chuva |
+| **Comparado com campo** | pêndulo × SRT e atrito por espectro × SRT: **não preveem** (seções 4.5, 4.6 e 4.10) |
+| **Não comparado com campo** | curva IFI (F60 e F(S)), tempo de outflow virtual, atrito por espectro (seco e selado), área de contato real, escoamento sob a borracha, velocidade de aquaplanagem, contato na pista molhada, tempo de chuva |
 
-## 6. Como reproduzir
+## 6. O que ainda NÃO foi validado
+
+Nenhum modelo deste simulador chegou ao nível C (comparação favorável com medição de campo). A tabela deixa explícito
+o teto de cada item: **nível B no máximo**, isto é, o código resolve corretamente a equação escolhida.
+
+| Item | O que foi verificado (nível B) | O que falta para o nível C |
+|---|---|---|
+| Atrito por espectro (Persson) e selamento, seção 4.10 | fórmula contra integração independente; limites; tendências | medir o módulo complexo da borracha (DMA) e a microtextura; comparar com atrito medido. Hoje não prevê o SRT (r = −0,37) |
+| (*) Camada finita no contato, seção 4.3 | os três limites da fórmula; Winkler e meio-espaço | medir a área de contato (filme sensível à pressão) com borracha de espessura conhecida |
+| Referência autoafim do contato, seção 4.3 | A ∝ p com κ entre a teoria e as soluções numéricas | rodar a superfície de referência do Contact-Mechanics Challenge, não disponível offline |
+| Outflow meter virtual, seção 4.4 | placas paralelas: forma fechada e integração numérica | conferir as dimensões na ASTM E2380 e comparar com tempos medidos; o modelo não tem inércia |
+| Curva IFI, seção 4.11 | caso feito à mão; fórmulas | conferir as constantes A e B do pêndulo; comparar com atrito medido a 60 km/h |
+| Pêndulo (Zener, faixas normativas), seção 4.5 | soluções fechadas; calibração do Zener | DMA da borracha da sapata; SRT no mesmo ponto da textura. Hoje não prevê o SRT |
+| Pêndulo molhado, seção 4.6 | filme espremido contra integração numérica | mostra onde a água fica; não é um modelo de atrito molhado |
+| Aquaplanagem, seção 4.7 | equação conferida no relatório original | ensaios de perda de rotação nestes pavimentos; o asfalto poroso drena por dentro |
+| Pista molhada no pneu, seção 4.8 | filme espremido, manchas, limites | a divisão da carga por (V/Vp)² é uma aproximação de primeira ordem não medida |
+| Faixas normativas da sapata | Gent e resiliência conferidos numericamente | **conferir a especificação no texto vigente (EN 13036-4 / ASTM E303)** |
+
+Itens que seguem **supostos** e dominam os valores absolutos: a dependência da borracha com a frequência (f_reb e
+E∞/E0), a extrapolação do espectro além do medido, a altura da microtextura e a pressão nominal σ0.
+
+## 7. Como reproduzir
 
 ```
 python tools/gerar.py dados/superficies_publicas.json -o build/index.html     # página
-pytest tests                                                                   # 66 testes
+pytest tests                                                                   # 112 testes
 TEXTURELAB_PIPELINE=<pasta pipeline do TextureLab> pytest tests/test_filtros.py  # comparação direta com o TextureLab
 ```
 
 Cada modelo é uma função pura em `src/` (por exemplo, `contato.js`, `escoamento.js`, `pendulo.js` e
-`aquaplanagem.js`), com a equação escrita no cabeçalho do arquivo. Os resumos de cada validação estão em
+`aquaplanagem.js`, `agua_pneu.js`), com a equação escrita no cabeçalho do arquivo. Os resumos de cada validação estão em
 `docs/MODELOS.md`.
 
-## 7. Próximos passos
+## 8. Próximos passos
 
 **Para chegar ao nível C (previsão de campo)**, faltam dados que o simulador ainda não tem:
 - **Área de contato:** impressões com filme sensível à pressão sob um bloco de borracha, nas mesmas superfícies.
@@ -409,9 +740,9 @@ Cada modelo é uma função pura em `src/` (por exemplo, `contato.js`, `escoamen
   Chen et al. (2025).
 
 **Melhorias sugeridas por um colega (em discussão):**
-- usar a aba Filtros como etapa de pré-processamento, alimentando as simulações;
-- permitir a entrada de arquivo próprio;
-- um modo avançado com séries de simulações, variando pressão, lâmina e outros parâmetros.
+- usar a aba Filtros como etapa de pré-processamento, alimentando as simulações (**feito**: janela de escala global);
+- um modo avançado com séries de simulações (**feito**: aba Séries, com CSV);
+- entrada de arquivo próprio: ainda não feita.
 
 ## Referências
 
@@ -422,7 +753,13 @@ Cada modelo é uma função pura em `src/` (por exemplo, `contato.js`, `escoamen
 - EN 13036-4. Road and airfield surface characteristics – Test methods – Part 4: Method for measurement of
   slip/skid resistance of a surface: The pendulum test.
 - Gallaway, B. M. et al. (1979). *Pavement and geometric design criteria for minimizing hydroplaning.* Federal
-  Highway Administration (FHWA). Citado aqui pela literatura secundária sobre o PAVDRN; ver a ressalva na seção 4.7.
+  Highway Administration, FHWA-RD-79-30 (síntese das Fases I e II; relatórios completos FHWA-RD-75-11 e
+  FHWA-RD-79-31).
+- Wambold, J. C. et al. (1995). *International PIARC Experiment to Compare and Harmonize Texture and Skid Resistance
+  Measurements.* PIARC. Prática correspondente: ASTM E1960.
+- Young, G. K. et al. (1993). *Design of Bridge Deck Drainage*, HEC-21. Federal Highway Administration.
+- Gent, A. N. (1958). On the relation between indentation hardness and Young's modulus. *Transactions of the
+  Institution of the Rubber Industry*, 34, 46–57.
 - Hamrock, B. J., Schmid, S. R., Jacobson, B. O. (2004). *Fundamentals of Fluid Film Lubrication*, 2ª ed. Marcel
   Dekker.
 - Haynack, A., Kränkel, T., Gehlen, C., Timothy, J. J. (2026). A statistical depth-dependent topography model for
@@ -435,10 +772,13 @@ Cada modelo é uma função pura em `src/` (por exemplo, `contato.js`, `escoamen
   surface texture parameters.
 - Johnson, K. L. (1985). *Contact Mechanics.* Cambridge University Press.
 - Moore, D. F. (1975). *The Friction of Pneumatic Tyres.* Elsevier.
+- Müser, M. H. et al. (2017). Meeting the Contact-Mechanics Challenge. *Tribology Letters*, 65, 118.
 - Patir, N., Cheng, H. S. (1978). An average flow model for determining effects of three-dimensional roughness on
   partial hydrodynamic lubrication. *Journal of Lubrication Technology*, 100(1), 12–17.
 - Persson, B. N. J. (2001). Theory of rubber friction and contact mechanics. *Journal of Chemical Physics*, 115,
   3840–3861.
+- Persson, B. N. J., Tartaglino, U., Albohr, O., Tosatti, E. (2005). Rubber friction on wet and dry road surfaces:
+  the sealing effect. *Physical Review B*, 71, 035428.
 - Polonsky, I. A., Keer, L. M. (1999). A numerical method for solving rough contact problems based on the
   multi-level multi-summation and conjugate gradient techniques. *Wear*, 231, 206–219.
 - Sun, M. et al. (2026). Wear degradation law of airport pavements under the coupled effects of freeze–thaw

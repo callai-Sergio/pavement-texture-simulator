@@ -23,8 +23,8 @@ import gerar  # noqa: E402
 
 PACOTE = RAIZ / "dados" / "superficies_publicas.json"
 TIPOS = {"SMA", "MALA", "WB", "PA", "AC", "DSHV", "ISO"}
-CHAVES_TOPO = {"formato", "versao_formato", "anonimizado", "projeto", "versao_nucleo", "cadeia", "superficies", "srt_fonte"}
-CHAVES_SUP = {"nome", "tipo", "nx", "ny", "passo_mm", "escala_um", "frac_invalidos", "z_b64", "mp", "parametros", "perfis", "srt"}
+CHAVES_TOPO = {"formato", "versao_formato", "anonimizado", "projeto", "versao_nucleo", "cadeia", "superficies", "srt_fonte", "psd_info"}
+CHAVES_SUP = {"nome", "tipo", "nx", "ny", "passo_mm", "escala_um", "frac_invalidos", "z_b64", "mp", "parametros", "perfis", "srt", "psd_medicoes"}
 CHAVES_PERFIS = {"nativo", "cadeia_A", "abbott"}
 DATA = re.compile(r"(?<!\d)(19|20)\d{2}-?[01]\d-?[0-3]\d(?!\d)")
 
@@ -56,6 +56,10 @@ def test_pacote_so_tem_campos_permitidos(pacote):
         assert re.fullmatch(r"(SMA|MALA|WB|PA|AC|DSHV|ISO) [1-9]\d*", s["nome"]) and s["tipo"] in TIPOS
         assert s["nome"].split()[0] == s["tipo"] and re.fullmatch(r"MP\d", s["mp"])
         assert set(s.get("perfis", {})) <= CHAVES_PERFIS
+        for m in s.get("psd_medicoes", []):
+            assert {"mp", "sq_mm", "hurst", "hurst_sl5", "q", "C"} <= set(m) <= {"mp", "sq_mm", "hurst", "hurst_sl5", "q", "C", "q1d", "C1d"}
+            assert len(m["q"]) == len(m["C"]) and len(m.get("q1d", [])) == len(m.get("C1d", []))
+            assert all(isinstance(v, (int, float)) for v in m["q"] + m["C"] + m.get("q1d", []) + m.get("C1d", []))
         if s.get("srt") is not None:
             assert set(s["srt"]) == {"media"} and isinstance(s["srt"]["media"], int)    # só a média do trecho
     nomes = [s["nome"] for s in pacote["superficies"]]
@@ -63,8 +67,11 @@ def test_pacote_so_tem_campos_permitidos(pacote):
 
 
 def test_nenhum_texto_livre_no_pacote(pacote):
-    permitidos = {".formato", ".projeto", ".versao_nucleo", ".cadeia", ".srt_fonte"}
+    permitidos = {".formato", ".projeto", ".versao_nucleo", ".cadeia", ".srt_fonte", ".psd_info"}
     for caminho, texto in _textos(pacote):
+        if re.fullmatch(r"\.superficies\[\d+\]\.psd_medicoes\[\d+\]\.mp", caminho):
+            assert re.fullmatch(r"MP\d", texto), (caminho, texto)
+            continue
         if re.fullmatch(r"\.superficies\[\d+\]\.(nome|tipo|mp)", caminho):
             continue
         assert caminho in permitidos, (caminho, texto)
@@ -95,7 +102,7 @@ def test_repositorio_sem_caminhos_privados():
         texto = f.read_text(encoding="utf-8", errors="replace")
         for padrao in [r"/home/[a-z]", r"/data/[a-z]", r"chave_anonimizacao_PRIVADA\.csv"]:
             achados = [m.group(0) for m in re.finditer(padrao, texto)]
-            permitido = f.name in {"anonimizar.py", "acrescentar_srt.py", "test_publicacao.py"} and padrao.startswith("chave")
+            permitido = f.name in {"anonimizar.py", "acrescentar_srt.py", "acrescentar_psd.py", "test_publicacao.py"} and padrao.startswith("chave")
             assert not achados or permitido, (f.relative_to(RAIZ), padrao)
 
 

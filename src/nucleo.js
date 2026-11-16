@@ -43,9 +43,18 @@ function decodificarAlturas(sup) {
 }
 
 // Contexto de uma superfície: alturas, quantis e os caches que cada aba pendura nele (ctx.agua, ctx.borracha…).
+// Janela de escala global (aba Filtros): λ_min e λ_max em mm; 0 = sem filtro desse lado.
+estado.janela = { min: 0, max: 0 };
+function janelaAtiva() { return estado.janela.min > 0 || estado.janela.max > 0; }
+// Alturas do recorte já com a janela de escala (é o que os modelos usam).
+function alturasComJanela(sup, bruto) {
+  const z = bruto || decodificarAlturas(sup);
+  return janelaAtiva() ? Float32Array.from(janelaDeEscala2D(Float64Array.from(z), sup.nx, sup.ny, sup.passo_mm, estado.janela.min, estado.janela.max)) : z;
+}
+
 function criarContexto(indice) {
-  const sup = DADOS.superficies[indice], z = decodificarAlturas(sup), ordenado = Float32Array.from(z).sort();
-  const ctx = { indice, sup, z, ordenado, faixa: null };
+  const sup = DADOS.superficies[indice], zBruto = decodificarAlturas(sup), z = alturasComJanela(sup, zBruto), ordenado = Float32Array.from(z).sort();
+  const ctx = { indice, sup, z, zBruto, ordenado, faixa: null };
   ctx.faixa = [quantil(ctx, 0.01), quantil(ctx, 0.99)];      // vales extremos saturam em vez de achatar as cores
   return ctx;
 }
@@ -164,4 +173,53 @@ function criarAnimacao() {
 function mostrarNaVisao(ctx, alturas, rgb) {
   const v = ctx === estado.B ? visoes.B : visoes.A;
   if (v) { v.definirAlturas(alturas); v.definirCores(rgb); }
+}
+
+// ---------------------------------------------------------------- incerteza (Monte Carlo) sem travar a página
+// bandaMC devolve o resumo quando pronto (ou null enquanto calcula; ao terminar, os textos são refeitos).
+// f: (parâmetros sorteados) → número ou lista de números. Resultado: lista de { mediana, p5, p95, canto_min, canto_max }.
+estado.mc = { n: 60 };
+const filaMC = [];
+let mcAgendado = false;
+function bandaMC(ctx, nome, chave, faixas, f) {
+  const n = estado.mc.n;
+  if (!(n > 0)) return null;
+  const c = ctx.mc || (ctx.mc = {}), k = chave + "|" + n + "|" + JSON.stringify(faixas);
+  let tarefa = c[nome];
+  if (!tarefa || tarefa.chave !== k) {
+    const cantos = cantosDaFaixa(faixas);
+    tarefa = c[nome] = { chave: k, nc: cantos.length, amostras: [...cantos, ...amostrarUniforme(faixas, n)], valores: [], f, pronto: null, aba: estado.aba };
+    filaMC.push(tarefa);
+  }
+  if (!tarefa.pronto && !mcAgendado) { mcAgendado = true; setTimeout(avancarMC, 20); }
+  return tarefa.pronto;
+}
+function avancarMC() {
+  mcAgendado = false;
+  const t0 = performance.now();
+  let terminou = false;
+  while (filaMC.length && performance.now() - t0 < 25) {
+    const tr = filaMC[0];
+    if (tr.aba !== estado.aba) { filaMC.shift(); tr.chave = ""; continue; }          // trocou de aba: descarta
+    const v = tr.f(tr.amostras[tr.valores.length]);
+    tr.valores.push(Array.isArray(v) ? v : [v]);
+    if (tr.valores.length === tr.amostras.length) {
+      tr.pronto = tr.valores[0].map((_, j) => {
+        const cantos = tr.valores.slice(0, tr.nc).map((x) => x[j]), sorteios = tr.valores.slice(tr.nc).map((x) => x[j]);
+        return { ...resumirAmostras(sorteios), canto_min: Math.min(...cantos), canto_max: Math.max(...cantos) };
+      });
+      filaMC.shift(); terminou = true;
+    }
+  }
+  if (terminou) atualizarTextos();
+  if (filaMC.length && !mcAgendado) { mcAgendado = true; setTimeout(avancarMC, 0); }
+}
+// "mediana [p5 – p95]" e "mín – máx" dos cantos, ou "…" enquanto calcula.
+function textoBanda(b, casas, escala) {
+  const k = escala || 1;
+  return b ? num(b.mediana * k, casas) + " [" + num(b.p5 * k, casas) + " – " + num(b.p95 * k, casas) + "]" : estado.mc.n > 0 ? "…" : "–";
+}
+function textoCantos(b, casas, escala) {
+  const k = escala || 1;
+  return b ? num(b.canto_min * k, casas) + " – " + num(b.canto_max * k, casas) : estado.mc.n > 0 ? "…" : "–";
 }

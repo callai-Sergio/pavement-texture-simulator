@@ -54,68 +54,108 @@ function prepararPerfilPendulo(x, passo, fator, comprimento_mm) {
   return { z, passo: p };
 }
 
+// perfil: { z, passo } (um perfil) ou { faixas: [z, z, …], passo } (faixas paralelas sob a mesma sapata rígida: uma
+// só cota c equilibra a força somada de todas; cada faixa tem largura = largura da sapata / nº de faixas).
+// Borracha:
+//   - opcoes.borracha = { E0, termos: [{ E, tau }] } (parametros_sapata.js): série de Prony / Zener. Cada elemento é
+//     uma mola k0 = E0/espessura em paralelo com braços de Maxwell (k_j = E_j/espessura, τ_j):
+//         p = k0·g + Σ q_j,    dq_j/dt = k_j·dg/dt − q_j/τ_j
+//     Integração exata para g linear no passo Δt = Δx/v:  q_j ← q_j·d_j + k_j·φ_j·Δg,  d_j = e^(−Δt/τ_j),
+//     φ_j = (1 − d_j)/(Δt/τ_j). Com g = z − c no contato, p = K·(a − c), K = k0 + Σ k_j·φ_j,
+//     a = z + (Σ q_j·d_j − Σ k_j·φ_j·g_ant)/K. Elemento solto (p = 0) relaxa com k0·g + Σ q_j = 0, o que dá
+//     g_livre = z − a (a face fica em c + g_livre); ele toca de novo quando o pavimento a alcança, isto é, a > c.
+//   - sem 'borracha': Kelvin–Voigt (legado e opção de comparação), τ = tau_s, ou tan δ/(2π·f_reb_Hz), ou
+//     tan δ/(2π·v/λ_ref). O KV faz tan δ crescer linearmente com a frequência: serve só para comparação.
 function criarPendulo(perfil, opcoes) {
-  const o = { ...PENDULO, ...opcoes }, z = perfil.z, dx = perfil.passo;
+  const o = { ...PENDULO, ...opcoes }, faixas = perfil.faixas || [perfil.z], nf = faixas.length, z = faixas[0], dx = perfil.passo;
   const m = Math.max(2, Math.round(o.contato_mm / dx)), passos = Math.min(Math.round(o.percurso_mm / dx), z.length - m - 2);
-  const k = o.E_MPa / o.espessura_mm;                                // N/mm³ (MPa/mm)
-  const tau = o.tau_s !== undefined ? o.tau_s : (o.tan_delta || 0) / (2 * Math.PI * o.v_mm_s / o.lambda_ref_mm);
-  const tv = tau * o.v_mm_s, decai = tau > 0 ? Math.exp(-dx / o.v_mm_s / tau) : 0;
-  const alvo = o.forca_N / (k * dx * o.largura_mm);                  // Σ (a − c) nos elementos em contato
-  const u = new Float64Array(m), p = new Float64Array(m), a = new Float64Array(m), th = new Float64Array(m), zl = new Float64Array(m);
-  const inclin = (j) => (z[Math.min(j + 1, z.length - 1)] - z[Math.max(j - 1, 0)]) / (2 * dx);
+  const M = m * nf, larguraFaixa = o.largura_mm / nf, dt = dx / o.v_mm_s;
+  const prony = o.borracha || null, E0 = prony ? prony.E0 : o.E_MPa, k = E0 / o.espessura_mm;       // N/mm³ (MPa/mm)
+  const tau = prony ? (prony.termos[0] ? prony.termos[0].tau : 0)
+    : o.tau_s !== undefined ? o.tau_s
+      : o.f_reb_Hz ? (o.tan_delta || 0) / (2 * Math.PI * o.f_reb_Hz) : (o.tan_delta || 0) / (2 * Math.PI * o.v_mm_s / o.lambda_ref_mm);
+  const tv = tau * o.v_mm_s, decai = tau > 0 ? Math.exp(-dt / tau) : 0;
+  const bracos = prony ? prony.termos.filter((b) => b.tau > 0 && b.E > 0).map((b) => {
+    const d = Math.exp(-dt / b.tau);
+    return { k: b.E / o.espessura_mm, d, kphi: b.E / o.espessura_mm * (1 - d) / (dt / b.tau) };
+  }) : [];
+  const K = prony ? k + bracos.reduce((s, b) => s + b.kphi, 0) : k, somaKphi = K - k;
+  const alvo = o.forca_N / (K * dx * larguraFaixa);                  // Σ (a − c) nos elementos em contato
+  const u = new Float64Array(M), p = new Float64Array(M), a = new Float64Array(M), th = new Float64Array(M), zl = new Float64Array(M);
+  const q = bracos.map(() => new Float64Array(M));
+  const inclin = (zz, j) => (zz[Math.min(j + 1, zz.length - 1)] - zz[Math.max(j - 1, 0)]) / (2 * dx);
   const hist = { s_mm: [], mu: [], frac: [], energia_mJ: [], c: [], seco: [] };
-  const agua = o.agua ? { ...AGUA_PENDULO, ...o.agua } : null, hf = new Float64Array(m).fill(NaN), seco = new Uint8Array(m);
+  const agua = o.agua ? { ...AGUA_PENDULO, ...o.agua } : null, hf = new Float64Array(M).fill(NaN), seco = new Uint8Array(M);
   let passo = 0, c = 0, mu = 0;
 
   function avancar(n) {
     for (let r = 0; r < n && passo < passos; r++, passo++) {
       let thMax = -Infinity, thMin = Infinity, aMin = Infinity;
-      for (let i = 0; i < m; i++) {
-        const j = passo + 1 + i, zi = z[j], zp = inclin(j), ur = u[i] * decai;
-        zl[i] = zi; a[i] = zi + tv * zp; th[i] = Math.min(zi - ur, a[i]);
-        if (th[i] > thMax) thMax = th[i];
-        if (th[i] < thMin) thMin = th[i];
-        if (a[i] < aMin) aMin = a[i];
+      for (let f = 0; f < nf; f++) {
+        const zz = faixas[f];
+        for (let i = 0; i < m; i++) {
+          const e = f * m + i, j = passo + 1 + i, zi = zz[j];
+          zl[e] = zi;
+          if (prony) {
+            let B = -somaKphi * u[e];
+            for (let b = 0; b < bracos.length; b++) B += q[b][e] * bracos[b].d;
+            a[e] = zi + B / K; th[e] = a[e];
+          } else {
+            const ur = u[e] * decai;
+            a[e] = zi + tv * inclin(zz, j); th[e] = Math.min(zi - ur, a[e]);
+          }
+          if (th[e] > thMax) thMax = th[e];
+          if (th[e] < thMin) thMin = th[e];
+          if (a[e] < aMin) aMin = a[e];
+        }
       }
       // Σ_{θ_i > c} (a_i − c) decresce com c: bissecção entre "todos tocam com folga" e "ninguém toca".
-      let hi = thMax, lo = Math.min(thMin, aMin - alvo / m) - 1e-6;
+      let hi = thMax, lo = Math.min(thMin, aMin - alvo / M) - 1e-6;
       for (let it = 0; it < 50; it++) {
         const mid = 0.5 * (lo + hi);
         let s = 0;
-        for (let i = 0; i < m; i++) if (th[i] > mid) s += a[i] - mid;
+        for (let e = 0; e < M; e++) if (th[e] > mid) s += a[e] - mid;
         if (s > alvo) lo = mid; else hi = mid;
       }
       c = 0.5 * (lo + hi);
       let ft = 0, toca = 0, en = 0, soma = 0;
-      for (let i = 0; i < m; i++) {
-        const j = passo + 1 + i;
-        if (th[i] > c) {
-          const g = zl[i] - c;
-          u[i] = g; p[i] = k * (a[i] - c); toca++; en += g * g; soma += p[i];
-          ft += p[i] * inclin(j);
-        } else { u[i] *= decai; p[i] = 0; }
+      for (let f = 0; f < nf; f++) {
+        const zz = faixas[f];
+        for (let i = 0; i < m; i++) {
+          const e = f * m + i, j = passo + 1 + i;
+          let g;
+          if (th[e] > c) {
+            g = zl[e] - c; p[e] = K * (a[e] - c); toca++; en += g * g; soma += p[e];
+            ft += p[e] * inclin(zz, j);
+          } else { g = prony ? zl[e] - a[e] : u[e] * decai; p[e] = 0; }
+          if (prony) for (let b = 0; b < bracos.length; b++) q[b][e] = q[b][e] * bracos[b].d + bracos[b].kphi * (g - u[e]);
+          u[e] = g;
+        }
       }
       if (agua) {                                                        // filme em cada mancha de contato contígua
         let secos = 0;
-        for (let i0 = 0; i0 < m;) {
-          if (!(p[i0] > 0)) { hf[i0] = NaN; seco[i0] = 0; i0++; continue; }
-          let i1 = i0, sp = 0;
-          while (i1 < m && p[i1] > 0) sp += p[i1++];
-          const b = (i1 - i0) * dx, pm = sp / (i1 - i0);
-          for (let i = i0; i < i1; i++) {
-            const t = (m - 1 - i) * dx / o.v_mm_s;                         // tempo sob a sapata (a frente é i = m − 1)
-            hf[i] = filmeEspremido(agua.h0_mm, pm, t, b, agua.eta_MPa_s);
-            seco[i] = hf[i] <= agua.hcrit_mm ? 1 : 0;
-            secos += seco[i];
+        for (let f = 0; f < nf; f++) {
+          for (let i0 = 0; i0 < m;) {
+            const e0 = f * m + i0;
+            if (!(p[e0] > 0)) { hf[e0] = NaN; seco[e0] = 0; i0++; continue; }
+            let i1 = i0, sp = 0;
+            while (i1 < m && p[f * m + i1] > 0) sp += p[f * m + i1++];
+            const b = (i1 - i0) * dx, pm = sp / (i1 - i0);
+            for (let i = i0; i < i1; i++) {
+              const t = (m - 1 - i) * dx / o.v_mm_s, e = f * m + i;       // tempo sob a sapata (a frente é i = m − 1)
+              hf[e] = filmeEspremido(agua.h0_mm, pm, t, b, agua.eta_MPa_s);
+              seco[e] = hf[e] <= agua.hcrit_mm ? 1 : 0;
+              secos += seco[e];
+            }
+            i0 = i1;
           }
-          i0 = i1;
         }
-        hist.seco.push(secos / m);
+        hist.seco.push(secos / M);
       }
       // A bissecção deixa um resíduo mínimo na força; o atrito é normalizado pela força realmente aplicada.
       mu = soma > 0 ? ft / soma : 0;
-      hist.s_mm.push((passo + 1) * dx); hist.mu.push(mu); hist.frac.push(toca / m);
-      hist.energia_mJ.push(0.5 * k * en * dx * o.largura_mm); hist.c.push(c);
+      hist.s_mm.push((passo + 1) * dx); hist.mu.push(mu); hist.frac.push(toca / M);
+      hist.energia_mJ.push(0.5 * k * en * dx * larguraFaixa); hist.c.push(c);
     }
     return passo >= passos;
   }
@@ -131,7 +171,7 @@ function criarPendulo(perfil, opcoes) {
   }
 
   return {
-    avancar, resumo, hist, u, p, a, m, dx, k, tau, agua, hf, seco,
+    avancar, resumo, hist, u, p, a, m, dx, k, K, tau, agua, hf, seco, faixas: nf,
     get passo() { return passo; }, get passos() { return passos; }, get c() { return c; }, get mu() { return mu; },
     get inicio() { return passo; }, z,                     // índice do perfil sob o primeiro elemento (último passo feito)
   };

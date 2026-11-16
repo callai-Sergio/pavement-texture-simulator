@@ -20,11 +20,14 @@ function atualizarTextos() {
   el("info-medicao").textContent = comparando
     ? contextos().map((c) => nomeDaSuperficie(c.sup) + ": " + t("medicao_info", { mp: c.sup.mp })).join(" · ")
     : t("medicao_info", { mp: sup.mp });
+  if (janelaAtiva()) el("info-medicao").textContent += " · " + t("janela_ativa", { a: estado.janela.min > 0 ? num(estado.janela.min, 2) : "0", b: estado.janela.max > 0 ? num(estado.janela.max, 1) : "∞" });
   el("info-recorte").textContent = t("recorte_info", {
     cx: num((sup.nx - 1) * sup.passo_mm, 0), cy: num((sup.ny - 1) * sup.passo_mm, 0), cadeia: DADOS.cadeia,
     passo: num(sup.passo_mm, 3), nx: sup.nx, ny: sup.ny,
   });
   el("exagero-valor").textContent = num(estado.exagero, 1) + "×";
+  el("bloco-mc").hidden = !["pendulo", "atrito", "agua", "series"].includes(estado.aba) || (estado.aba === "agua" && estado.agua.modo !== "aquaplanagem");
+  el("mc-n").value = estado.mc.n; el("mc-n-valor").textContent = estado.mc.n > 0 ? String(estado.mc.n) : t("mc_desligado");
   el("rodape").textContent = t("rodape", { projeto: DADOS.projeto, versao: DADOS.versao_nucleo || "?", n: DADOS.superficies.length });
   el("rotulo-a").textContent = nomeDaSuperficie(sup);
   if (comparando) el("rotulo-b").textContent = nomeDaSuperficie(estado.B.sup);
@@ -78,6 +81,16 @@ function mostrarSuperficies(a, b, extras) {
   if (visoes.A && visoes.B && estado.B) visoes.B.camera = visoes.A.camera;
   for (const aba of ABAS) if (aba.aoTrocarSuperficie) aba.aoTrocarSuperficie(extras && extras[aba.id]);
   renderizar();
+}
+
+// Muda a janela de escala global: refaz os contextos (e com eles todos os resultados em cache).
+function definirJanela(min, max) {
+  estado.janela = { min, max };
+  if (typeof perfilPendulo === "function") perfilPendulo.cache = {};
+  if (typeof dispersao === "object") dispersao.chave = "";
+  const a = estado.A.indice, b = estado.B ? estado.B.indice : null;
+  estado.A = null; estado.B = null;
+  mostrarSuperficies(a, b);
 }
 
 function ajustarVistaDupla() {
@@ -134,6 +147,7 @@ function iniciar() {
     for (const v of [visoes.A, visoes.B]) if (v) v.definirExagero(estado.exagero);
     atualizarTextos();
   });
+  el("mc-n").addEventListener("input", (ev) => { estado.mc.n = Number(ev.target.value); atualizarTextos(); });
   el("reiniciar").addEventListener("click", () => visoes.A && visoes.A.reiniciarVista());
   for (const a of ABAS) if (a.ligar) a.ligar();
 
@@ -152,6 +166,9 @@ function iniciar() {
   const aba = ABAS.find((a) => a.id === args.get("aba"));
   if (aba) estado.aba = aba.id;
   for (const a of ABAS) if (a.lerEndereco) a.lerEndereco(args);
+  { const jm = parseFloat(args.get("jmin")), jx = parseFloat(args.get("jmax"));
+    if (jm > 0) estado.janela.min = Math.min(Math.max(jm, 0.3), 5);
+    if (jx > 0) estado.janela.max = Math.min(Math.max(jx, 1), 50); }
   const n = DADOS.superficies.length, indice = (nome) => {
     const v = parseInt(args.get(nome), 10);
     return Number.isFinite(v) ? Math.min(Math.max(v, 0), n - 1) : null;

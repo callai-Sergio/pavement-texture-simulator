@@ -12,6 +12,8 @@ Tabs:
 | Rubber | rubber pressed on the surface like a piece of a tyre footprint: elastic-solid contact (FFT, validated against Hertz) next to a simple spring model; tyre drawing with footprint A = load / pressure |
 | Filters | how a raw profile becomes MPD (ISO 13473-1 chain A, step by step), what the S and L filters leave of the texture, one-third-octave spectrum |
 | Pendulum | the SRT pendulum slider sliding over a real profile (viscoelastic rubber elements, hysteresis friction), measured SRT (section mean), and measured SRT vs model for all pavements with a leave-one-out fit |
+| Friction (PSD) | hysteresis friction from the power spectrum C(q) (Persson theory) with a Zener rubber, and the sealing effect when wet; not validated, does not predict SRT |
+| Series | parameter sweeps over all pavements with chart, table and CSV; Monte Carlo series for several uncertain parameters |
 
 Any two pavements can be shown side by side (`&comparar=<index>`), with a synced camera and one table column each.
 On a phone the page stacks into one column; the 3D view takes one finger to rotate, two to pan and pinch-zoom, double tap to reset.
@@ -36,7 +38,8 @@ Chrome opens the page (those tests are skipped if missing).
 python tools/acrescentar_srt.py dados/superficies_publicas.json --chave <private key CSV> --srt <SRT table CSV>
 ```
 
-adds the pendulum SRT to the public package (section mean only, rounded; the private files must stay outside the repository).
+adds the pendulum SRT to the public package; `tools/acrescentar_psd.py` adds the power spectrum C(q), Hurst and Sq of all
+measurement points from the (private) TextureLab results folder. `acrescentar_srt.py` adds the SRT (section mean only, rounded; the private files must stay outside the repository).
 
 ## Data
 

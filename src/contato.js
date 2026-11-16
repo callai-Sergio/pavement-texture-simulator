@@ -9,6 +9,18 @@
 // A folga é g = u + c − z ≥ 0, com p g = 0 e pressão média imposta (c é a cota do corpo rígido).
 // Resolve-se com o gradiente conjugado de Polonsky & Keer (Wear 231, 1999): iteração só no conjunto em contato,
 // com FFT para K p. A malha é periódica: o recorte se repete lateralmente (as bordas se tocam).
+//
+// (*) Camada de espessura finita h colada a uma base rígida (opção 'espessura_mm'; face sem atrito, pressão normal).
+// No espaço de Fourier o núcleo do meio-espaço é multiplicado por um fator de correção S(qh):
+//     û(q) = 2 (1 − ν²) / (E · |q|) · S(q h) · p̂(q)
+//     S(x) = [ (3 − 4ν)·sinh(2x) − 2x ] / [ (3 − 4ν)·cosh(2x) + 2x² + 5 − 12ν + 8ν² ],   x = q·h
+// Limites (conferidos em teste; é o que sustenta a fórmula aqui):
+//   x → ∞: S → 1 (recupera Boussinesq);
+//   x → 0, ν < ½: S → (1 − 2ν)·x / (2(1 − ν)²), isto é, u = h·p / M com M = E(1 − ν)/((1 + ν)(1 − 2ν)) (módulo
+//       confinado): molas de Winkler com k = M/h;
+//   x → 0, ν = ½: S → 2x³/3, isto é, û = h³·q²·p̂ / E (camada incompressível colada: cada vez mais rígida para ondas
+//       longas; equivale a u = −(h³/3G)·∇²p com G = E/3).
+// Rotulado na página como ideia não validada nestes dados.
 "use strict";
 
 // ---------------------------------------------------------------- FFT 2D radix-2 (tamanhos potência de 2)
@@ -55,14 +67,23 @@ function criarFFT2D(ny, nx) {
 // ---------------------------------------------------------------- contato
 
 // z: alturas (mm), ny × nx (linha = largura, coluna = sentido da via), potências de 2; dx, dy: passos (mm).
-function criarContato({ z, nx, ny, dx, dy, E_MPa, nu = 0.5 }) {
+// Fator da camada finita colada (ver cabeçalho). x = q·h.
+function fatorCamada(x, nu) {
+  if (!(x > 0)) return 0;
+  if (x > 40) return 1;
+  if (x < 1e-3) return nu < 0.5 - 1e-9 ? (1 - 2 * nu) * x / (2 * (1 - nu) * (1 - nu)) : 2 * x * x * x / 3;      // evita cancelamento
+  const a = 3 - 4 * nu;
+  return (a * Math.sinh(2 * x) - 2 * x) / (a * Math.cosh(2 * x) + 2 * x * x + 5 - 12 * nu + 8 * nu * nu);
+}
+
+function criarContato({ z, nx, ny, dx, dy, E_MPa, nu = 0.5, espessura_mm }) {
   const n = nx * ny, fft2 = criarFFT2D(ny, nx);
   const base = new Float64Array(n);                         // 2 / |q|; a componente q = 0 fica de fora (média livre)
   for (let ky = 0; ky < ny; ky++) {
     const fy = (ky <= ny / 2 ? ky : ky - ny) / (ny * dy);
     for (let kx = 0; kx < nx; kx++) {
       const fx = (kx <= nx / 2 ? kx : kx - nx) / (nx * dx), q = 2 * Math.PI * Math.hypot(fx, fy);
-      base[ky * nx + kx] = q > 0 ? 2 / q : 0;
+      base[ky * nx + kx] = q > 0 ? 2 / q * (espessura_mm > 0 ? fatorCamada(q * espessura_mm, nu) : 1) : 0;
     }
   }
   const re = new Float64Array(n), im = new Float64Array(n);
@@ -201,4 +222,4 @@ function interpolarGrade(pequena, ny2, nx2, ny, nx, saida) {
   return saida;
 }
 
-if (typeof module !== "undefined") module.exports = { criarFFT2D, criarContato, reamostrarMedia, interpolarGrade };
+if (typeof module !== "undefined") module.exports = { criarFFT2D, criarContato, fatorCamada, reamostrarMedia, interpolarGrade };

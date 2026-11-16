@@ -191,3 +191,34 @@ def test_gauss2d_separavel_e_estatisticas():
     assert js["st"]["q"] == pytest.approx(sq)
     assert js["st"]["sk"] == pytest.approx(np.mean(h ** 3) / sq ** 3)
     assert js["st"]["ku"] == pytest.approx(np.mean(h ** 4) / sq ** 4)
+
+
+# ------------------------------------------------------------------ janela de escala global
+
+def test_janela_de_escala_identidade_ganhos_e_transmissao():
+    """(0, 0) = identidade; λ_máx muito maior que o recorte só tira a média; senoides dentro da janela passam, fora
+    são cortadas; no corte o ganho é 50 % (S) e 50 % (L); a transmissão usada no espectro é o quadrado do ganho."""
+    ny, nx, d = 64, 512, 0.2
+    x = np.arange(nx) * d
+    rng = np.random.default_rng(2)
+    z = rng.normal(size=(ny, nx))
+
+    def onda(lam):
+        return np.tile(np.sin(2 * np.pi * x / lam), (ny, 1))
+
+    js = node("""
+      const Z = (a) => Float64Array.from(a), amp = (z) => { let s = 0, n = 0; for (let j = 16; j < 48; j++) for (let i = 128; i < 384; i++) { s += z[j * e.nx + i] ** 2; n++; } return Math.sqrt(2 * s / n); };
+      const id = f.janelaDeEscala2D(Z(e.z), e.nx, e.ny, e.d, 0, 0), longe = f.janelaDeEscala2D(Z(e.z), e.nx, e.ny, e.d, 0, 1e5);
+      const g = (lam, a, b) => amp(f.janelaDeEscala2D(Z(e.ondas[lam]), e.nx, e.ny, e.d, a, b));
+      const p = Float64Array.from(e.z.slice(0, e.nx));
+      console.log(JSON.stringify({ id: Array.from(id).every((v, i) => v === e.z[i]), longe: Math.max(...Array.from(longe).map((v, i) => Math.abs(v - (e.z[i] - e.media)))),
+        dentro: g("4", 1, 16), curta: g("0.8", 4, 0), longa: g("16", 0, 2), corteS: g("4", 4, 0), corteL: g("4", 0, 4),
+        tr: [f.transmissaoJanela(2 * Math.PI / 4, 4, 0), f.transmissaoJanela(2 * Math.PI / 4, 0, 4), f.transmissaoJanela(2 * Math.PI / 4, 0, 0), f.transmissaoJanela(2 * Math.PI / 4, 1, 16)],
+        perfil: Array.from(f.janelaDeEscalaPerfil(p, e.d, 0, 0)).every((v, i) => v === p[i]) }));""",
+              {"z": z.ravel().tolist(), "media": float(z.mean()), "nx": nx, "ny": ny, "d": d, "ondas": {str(l): onda(l).ravel().tolist() for l in (0.8, 4, 16)}})
+    assert js["id"] and js["perfil"]                                             # janela que abrange tudo = identidade
+    assert js["longe"] < 0.02                                                    # λ_máx ≫ recorte: só sai a média
+    assert js["dentro"] > 0.9 and js["curta"] < 0.01 and js["longa"] < 0.02      # passa dentro, corta fora
+    assert js["corteS"] == pytest.approx(0.5, abs=0.01) and js["corteL"] == pytest.approx(0.5, abs=0.01)
+    assert js["tr"][:3] == pytest.approx([0.25, 0.25, 1.0], abs=1e-9)            # espectro: quadrado do ganho
+    assert js["tr"][3] == pytest.approx(js["dentro"] ** 2, abs=0.02)

@@ -1,25 +1,45 @@
 // aba_pendulo.js – sapata do pêndulo SRT deslizando sobre o perfil real, SRT medido e a comparação com o modelo.
 // Endereço: &e_sapata=<MPa> &tan=<tan δ> &pos=<0–1> &x=mu|frac|seco &agua_p=1 &h0=<mm> &hcrit=<µm>
+//           &visco=zener|kv &f_reb=<Hz> &razao=<E∞/E0> &janela=3d|nativo
+// E e tan δ ficam dentro das FAIXAS NORMATIVAS (derivadas) de parametros_sapata.js.
 "use strict";
 
-estado.pendulo = { E: 4, tan: 0.3, pos: 1, x: "frac", agua: false, h0: AGUA_PENDULO.h0_mm, hcrit_um: AGUA_PENDULO.hcrit_mm * 1000 };
+estado.pendulo = { E: E_PADRAO_MPA, tan: TAN_PADRAO, pos: 1, x: "frac", agua: false, h0: AGUA_PENDULO.h0_mm, hcrit_um: AGUA_PENDULO.hcrit_mm * 1000,
+  visco: "zener", f_reb: SAPATA.f_reb_Hz, razao: SAPATA.razao, janela: "3d" };
+estado.ifi = { A: IFI.A, B: IFI.B };
+const FAIXAS_3D = 8;                                   // faixas paralelas tiradas do recorte 3D
 const queda = criarAnimacao();
 const DURACAO_QUEDA_S = 4;
 const dispersao = { chave: "", res: [], fila: 0, timer: 0 };
 
-function chavePendulo() { const pe = estado.pendulo; return [pe.E, pe.tan, pe.agua, pe.h0, pe.hcrit_um].join("|"); }
+function chavePendulo() { const pe = estado.pendulo; return [pe.E, pe.tan, pe.agua, pe.h0, pe.hcrit_um, pe.visco, pe.f_reb, pe.razao, pe.janela, estado.janela.min, estado.janela.max].join("|"); }
 function opcoesPendulo() {
-  const pe = estado.pendulo, o = { E_MPa: pe.E, tan_delta: pe.tan };
+  const pe = estado.pendulo;
+  const o = pe.visco === "kv" ? { E_MPa: pe.E, tan_delta: pe.tan, f_reb_Hz: pe.f_reb }
+    : { borracha: borrachaSapata({ E_MPa: pe.E, tan_delta: pe.tan, f_reb_Hz: pe.f_reb, razao: pe.razao }) };
   if (pe.agua) o.agua = { h0_mm: pe.h0, hcrit_mm: pe.hcrit_um / 1000 };
   return o;
 }
 
+// Janela da sapata: FAIXAS_3D linhas paralelas do recorte 3D (0,176 mm, sob a mesma sapata rígida) ou o perfil
+// nativo único (0,044 mm). Nos dois casos os 100 mm são espelhados até cobrir o percurso de 126 mm.
 function perfilPendulo(indice) {
-  const s = DADOS.superficies[indice], N = s.perfis && s.perfis.nativo;
-  if (!N) return null;
-  const cache = perfilPendulo.cache || (perfilPendulo.cache = {});
-  if (!cache[indice]) cache[indice] = prepararPerfilPendulo(decodificarPerfil(N)[0].map((v) => (isFinite(v) ? v : 0)), N.passo_mm);
-  return cache[indice];
+  const s = DADOS.superficies[indice], N = s.perfis && s.perfis.nativo, janela = estado.pendulo.janela;
+  const cache = perfilPendulo.cache || (perfilPendulo.cache = {}), chave = janela + indice + "|" + estado.janela.min + "|" + estado.janela.max;
+  if (cache[chave]) return cache[chave];
+  if (janela === "nativo") {
+    if (!N) return null;
+    const bruto = decodificarPerfil(N)[0].map((v) => (isFinite(v) ? v : 0));
+    return (cache[chave] = prepararPerfilPendulo(Array.from(janelaDeEscalaPerfil(bruto, N.passo_mm, estado.janela.min, estado.janela.max)), N.passo_mm));
+  }
+  const z = estado.A && estado.A.indice === indice ? estado.A.z : estado.B && estado.B.indice === indice ? estado.B.z : alturasComJanela(s);
+  const faixas = [];
+  let passo = s.passo_mm;
+  for (let f = 0; f < FAIXAS_3D; f++) {
+    const j = Math.round((f + 0.5) * s.ny / FAIXAS_3D - 0.5), pf = prepararPerfilPendulo(Array.from(z.subarray(j * s.nx, (j + 1) * s.nx)), s.passo_mm, 1);
+    faixas.push(pf.z); passo = pf.passo;
+  }
+  return (cache[chave] = { faixas, passo });
 }
 
 // Simulação do contexto até a posição pedida (0–1 do percurso). Reaproveita a simulação se só precisar avançar.
@@ -106,7 +126,7 @@ function colorirSapata(ctx, sim) {
     if (cols.length) {
       const v = [];
       for (const i of cols) for (let j = 0; j < ny; j++) v.push(z[j * nx + i]);
-      const kk = estado.pendulo.E / PENDULO.espessura_mm;
+      const kk = estado.pendulo.E / PENDULO.espessura_mm;                          // 3D: molas elásticas com o E quase estático
       const P = PENDULO.forca_N / (PENDULO.largura_mm * PENDULO.contato_mm);       // pressão nominal da sapata
       const c = cotaDaBorracha(prepararContato(Float64Array.from(v).sort()), P / kk);
       let pmax = 0;
@@ -138,18 +158,33 @@ registrarAba({
           escala: t("borracha_corte_escala", { v: "{v}" }), seco: t("pendulo_agua_seco"), molhado: t("pendulo_agua_molhado") },
       });
       desenharPercurso(el("tela-percurso"), {
-        hist: c.hist, ate: sim.passo, mostrarMu: pe.tan > 0, mostrarSeco: pe.agua,
+        hist: c.hist, ate: sim.passo, mostrarMu: true, mostrarSeco: pe.agua,
         textos: { mu: t("pendulo_traco_mu"), frac: t("pendulo_traco_frac"), x: t("pendulo_traco_x"), seco: t("pendulo_traco_seco") },
       });
     }
     desenharDispersaoAtual();
+    const K = coresDoTema();                                           // curva IFI: do MPD oficial e do SRT medido
+    desenharCurvas(el("grafico-ifi"), { x: t("ifi_eixo_x"), y: "F", yMin: 0, nota: t("pendulo_sem_srt"),
+      series: contextos().filter((c) => c.sup.srt).map((c) => ({ nome: nomeDaSuperficie(c.sup), cor: c === estado.A ? K.destaque : K.pressao,
+        pontos: curvaIFI(c.sup.parametros.MPD, c.sup.srt.media, estado.ifi).pontos })),
+      verticais: [{ x: 60, texto: "F60" }] });
   },
   textos() {
     const pe = estado.pendulo;
+    el("pendulo-e").min = FAIXA_E_MPA[0].toFixed(2); el("pendulo-e").max = FAIXA_E_MPA[1].toFixed(2);
+    el("pendulo-tan").min = FAIXA_TAN[0].toFixed(3); el("pendulo-tan").max = FAIXA_TAN[1].toFixed(3);
     el("pendulo-e").value = pe.E;
-    el("pendulo-e-valor").textContent = num(pe.E, 1) + " MPa";
+    el("pendulo-e-valor").textContent = num(pe.E, 2) + " MPa";
+    el("pendulo-visco").value = pe.visco; el("pendulo-janela").value = pe.janela;
+    el("pendulo-freb").value = Math.log10(pe.f_reb); el("pendulo-freb-valor").textContent = num(pe.f_reb, 0) + " Hz";
+    el("pendulo-razao").value = Math.log10(pe.razao); el("pendulo-razao-valor").textContent = num(pe.razao, pe.razao < 10 ? 1 : 0);
+    el("pendulo-razao-campo").hidden = pe.visco === "kv";
+    el("pendulo-kv-aviso").hidden = pe.visco !== "kv";
+    const fd = PENDULO.v_mm_s / 1, wd = 2 * Math.PI * fd, bz = pe.visco === "kv" ? null : borrachaSapata({ E_MPa: pe.E, tan_delta: pe.tan, f_reb_Hz: pe.f_reb, razao: pe.razao });
+    el("pendulo-khz").textContent = t("pendulo_khz", { f: num(fd / 1000, 1),
+      tan: num(bz ? tanDeltaProny(wd, bz.E0, bz.termos) : pe.tan * fd / pe.f_reb, 2), e: num(bz ? moduloProny(wd, bz.E0, bz.termos).re : pe.E, 1) });
     el("pendulo-tan").value = pe.tan;
-    el("pendulo-tan-valor").textContent = num(pe.tan, 2);
+    el("pendulo-tan-valor").textContent = num(pe.tan, 3);
     el("pendulo-pos").value = pe.pos;
     el("pendulo-x").value = eixoX();
     el("pendulo-x-seco").hidden = el("pendulo-x-seco").disabled = !pe.agua;
@@ -161,6 +196,12 @@ registrarAba({
     el("pendulo-hcrit-valor").textContent = num(pe.hcrit_um, 2) + " µm";
     el("pendulo-soltar").textContent = t(queda.ativa ? "agua_pausar" : "pendulo_soltar");
     el("leg-pmax").textContent = t("pendulo_relativa");
+    el("ifi-a").value = estado.ifi.A; el("ifi-a-valor").textContent = num(estado.ifi.A, 4);
+    el("ifi-b").value = estado.ifi.B; el("ifi-b-valor").textContent = num(estado.ifi.B, 4);
+    const ti = el("tabela-ifi"), I = (f, casas) => deCadaUm((c) => (c.sup.srt ? f(curvaIFI(c.sup.parametros.MPD, c.sup.srt.media, estado.ifi)) : t("pendulo_sem_srt")), casas);
+    cabecalho(ti);
+    linha(ti, t("ifi_r_sp"), I((c) => c.sp, 0), "km/h");
+    linha(ti, t("ifi_r_f60"), I((c) => c.F60, 2), "");
     const tb = el("tabela-pendulo"), aj = ajusteSRT();
     cabecalho(tb);
     const R = (f, casas) => deCadaUm((ctx) => (ctx.pendulo && ctx.pendulo.resumo ? f(ctx.pendulo.resumo, ctx) : null), casas);
@@ -173,13 +214,36 @@ registrarAba({
       linha(tb, t("pendulo_r_seco"), R((r) => r.frac_seco * 100, 1), "%");
       linha(tb, t("pendulo_r_seco_parte"), R((r) => (r.frac_contato > 0 ? r.frac_seco / r.frac_contato * 100 : 0), 0), "%");
     }
+    const mc = (ctx) => {
+      const pf = perfilPendulo(ctx.indice);
+      if (!pf) return null;
+      const faixas = { E: FAIXA_E_MPA, tan: FAIXA_TAN };
+      if (pe.agua) { faixas.h0 = [0.75 * pe.h0, 1.25 * pe.h0]; faixas.hc = [0.75 * pe.hcrit_um, 1.25 * pe.hcrit_um]; }
+      return bandaMC(ctx, "pendulo", chavePendulo(), faixas, (p) => {
+        const o = pe.visco === "kv" ? { E_MPa: p.E, tan_delta: p.tan, f_reb_Hz: pe.f_reb }
+          : { borracha: borrachaSapata({ E_MPa: p.E, tan_delta: p.tan, f_reb_Hz: pe.f_reb, razao: pe.razao }) };
+        if (pe.agua) o.agua = { h0_mm: p.h0, hcrit_mm: p.hc / 1000 };
+        const r = simularPendulo(pf, o);
+        return [r.mu_h, r.frac_contato, r.frac_seco || 0];
+      });
+    };
+    linha(tb, "μ_h: " + t("mc_r_banda"), deCadaUm((ctx) => { const b = mc(ctx); return textoBanda(b && b[0], 3); }), "");
+    linha(tb, "μ_h: " + t("mc_r_cantos"), deCadaUm((ctx) => { const b = mc(ctx); return textoCantos(b && b[0], 3); }), "");
+    linha(tb, t("pendulo_r_frac") + ": " + t("mc_r_banda"), deCadaUm((ctx) => { const b = mc(ctx); return textoBanda(b && b[1], 1, 100); }), "%");
+    if (pe.agua) linha(tb, t("pendulo_r_seco") + ": " + t("mc_r_banda"), deCadaUm((ctx) => { const b = mc(ctx); return textoBanda(b && b[2], 1, 100); }), "%");
     linha(tb, t("pendulo_r_previsto"), deCadaUm((ctx) => (aj && ctx.indice in aj.prev ? aj.prev[ctx.indice] : null), 0), "SRT");
   },
   ligar() {
     const pe = estado.pendulo;
     el("pendulo-e").addEventListener("input", (ev) => { pe.E = Number(ev.target.value); renderizar(); });
+    el("pendulo-visco").addEventListener("change", (ev) => { pe.visco = ev.target.value; renderizar(); });
+    el("pendulo-janela").addEventListener("change", (ev) => { pe.janela = ev.target.value; renderizar(); });
+    el("pendulo-freb").addEventListener("input", (ev) => { pe.f_reb = Math.pow(10, Number(ev.target.value)); renderizar(); });
+    el("pendulo-razao").addEventListener("input", (ev) => { pe.razao = Math.pow(10, Number(ev.target.value)); renderizar(); });
     el("pendulo-tan").addEventListener("input", (ev) => { pe.tan = Number(ev.target.value); renderizar(); });
     el("pendulo-pos").addEventListener("input", (ev) => { queda.parar(); pe.pos = Number(ev.target.value); renderizar(); });
+    el("ifi-a").addEventListener("input", (ev) => { estado.ifi.A = Number(ev.target.value); renderizar(); });
+    el("ifi-b").addEventListener("input", (ev) => { estado.ifi.B = Number(ev.target.value); renderizar(); });
     el("pendulo-x").addEventListener("change", (ev) => { pe.x = ev.target.value; renderizar(); });
     el("pendulo-agua").addEventListener("change", (ev) => { pe.agua = ev.target.checked; if (pe.agua) pe.x = "seco"; else if (pe.x === "seco") pe.x = "frac"; renderizar(); });
     el("pendulo-h0").addEventListener("input", (ev) => { pe.h0 = Number(ev.target.value); renderizar(); });
@@ -198,8 +262,12 @@ registrarAba({
   },
   lerEndereco(args) {
     const pe = estado.pendulo, v = (n) => parseFloat(args.get(n));
-    if (isFinite(v("e_sapata"))) pe.E = Math.min(Math.max(v("e_sapata"), 1), 12);
-    if (isFinite(v("tan"))) pe.tan = Math.min(Math.max(v("tan"), 0), 1);
+    if (isFinite(v("e_sapata"))) pe.E = Math.min(Math.max(v("e_sapata"), FAIXA_E_MPA[0]), FAIXA_E_MPA[1]);   // só dentro da faixa normativa
+    if (isFinite(v("tan"))) pe.tan = Math.min(Math.max(v("tan"), FAIXA_TAN[0]), FAIXA_TAN[1]);
+    if (["zener", "kv"].includes(args.get("visco"))) pe.visco = args.get("visco");
+    if (["3d", "nativo"].includes(args.get("janela"))) pe.janela = args.get("janela");
+    if (isFinite(v("f_reb"))) pe.f_reb = Math.min(Math.max(v("f_reb"), 5), 300);
+    if (isFinite(v("razao"))) pe.razao = Math.min(Math.max(v("razao"), 2), 300);
     if (isFinite(v("pos"))) pe.pos = Math.min(Math.max(v("pos"), 0), 1);
     if (["mu", "frac", "seco"].includes(args.get("x"))) pe.x = args.get("x");
     if (args.get("agua_p") === "1") { pe.agua = true; if (!args.get("x")) pe.x = "seco"; }

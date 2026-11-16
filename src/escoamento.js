@@ -99,4 +99,25 @@ function resumirEscoamento(h, fluxo, dxdy) {
   return { volume_mm: vol / n, fracao_parada: vol > 0 ? parado / vol : 0, fracao_vazio: vazio / n, area_celula_mm2: dxdy };
 }
 
-if (typeof module !== "undefined") module.exports = { resolverEscoamento, resumirEscoamento };
+// ---------------------------------------------------------------- ensaio virtual de outflow meter
+//
+// Outflow meter (princípio da ASTM E2380): um cilindro com um anel de borracha na base é apoiado no pavimento e cheio
+// de água; mede-se o tempo para o nível cair entre duas marcas. A água sai pela textura, sob o anel.
+// Modelo: escoamento de Reynolds radial, quase estático, sob um anel de raios r_i e r_o, com a transmissividade
+// efetiva T do vazio sob a borracha (isotrópica: média geométrica de T_x e T_y). Com carga hidráulica h(t):
+//     Q = 2π·T·ρ·g·h / (12·μ·ln(r_o/r_i)),      A_c·dh/dt = −Q
+//     ⇒ h(t) = h1·e^(−t/τ),  τ = 12·μ·A_c·ln(r_o/r_i) / (2π·T·ρ·g),   tempo entre as marcas = τ·ln(h1/h2).
+// Só escoamento laminar de filme fino: em textura aberta o escoamento real tem inércia e turbulência, e o tempo real
+// é maior do que este. As dimensões do aparelho são SUPOSTAS e ajustáveis (a conferir na ASTM E2380).
+const OUTFLOW = { r_i_mm: 25, anel_mm: 12, area_cilindro_mm2: Math.PI * 25 * 25, h1_mm: 150, h2_mm: 50, mu_Pa_s: 1.0e-3, rho_kg_m3: 998, g_m_s2: 9.81 };
+
+// T em mm³ (transmissividade efetiva). Devolve o tempo em s (Infinity se nada passa).
+function tempoOutflow(T_mm3, opcoes) {
+  const o = { ...OUTFLOW, ...opcoes };
+  if (!(T_mm3 > 0)) return Infinity;
+  const T = T_mm3 * 1e-9, Ac = o.area_cilindro_mm2 * 1e-6, ro = o.r_i_mm + o.anel_mm;
+  const tau = 12 * o.mu_Pa_s * Ac * Math.log(ro / o.r_i_mm) / (2 * Math.PI * T * o.rho_kg_m3 * o.g_m_s2);
+  return tau * Math.log(o.h1_mm / o.h2_mm);
+}
+
+if (typeof module !== "undefined") module.exports = { resolverEscoamento, resumirEscoamento, tempoOutflow, OUTFLOW };

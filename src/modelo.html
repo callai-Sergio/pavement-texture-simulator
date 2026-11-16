@@ -55,6 +55,11 @@
         <span class="amostra presa"></span><span data-t="agua_parada"></span>
         <span class="amostra contato"></span><span data-t="agua_contato"></span>
       </div>
+      <div class="legenda" id="legenda-molhado" hidden>
+        <span class="amostra contato-seco"></span><span data-t="borracha_agua_seco"></span>
+        <span class="amostra contato-molhado"></span><span data-t="borracha_agua_molhado"></span>
+        <span class="amostra ligada"></span><span data-t="borracha_agua_vazio"></span>
+      </div>
       <div class="legenda" id="legenda-agua" hidden>
         <span class="amostra ligada"></span><span data-t="agua_ligada"></span>
         <span class="amostra presa"></span><span data-t="agua_presa"></span>
@@ -74,7 +79,7 @@
         </label>
       </figure>
     </div>
-    <div class="faixa tres" data-aba="filtros">
+    <div class="faixa quatro" data-aba="filtros">
       <figure class="quadro">
         <figcaption data-t="filtros_cadeia_titulo"></figcaption>
         <canvas id="tela-cadeia"></canvas>
@@ -88,6 +93,10 @@
         <figcaption data-t="filtros_espectro_titulo"></figcaption>
         <canvas id="tela-espectro"></canvas>
       </figure>
+      <figure class="quadro">
+        <figcaption data-t="filtros_psd_titulo" data-todos></figcaption>
+        <canvas id="tela-psd"></canvas>
+      </figure>
     </div>
     <div class="faixa" data-aba="agua" id="faixa-aqua">
       <figure class="quadro">
@@ -97,6 +106,22 @@
       <figure class="quadro">
         <figcaption data-t="aqua_curva_titulo" data-todos></figcaption>
         <canvas id="tela-curva-aqua"></canvas>
+      </figure>
+    </div>
+    <div class="faixa uma" data-aba="series">
+      <figure class="quadro">
+        <figcaption data-t="series_grafico_titulo" data-todos></figcaption>
+        <canvas id="tela-series"></canvas>
+      </figure>
+    </div>
+    <div class="faixa" data-aba="atrito" id="faixa-atrito">
+      <figure class="quadro">
+        <figcaption data-t="atrito_c_titulo" data-todos></figcaption>
+        <canvas id="tela-atrito-c"></canvas>
+      </figure>
+      <figure class="quadro">
+        <figcaption data-t="atrito_mu_titulo" data-todos></figcaption>
+        <canvas id="tela-atrito-mu"></canvas>
       </figure>
     </div>
     <div class="faixa tres" data-aba="pendulo">
@@ -153,8 +178,17 @@
           </select>
         </label>
         <p class="sub" id="agua-sob-borracha"></p>
+        <h3 data-t="agua_outflow_titulo"></h3>
+        <label class="campo linha dupla"><span data-t="agua_outflow_anel"></span>
+          <input type="range" id="agua-anel" min="3" max="30" step="1"><output id="agua-anel-valor" class="largo"></output>
+        </label>
+        <label class="campo linha dupla"><span data-t="agua_outflow_carga"></span>
+          <input type="range" id="agua-carga-h" min="60" max="400" step="10"><output id="agua-carga-h-valor" class="largo"></output>
+        </label>
+        <p class="sub" data-t="agua_outflow_nota"></p>
       </div>
       <div id="agua-aqua" hidden>
+        <p class="sub aviso-l" id="aqua-avisos" hidden></p>
         <label class="campo empilhado"><span data-t="aqua_pneu"></span>
           <select id="aqua-pneu">
             <option value="novo" data-t="aqua_pneu_novo"></option>
@@ -170,9 +204,27 @@
         <label class="campo linha dupla"><span data-t="aqua_sulco"></span>
           <input type="range" id="aqua-sulco" min="0" max="10" step="0.1"><output id="aqua-sulco-valor" class="largo"></output>
         </label>
-        <label class="campo linha dupla"><span data-t="aqua_lamina"></span>
+        <label class="campo empilhado"><span data-t="aqua_fonte"></span>
+          <select id="aqua-fonte">
+            <option value="manual" data-t="aqua_fonte_manual"></option>
+            <option value="chuva" data-t="aqua_fonte_chuva"></option>
+          </select>
+        </label>
+        <label class="campo linha dupla" id="aqua-lamina-campo"><span data-t="aqua_lamina"></span>
           <input type="range" id="aqua-lamina" min="0.5" max="10" step="0.1"><output id="aqua-lamina-valor" class="largo"></output>
         </label>
+        <div id="aqua-chuva-controles" hidden>
+          <label class="campo linha dupla"><span data-t="agua_intensidade"></span>
+            <input type="range" id="aqua-chuva" min="5" max="200" step="5"><output id="aqua-chuva-valor" class="largo"></output>
+          </label>
+          <label class="campo linha dupla"><span data-t="aqua_drenagem"></span>
+            <input type="range" id="aqua-drenagem" min="1" max="30" step="0.5"><output id="aqua-drenagem-valor" class="largo"></output>
+          </label>
+          <label class="campo linha dupla"><span data-t="aqua_declividade"></span>
+            <input type="range" id="aqua-declividade" min="0.5" max="8" step="0.1"><output id="aqua-declividade-valor" class="largo"></output>
+          </label>
+          <p class="sub" data-t="aqua_chuva_nota"></p>
+        </div>
         <label class="campo linha dupla"><span data-t="aqua_velocidade"></span>
           <input type="range" id="aqua-velocidade" min="20" max="160" step="1"><output id="aqua-velocidade-valor" class="largo"></output>
         </label>
@@ -218,6 +270,31 @@
           <option value="winkler" data-t="borracha_modelo_winkler"></option>
         </select>
       </label>
+      <div id="borracha-camada-bloco">
+        <label class="campo empilhado"><span data-t="borracha_camada_tipo"></span>
+          <select id="borracha-camada-tipo">
+            <option value="meio" data-t="borracha_camada_meio"></option>
+            <option value="camada" data-t="borracha_camada_finita"></option>
+          </select>
+        </label>
+        <label class="campo linha dupla" id="borracha-camada-campo" hidden><span data-t="borracha_camada"></span>
+          <input type="range" id="borracha-camada" min="0.5" max="30" step="0.5"><output id="borracha-camada-valor" class="largo"></output>
+        </label>
+      </div>
+      <label class="campo marcar"><input type="checkbox" id="borracha-agua"><span data-t="borracha_agua"></span></label>
+      <div id="borracha-agua-controles" hidden>
+        <label class="campo linha dupla"><span data-t="aqua_lamina"></span>
+          <input type="range" id="borracha-lamina" min="0.1" max="10" step="0.1"><output id="borracha-lamina-valor" class="largo"></output>
+        </label>
+        <label class="campo linha dupla"><span data-t="aqua_velocidade"></span>
+          <input type="range" id="borracha-vel" min="0" max="160" step="1"><output id="borracha-vel-valor" class="largo"></output>
+        </label>
+        <label class="campo linha dupla"><span data-t="aqua_sulco"></span>
+          <input type="range" id="borracha-sulco" min="0" max="10" step="0.1"><output id="borracha-sulco-valor" class="largo"></output>
+        </label>
+        <p class="sub" data-t="borracha_agua_nota"></p>
+        <p class="sub aviso-l" id="borracha-agua-fora" data-t="borracha_agua_fora" hidden></p>
+      </div>
       <p class="sub estado-calculo" id="borracha-estado"></p>
       <label class="campo empilhado"><span data-t="borracha_vista"></span>
         <select id="borracha-vista">
@@ -229,6 +306,14 @@
       <table id="tabela-borracha"></table>
       <h3 data-t="borracha_abbott"></h3>
       <canvas id="grafico-borracha" class="grafico" width="288" height="180"></canvas>
+      <h3 data-t="borracha_res_titulo"></h3>
+      <canvas id="grafico-borracha-res" class="grafico" width="288" height="190"></canvas>
+      <p class="sub" data-t="borracha_res_nota"></p>
+      <div id="borracha-agua-grafico" hidden>
+        <h3 data-t="borracha_agua_titulo"></h3>
+        <canvas id="grafico-borracha-agua" class="grafico" width="288" height="200"></canvas>
+        <p class="sub" data-t="borracha_agua_grafico_nota"></p>
+      </div>
       <p class="sub" data-t="borracha_abbott_nota"></p>
       <p class="sub limite" data-t="borracha_limite"></p>
     </div>
@@ -264,21 +349,54 @@
         </select>
       </label>
       <table id="tabela-sl"></table>
+      <h3 data-t="janela_titulo"></h3>
+      <p class="sub" data-t="janela_nota"></p>
+      <label class="campo linha dupla"><span data-t="janela_min"></span>
+        <input type="range" id="janela-min" min="0" max="5" step="1"><output id="janela-min-valor" class="largo"></output>
+      </label>
+      <label class="campo linha dupla"><span data-t="janela_max"></span>
+        <input type="range" id="janela-max" min="0" max="5" step="1"><output id="janela-max-valor" class="largo"></output>
+      </label>
+      <table id="tabela-janela"></table>
+      <p class="sub" data-t="janela_nota2"></p>
       <p class="sub limite" data-t="filtros_limite"></p>
     </div>
 
     <div data-aba="pendulo">
       <h3 data-t="aba_pendulo"></h3>
       <p class="sub" data-t="pendulo_explica"></p>
+      <h3 data-t="pendulo_h_norma"></h3>
       <label class="campo linha dupla"><span data-t="pendulo_e"></span>
-        <input type="range" id="pendulo-e" min="1" max="12" step="0.5">
+        <input type="range" id="pendulo-e" min="2.46" max="3.61" step="0.01">
         <output id="pendulo-e-valor" class="largo"></output>
       </label>
       <label class="campo linha dupla"><span data-t="pendulo_tan"></span>
-        <input type="range" id="pendulo-tan" min="0" max="0.8" step="0.05">
+        <input type="range" id="pendulo-tan" min="0.100" max="0.132" step="0.001">
         <output id="pendulo-tan-valor" class="largo"></output>
       </label>
       <p class="sub" data-t="pendulo_tan_nota"></p>
+      <h3 data-t="pendulo_h_suposto"></h3>
+      <label class="campo empilhado"><span data-t="pendulo_visco"></span>
+        <select id="pendulo-visco">
+          <option value="zener" data-t="pendulo_visco_zener"></option>
+          <option value="kv" data-t="pendulo_visco_kv"></option>
+        </select>
+      </label>
+      <label class="campo linha dupla"><span data-t="pendulo_freb"></span>
+        <input type="range" id="pendulo-freb" min="0.7" max="2.48" step="0.01"><output id="pendulo-freb-valor" class="largo"></output>
+      </label>
+      <label class="campo linha dupla" id="pendulo-razao-campo"><span data-t="pendulo_razao"></span>
+        <input type="range" id="pendulo-razao" min="0.3" max="2.48" step="0.01"><output id="pendulo-razao-valor" class="largo"></output>
+      </label>
+      <p class="sub" id="pendulo-khz"></p>
+      <p class="sub aviso-l" id="pendulo-kv-aviso" data-t="pendulo_kv_aviso" hidden></p>
+      <p class="sub" data-t="pendulo_suposto_nota"></p>
+      <label class="campo empilhado"><span data-t="pendulo_janela"></span>
+        <select id="pendulo-janela">
+          <option value="3d" data-t="pendulo_janela_3d"></option>
+          <option value="nativo" data-t="pendulo_janela_nativo"></option>
+        </select>
+      </label>
       <label class="campo linha dupla"><span data-t="pendulo_pos"></span>
         <input type="range" id="pendulo-pos" min="0" max="1" step="0.005">
       </label>
@@ -304,7 +422,69 @@
         </select>
       </label>
       <p class="sub" data-t="pendulo_resultado"></p>
+      <h3 data-t="ifi_titulo"></h3>
+      <canvas id="grafico-ifi" class="grafico" width="288" height="200"></canvas>
+      <label class="campo linha dupla"><span data-t="ifi_a"></span>
+        <input type="range" id="ifi-a" min="0" max="0.1" step="0.0002"><output id="ifi-a-valor" class="largo"></output>
+      </label>
+      <label class="campo linha dupla"><span data-t="ifi_b"></span>
+        <input type="range" id="ifi-b" min="0.004" max="0.012" step="0.0001"><output id="ifi-b-valor" class="largo"></output>
+      </label>
+      <table id="tabela-ifi"></table>
+      <p class="sub" data-t="ifi_nota"></p>
       <p class="sub limite" data-t="pendulo_limite"></p>
+    </div>
+
+    <div data-aba="series">
+      <h3 data-t="aba_series"></h3>
+      <p class="sub" data-t="series_explica"></p>
+      <label class="campo empilhado"><span data-t="series_serie"></span>
+        <select id="series-serie">
+          <option value="contato_pressao" data-t="series_contato_pressao"></option>
+          <option value="contato_e" data-t="series_contato_e"></option>
+          <option value="aqua_lamina" data-t="series_aqua_lamina"></option>
+          <option value="aqua_pressao" data-t="series_aqua_pressao"></option>
+          <option value="pendulo_h0" data-t="series_pendulo_h0"></option>
+          <option value="mc_contato" data-t="series_mc_contato"></option>
+        </select>
+      </label>
+      <p class="sub" id="series-fixo"></p>
+      <table id="tabela-series"></table>
+      <p><button id="series-baixar" type="button" data-t="series_baixar"></button> <button id="series-copiar" type="button" data-t="series_copiar"></button></p>
+      <textarea id="series-csv" readonly rows="5" aria-label="CSV"></textarea>
+      <p class="sub limite" data-t="series_limite"></p>
+    </div>
+
+    <div data-aba="atrito">
+      <h3 data-t="aba_atrito"></h3>
+      <p class="sub aviso-l" data-t="atrito_aviso"></p>
+      <p class="sub" data-t="atrito_explica"></p>
+      <label class="campo empilhado"><span data-t="atrito_espectro"></span>
+        <select id="atrito-espectro">
+          <option value="1d" data-t="atrito_espectro_1d"></option>
+          <option value="sl5" data-t="atrito_espectro_sl5"></option>
+        </select>
+      </label>
+      <label class="campo linha dupla"><span data-t="atrito_v"></span>
+        <input type="range" id="atrito-v" min="0" max="4.3" step="0.02"><output id="atrito-v-valor" class="largo"></output>
+      </label>
+      <label class="campo linha dupla"><span data-t="atrito_sigma"></span>
+        <input type="range" id="atrito-sigma" min="-2.3" max="0.3" step="0.01"><output id="atrito-sigma-valor" class="largo"></output>
+      </label>
+      <label class="campo linha dupla"><span data-t="atrito_q1x"></span>
+        <input type="range" id="atrito-q1x" min="1" max="30" step="1"><output id="atrito-q1x-valor" class="largo"></output>
+      </label>
+      <label class="campo marcar"><input type="checkbox" id="atrito-selado"><span data-t="atrito_selado"></span></label>
+      <table id="tabela-atrito"></table>
+      <p class="sub limite" data-t="atrito_limite"></p>
+    </div>
+
+    <div id="bloco-mc">
+      <h3 data-t="mc_titulo"></h3>
+      <label class="campo linha dupla"><span data-t="mc_n"></span>
+        <input type="range" id="mc-n" min="0" max="300" step="20"><output id="mc-n-valor" class="largo"></output>
+      </label>
+      <p class="sub" data-t="mc_nota"></p>
     </div>
 
     <h3 data-t="visualizacao"></h3>
@@ -326,6 +506,11 @@
     <h3 data-t="parametros"></h3>
     <p class="sub" data-t="parametros_nota"></p>
     <table id="tabela-parametros"></table>
+    <div id="bloco-mps" data-aba="superficie">
+      <h3 data-t="mps_titulo"></h3>
+      <p class="sub" data-t="mps_nota"></p>
+      <table id="tabela-mps"></table>
+    </div>
   </aside>
 </main>
 

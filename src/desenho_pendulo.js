@@ -39,17 +39,24 @@ function desenharSapata(cv, d) {
   ctx.beginPath(); ctx.moveTo(X(x0), mT); ctx.lineTo(X(x0 + Lc), mT);
   for (let i = s.m - 1; i >= 0; i--) ctx.lineTo(X((s.inicio + i) * dx), Y(face(i)));
   ctx.closePath(); ctx.fillStyle = K.borracha; ctx.fill();
-  if (s.agua) {                                       // filme d'água (exagerado na escala vertical) fora das manchas de contato
-    const hv = Math.max(s.agua.h0_mm, 2.5 / sy);
-    ctx.fillStyle = K.agua; ctx.globalAlpha = 0.55;
-    for (let j = a; j < b; j++) {
-      const i = j - s.inicio, sob = i >= 0 && i < s.m;
-      if (sob && s.p[i] > 0) continue;
-      const topo = sob ? Math.min(z[j] + hv, face(i)) : z[j] + hv;
-      if (topo <= z[j]) continue;
-      ctx.beginPath(); ctx.moveTo(X(j * dx), Y(z[j])); ctx.lineTo(X(j * dx), Y(topo)); ctx.lineTo(X((j + 1) * dx), Y(topo)); ctx.lineTo(X((j + 1) * dx), Y(z[j + 1])); ctx.closePath(); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
+  if (s.agua) {
+    // Água: enche os vales entre os picos do trecho desenhado (nível = o menor dos picos mais altos de cada lado) e
+    // deixa um filme sobre o resto; sob a sapata não passa da face da borracha. É ilustração de onde a água fica:
+    // o modelo só usa o filme sobre as manchas de contato (em 3D parte desta água escoaria pelos lados).
+    const n = b - a + 1, esq = new Float64Array(n), dir = new Float64Array(n), hv = Math.max(s.agua.h0_mm, 2.5 / sy);
+    for (let k = 0; k < n; k++) esq[k] = Math.max(k ? esq[k - 1] : -Infinity, z[a + k]);
+    for (let k = n - 1; k >= 0; k--) dir[k] = Math.max(k < n - 1 ? dir[k + 1] : -Infinity, z[a + k]);
+    const topo = (k) => {
+      const j = a + k, i = j - s.inicio, sob = i >= 0 && i < s.m;
+      let w = Math.max(Math.min(esq[k], dir[k]), z[j] + hv);
+      if (sob) w = s.p[i] > 0 ? z[j] : Math.min(w, face(i));
+      return Math.max(w, z[j]);
+    };
+    ctx.fillStyle = K.agua; ctx.globalAlpha = 0.6; ctx.beginPath();
+    ctx.moveTo(X(a * dx), Y(topo(0)));
+    for (let k = 1; k < n; k++) ctx.lineTo(X((a + k) * dx), Y(topo(k)));
+    for (let k = n - 1; k >= 0; k--) ctx.lineTo(X((a + k) * dx), Y(z[a + k]));
+    ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
   }
   let pmax = 0;
   for (let i = 0; i < s.m; i++) pmax = Math.max(pmax, s.p[i]);

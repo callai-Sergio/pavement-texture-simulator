@@ -9,6 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -91,6 +92,7 @@ def test_agua_sob_a_borracha(pagina):
     ao_longo = numero(valor_da_linha(dom, "tabela-agua", "Equivalent gap, along")[0])
     atraves = numero(valor_da_linha(dom, "tabela-agua", "Equivalent gap, across")[0])
     assert 1 < ao_longo < 2000 and 1 < atraves < 2000
+    assert re.search(r"\d ?(s|min|h)$", valor_da_linha(dom, "tabela-agua", "Virtual outflow time")[0])     # ensaio virtual de outflow
 
 
 def test_comparacao_lado_a_lado(pagina):
@@ -207,6 +209,110 @@ def test_pendulo_molhado_mostra_contato_seco(pagina):
 
 def test_aquaplanagem_dos_dois_pavimentos(pagina):
     dom = abrir(pagina, "lang=en&aba=agua&modo=aquaplanagem&sup=8&comparar=12&vel=95")
-    pa, iso = (numero(v) for v in valor_da_linha(dom, "tabela-agua", "Hydroplaning speed"))
+    pa, iso = (numero(v) for v in valor_da_linha(dom, "tabela-agua", "Hydroplaning onset"))
     assert 60 < iso < pa < 140                            # PA 1 tem muito mais textura que ISO 1
-    assert valor_da_linha(dom, "tabela-agua", "At the chosen speed") == ["contact", "hydroplanes"]
+    assert all("± 8" in v for v in valor_da_linha(dom, "tabela-agua", "Hydroplaning onset"))
+    assert valor_da_linha(dom, "tabela-agua", "At the chosen speed") == ["within the ±8 band", "within the ±8 band"]
+    assert "Porous asphalt" in dom and "Film below 2.4 mm" in dom                       # avisos: PA e lâmina de 2 mm
+    chuva = abrir(pagina, "lang=en&aba=agua&modo=aquaplanagem&sup=8&comparar=12&fonte=chuva&chuva_aqua=100&drenagem=10&declividade=2")
+    l_pa, l_iso = (numero(v) for v in valor_da_linha(chuva, "tabela-agua", "Film above the texture"))
+    assert 0 <= l_pa < l_iso                              # mais textura: mais água fica dentro dela
+
+
+def test_pneu_na_pista_molhada_contato_cai_com_a_velocidade(pagina):
+    contato = {}
+    for v in (0, 60, 120):
+        dom = abrir(pagina, f"lang=en&aba=borracha&modelo=winkler&sup=8&molhado=1&lamina=2&vel={v}", tempo_ms=15000)
+        contato[v] = numero(valor_da_linha(dom, "tabela-borracha", "Real contact, share")[0])
+        seco = numero(valor_da_linha(dom, "tabela-borracha", "Dry contact")[0])
+        assert 0 <= seco <= contato[v] + 1e-9
+    vp = numero(valor_da_linha(dom, "tabela-borracha", "Hydroplaning onset")[0])
+    assert vp < 120 and contato[0] > contato[60] > contato[120] == 0       # acima de Vp: aquaplanagem, nenhum contato
+
+
+def test_aba_atrito_psd_seco_selado_e_tabela_de_pontos(pagina):
+    dom = abrir(pagina, "lang=en&aba=atrito&sup=8&comparar=12&selado=1", tempo_ms=20000)
+    assert "Not validated against measurement; does not predict SRT" in dom
+    seco = [numero(v) for v in valor_da_linha(dom, "tabela-atrito", "Dry μ (3D patch)")]
+    selado = [numero(v) for v in valor_da_linha(dom, "tabela-atrito", "Wet μ, sealed pools")]
+    assert all(0 < m <= s for m, s in zip(selado, seco))
+    assert all(numero(v) > 0 for v in valor_da_linha(dom, "tabela-atrito", "Hysteresis μ"))
+    sup = abrir(pagina, "lang=en&aba=superficie&sup=8")
+    linhas = [valor_da_linha(sup, "tabela-mps", f"MP{k}")[0] for k in range(1, 6)]
+    assert all(v.startswith("Sq ") and "H " in v for v in linhas) and sum("◄" in v for v in linhas) == 1
+
+
+def test_borracha_camada_finita_e_malha_citada(pagina):
+    meio = abrir(pagina, "lang=en&aba=borracha&sup=8", tempo_ms=30000)
+    fina = abrir(pagina, "lang=en&aba=borracha&sup=8&camada=1", tempo_ms=30000)
+    assert "mm grid)" in meio                                                    # a fração de contato cita a malha
+    a = numero(valor_da_linha(meio, "tabela-borracha", "Real contact, share")[0])
+    b = numero(valor_da_linha(fina, "tabela-borracha", "Real contact, share")[0])
+    assert 0 < b < a                                                             # camada incompressível fina: mais rígida, menos contato
+
+
+def test_curva_ifi_na_aba_pendulo(pagina):
+    dom = abrir(pagina, "lang=en&aba=pendulo&sup=8&comparar=12", tempo_ms=40000)
+    sp = [numero(v) for v in valor_da_linha(dom, "tabela-ifi", "Speed constant Sp")]
+    f60 = [numero(v) for v in valor_da_linha(dom, "tabela-ifi", "F60")]
+    assert sp[0] > sp[1] > 14.2 and all(0.05 < f < 1 for f in f60)             # PA 1 tem mais macrotextura que ISO 1
+    assert "Not validated on these pavements" in dom
+
+
+def test_bandas_de_monte_carlo_nas_tabelas(pagina):
+    dom = abrir(pagina, "lang=en&aba=pendulo&sup=8", tempo_ms=60000)
+    banda = valor_da_linha(dom, "tabela-pendulo", "μ_h: median")[0]
+    med, p5, p95 = (float(x.replace(",", ".")) for x in re.findall(r"\d+[.,]\d+", banda))
+    cmin, cmax = (float(x.replace(",", ".")) for x in re.findall(r"\d+[.,]\d+", valor_da_linha(dom, "tabela-pendulo", "μ_h: range corners")[0]))
+    assert p5 <= med <= p95 and cmin <= cmax and cmin <= p5 + 0.02 and cmax >= p95 - 0.02
+    assert "variation allowed by the slider standard + assumptions" in dom
+    aqua = abrir(pagina, "lang=en&aba=agua&modo=aquaplanagem&sup=8")
+    v = [float(x) for x in re.findall(r"\d+", valor_da_linha(aqua, "tabela-agua", "Onset with pressure")[0])]
+    assert v[1] < v[0] < v[2]
+
+
+def test_janela_de_escala_alimenta_os_modelos(pagina):
+    base = abrir(pagina, "lang=en&aba=borracha&modelo=winkler&sup=8", tempo_ms=15000)
+    jan = abrir(pagina, "lang=en&aba=borracha&modelo=winkler&sup=8&jmin=2.5&jmax=8", tempo_ms=15000)
+    a = numero(valor_da_linha(base, "tabela-borracha", "Real contact, share")[0])
+    b = numero(valor_da_linha(jan, "tabela-borracha", "Real contact, share")[0])
+    info = lambda dom: re.search(r'id="info-medicao">([^<]*)', dom).group(1)
+    assert b > a and "scale window λ 2.50–8.0 mm" in info(jan) and "scale window" not in info(base)     # superfície mais lisa: mais contato
+    filt = abrir(pagina, "lang=en&aba=filtros&sup=8&jmin=1", tempo_ms=20000)
+    sq = numero(valor_da_linha(filt, "tabela-janela", "Sq of the patch in the window")[0])
+    assert 0 < sq < 0.6 and numero(valor_da_linha(filt, "tabela-janela", "Spectrum anisotropy")[0]) > 0
+    assert numero(valor_da_linha(filt, "tabela-cadeia", "Official MPD")[0]) == pytest.approx(1.402, abs=0.001)   # o MPD não muda com a janela
+    assert "scale window λ 1.00–∞ mm" in info(filt)
+
+
+def _csv_da_serie(dom):
+    import html
+    m = re.search(r'<textarea id="series-csv"[^>]*>(.*?)</textarea>', dom, re.S)
+    assert m
+    linhas = html.unescape(m.group(1)).strip().splitlines()
+    return [l for l in linhas if l.startswith("#")], [l for l in linhas if not l.startswith("#")]
+
+
+def test_series_varredura_tabela_e_csv(pagina):
+    dom = abrir(pagina, "lang=en&aba=series&sup=8&comparar=12&serie=aqua_lamina", tempo_ms=20000)
+    coment, dados = _csv_da_serie(dom)
+    assert len(coment) == 2 and "Hydroplaning onset" in coment[0]
+    cab = dados[0].split('","')
+    assert len(cab) == 17 and "PA 1" in dados[0] and "ISO 4" in dados[0]         # x + os 16 pavimentos
+    m = np.array([[float(v) for v in l.split(",")] for l in dados[1:]])
+    assert m.shape == (12, 17) and m[0, 0] == pytest.approx(0.5) and m[-1, 0] == pytest.approx(10)
+    assert (np.diff(m[:, 1:], axis=0) < 0).all()                                 # mais água: aquaplana antes, em todos
+    tab = re.search(r'<table id="tabela-series">(.*?)</table>', dom, re.S).group(1)
+    assert tab.count("<tr>") == 13 and "PA 1" in tab and "ISO 1" in tab          # cabeçalho + 12 linhas, só os mostrados
+    contato = abrir(pagina, "lang=en&aba=series&sup=8&serie=contato_pressao", tempo_ms=20000)
+    c = np.array([[float(v) for v in l.split(",")] for l in _csv_da_serie(contato)[1][1:]])
+    assert (np.diff(c[:, 1:], axis=0) > 0).all() and c[:, 1:].max() <= 100       # mais pressão: mais contato
+
+
+def test_series_monte_carlo_com_dois_parametros_incertos(pagina):
+    dom = abrir(pagina, "lang=en&aba=series&sup=8&serie=mc_contato", tempo_ms=30000)
+    coment, dados = _csv_da_serie(dom)
+    assert dados[0].startswith("pavimento,mediana_%,p5,p95,canto_min,canto_max") and len(dados) == 17
+    for l in dados[1:]:
+        med, p5, p95, cmin, cmax = (float(v) for v in l.split(",")[1:])
+        assert cmin <= p5 <= med <= p95 <= cmax                                  # função monótona em P e E: os cantos contêm a banda

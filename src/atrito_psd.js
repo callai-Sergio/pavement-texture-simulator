@@ -61,10 +61,38 @@ function atritoPersson(o) {
   return { mu: ac[nq - 1], area: P[nq - 1], q: Array.from(q), mu_acumulado: Array.from(ac), P: Array.from(P), G: Array.from(G) };
 }
 
+// Espectro 2D isotrópico a partir do espectro 1D de perfis (o que o TextureLab mede no sentido da via, sem filtro).
+// Para superfície isotrópica, C1D(q) = ∫ dq_y C2D(√(q² + q_y²)) (C1D de dois lados, ∫ C1D dq = variância). Se, em torno
+// de q, C2D ∝ q^(−2(H+1)), então C1D ∝ q^(−(1+2H)) e
+//     C2D(q) = C1D(q) / ( q · √π · Γ(H + ½) / Γ(H + 1) ),      H = (−s − 1)/2,  s = d ln C1D / d ln q  (inclinação local).
+// Exata para lei de potência; aproximação de lei de potência local onde o espectro se curva (erro medido em teste).
+function lnGama(x) {                                         // Lanczos (g = 7, n = 9)
+  const c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059,
+    12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  if (x < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * x)) - lnGama(1 - x);
+  x -= 1;
+  let a = c[0];
+  const t = x + 7.5;
+  for (let i = 1; i < 9; i++) a += c[i] / (x + i);
+  return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+}
+function espectro2DDe1D(q, C1) {
+  const n = q.length, lq = q.map(Math.log), lc = C1.map((v) => Math.log(Math.max(v, 1e-300))), C2 = new Array(n), H = new Array(n);
+  for (let i = 0; i < n; i++) {
+    const a = Math.max(0, i - 2), b = Math.min(n - 1, i + 2);              // inclinação local por mínimos quadrados em 5 pontos
+    let sx = 0, sy = 0, sxx = 0, sxy = 0;
+    for (let k = a; k <= b; k++) { sx += lq[k]; sy += lc[k]; sxx += lq[k] * lq[k]; sxy += lq[k] * lc[k]; }
+    const m = b - a + 1, s = (sxy - sx * sy / m) / (sxx - sx * sx / m);
+    H[i] = Math.min(Math.max((-s - 1) / 2, -0.4), 2);                     // Γ(H + ½) exige H > −½
+    C2[i] = C1[i] / (q[i] * Math.sqrt(Math.PI) * Math.exp(lnGama(H[i] + 0.5) - lnGama(H[i] + 1)));
+  }
+  return { q: Array.from(q), C: C2, H_local: H };
+}
+
 // Função erro (Abramowitz & Stegun 7.1.26, erro < 1,5·10⁻⁷).
 function erf(x) {
   const s = x < 0 ? -1 : 1, a = Math.abs(x), t = 1 / (1 + 0.3275911 * a);
   return s * (1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-a * a));
 }
 
-if (typeof module !== "undefined") module.exports = { criarEspectro, atritoPersson, erf };
+if (typeof module !== "undefined") module.exports = { criarEspectro, atritoPersson, erf, espectro2DDe1D, lnGama };

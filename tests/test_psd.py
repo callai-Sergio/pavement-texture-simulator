@@ -147,7 +147,9 @@ def test_acrescentar_psd_todos_os_pontos_e_nada_que_identifique(tmp_path):
             pasta = res / trecho / f"{trecho}_{rev}_{mp}_20010101"
             pasta.mkdir(parents=True)
             np.savez(pasta / "visualizacao.npz", SL5_previa=autoafim(64, 256, 0.6, seed=k) * 30)
-            (pasta / "resumo.json").write_text(json.dumps({"dx_mm": 0.011}))
+            (pasta / "resumo.json").write_text(json.dumps({"dx_mm": 0.011, "H_macro": 0.61 + 0.01 * k}))
+            f = np.linspace(1 / 90, 45, 4000)                                    # espectro 1D "oficial": lei de potência com H = 0,6
+            (pasta / "psd_media.csv").write_text("f_por_mm,lambda_mm,PSD_mm3\n" + "\n".join(f"{x},{1 / x},{1e-3 * x ** -2.2}" for x in f))
             arquivos.append({"arquivo": pasta.name + ".laz", "trecho": trecho, "revestimento": rev, "mp": mp, "data": "20010101",
                              "pasta": str(pasta.relative_to(res)), "status": "ok", "visualizacao": True})
     (res / "projeto.json").write_text(json.dumps({"config": {"preview_step": 8}, "arquivos": arquivos}))
@@ -159,10 +161,43 @@ def test_acrescentar_psd_todos_os_pontos_e_nada_que_identifique(tmp_path):
     assert [m["mp"] for m in novo["superficies"][1]["psd_medicoes"]] == ["MP1", "MP2"]
     assert novo["superficies"][2]["psd_medicoes"] == []                       # sem par na chave: lista vazia
     m = novo["superficies"][0]["psd_medicoes"][0]
-    assert set(m) == {"mp", "sq_mm", "hurst", "q", "C"} and len(m["q"]) == len(m["C"]) > 20 and 0.3 < m["hurst"] < 0.9
+    assert set(m) == {"mp", "sq_mm", "hurst", "hurst_sl5", "q", "C", "q1d", "C1d"} and len(m["q"]) == len(m["C"]) > 20
+    assert m["hurst"] == 0.61 and 0.3 < m["hurst_sl5"] < 0.9                     # hurst = H_macro oficial; o do SL5 fica à parte
+    q1, c1 = np.array(m["q1d"]), np.array(m["C1d"])                              # 1D em faixas: q = 2πf, C1d = PSD/(4π)
+    assert len(q1) > 30 and q1[0] >= 2 * np.pi / 90 * 0.999 and q1[-1] <= 2 * np.pi / 0.05 * 1.001
+    assert np.allclose(c1, 1e-3 * (q1 / (2 * np.pi)) ** -2.2 / (4 * np.pi), rtol=0.03)
+    assert np.polyfit(np.log(q1), np.log(c1), 1)[0] == pytest.approx(-(1 + 2 * 0.6), abs=0.01)
     texto = json.dumps(novo)
     for proibido in ["Z05", "Z03", "PA08", "SMA11", "2001", ".laz", "Resultados"]:
         assert proibido not in texto, proibido
     assert "psd_medicoes" not in publico["superficies"][0]                    # não altera a entrada
     with pytest.raises(SystemExit):                                           # privado dentro do repositório: recusa
         ap.main([str(tmp_path / "p.json"), "--chave", str(ap.RAIZ / "dados" / "c.csv"), "--resultados", str(res)])
+
+
+def test_pacote_publico_hurst_igual_ao_h_macro_oficial_e_espectros_coerentes():
+    """Alinhamento com o TextureLab (nível A): no ponto mostrado, o Hurst do pacote é o H_macro oficial, e o espectro 1D
+    oficial convertido para 2D bate com o espectro 2D da superfície SL5 onde os dois valem (λ ≈ 1 a 3 mm)."""
+    pacote = SRC.parent / "dados" / "superficies_publicas.json"
+    if not pacote.exists():
+        pytest.skip("sem o pacote público")
+    d = json.loads(pacote.read_text(encoding="utf-8"))
+    entrada = []
+    for s in d["superficies"]:
+        m = next(x for x in s["psd_medicoes"] if x["mp"] == s["mp"])
+        assert m["hurst"] == pytest.approx(s["parametros"]["H_macro"], abs=6e-4), s["nome"]
+        assert len(s["psd_medicoes"]) == 5 and all("q1d" in x for x in s["psd_medicoes"])
+        entrada.append(m)
+    exe = shutil.which("node")
+    if not exe:
+        pytest.skip("sem Node.js")
+    r = subprocess.run([exe, "-e", "const A = require(process.argv[1] + '/atrito_psd.js'), e = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
+                        "console.log(JSON.stringify(e.map((m) => A.espectro2DDe1D(m.q1d, m.C1d))));", str(SRC)],
+                       input=json.dumps(entrada), capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    razoes = []
+    for m, e2 in zip(entrada, json.loads(r.stdout)):
+        for q in (2.0, 3.0, 5.0):
+            razoes.append(np.exp(np.interp(np.log(q), np.log(e2["q"]), np.log(e2["C"])) - np.interp(np.log(q), np.log(m["q"]), np.log(m["C"]))))
+    razoes = np.array(razoes)
+    assert 0.7 < np.median(razoes) < 1.4 and (razoes > 0.4).all() and (razoes < 2.5).all(), (np.median(razoes), razoes.min(), razoes.max())

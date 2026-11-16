@@ -101,7 +101,7 @@ registrarAba({
         const cc = calcularFiltros(cx), cor = i ? K.pressao : K.destaque, m = (cx.sup.psd_medicoes || []).find((x) => x.mp === cx.sup.mp);
         series.push({ nome: nomeDaSuperficie(cx.sup), cor, pontos: cc.psdBruto.q.map((q, k) => [q, cc.psdBruto.C[k]]) });
         if (cc.psdJanela) series.push({ nome: i ? "" : t("filtros_psd_janela"), cor, tracejado: true, pontos: cc.psdJanela.q.map((q, k) => [q, cc.psdJanela.C[k]]) });
-        if (m && !i) series.push({ nome: t("filtros_psd_ponto"), cor: K.suave, fino: true, pontos: m.q.map((q, k) => [q, m.C[k]]) });
+        if (m && m.q1d && !i) { const e2 = espectro2DDe1D(m.q1d, m.C1d); series.push({ nome: t("filtros_psd_ponto"), cor: K.suave, fino: true, pontos: e2.q.map((q, k) => [q, e2.C[k]]) }); }
       });
       const j = estado.janela;
       desenharCurvas(el("tela-psd"), { series, logX: true, logY: true, x: t("atrito_eixo_q"), y: "C(q) (mm⁴)",
@@ -150,6 +150,7 @@ registrarAba({
     el("janela-max").value = JANELA_MAX.indexOf(j.max); el("janela-max-valor").textContent = j.max > 0 ? num(j.max, 1) + " mm" : t("filtros_sem");
     cabecalho(tj);
     linha(tj, t("janela_r_sq"), F((c) => (c.psdJanela || c.psdBruto).sq, 3), "mm");
+    linha(tj, t("janela_r_hurst_oficial"), F((c, ctx) => ctx.sup.parametros.H_macro, 2), "");
     linha(tj, t("janela_r_hurst"), F((c) => c.psdBruto.hurst, 2), "");
     linha(tj, t("janela_r_anis"), F((c) => c.psdBruto.anisotropia, 2), "");
     linha(tj, t("janela_r_inclinacao"), F((c) => num(c.inclinacao[0], 3) + " / " + num(c.inclinacao[1], 3)), "%");

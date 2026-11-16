@@ -134,7 +134,7 @@ Python/NumPy/SciPy, uma solução analítica conhecida ou a saída do TextureLab
 montada num Chrome sem interface e conferem cada aba, a comparação lado a lado, o layout de celular e os três
 idiomas.
 
-Estado atual: **110 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
+Estado atual: **112 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
 quando ela é definida.
 
 | Modelo | Referência independente | Tolerância |
@@ -159,6 +159,7 @@ quando ela é definida.
 | Pêndulo viscoelástico (Kelvin–Voigt) | solução fechada em contato total numa senoide | 10⁻⁶ relativo |
 | Pêndulo viscoelástico (Zener/Prony) | solução fechada μ_h = k″(ω)·h²·q·L·b/(2·F); sem braços = Winkler; faixas iguais = um perfil | 0,2 % (2ª ordem no passo); 10⁻⁹ |
 | Espectro de potência C(q), Hurst, anisotropia | Parseval; FFT do NumPy; senoide; ruído autoafim com Hurst conhecido; implementação independente em NumPy na exportação | 10⁻¹⁰; 10⁻⁹; 0,06 em H; 10⁻⁷ |
+| Espectro 1D → 2D | lei de potência (exata); espectro com joelho de forma fechada; 1D oficial × 2D da SL5 nos 16 pavimentos | 10⁻⁶; 3 % longe do joelho; mediana da razão entre 0,7 e 1,4 |
 | Atrito por espectro (Persson) | limite elástico; integral feita à mão; a fórmula integrada com SciPy (quad); selamento em superfícies sintéticas | 10⁻⁴; 0,2 % |
 | Borracha da sapata (faixas normativas) | Gent em Shore 50/55/60; R ↔ tan δ; tan δ analítico do Zener e módulo complexo em NumPy; calibração em f_reb | 0,05 MPa; 0,001; 10⁻¹⁰ |
 | Filme espremido (pêndulo molhado) | integração numérica da equação de Reynolds (SciPy, LSODA) | 10⁻⁶ relativo |
@@ -547,9 +548,25 @@ Hurst sai da inclinação de log C × log q (C ∝ q^(−2(H+1))), entre q = 1,5
 a página cresceu 0,06 MB). A aba Superfície mostra Sq e H dos cinco pontos, o que deixa ver a variação dentro do
 trecho que o 3D de um ponto só não mostra.
 
-**Confere com o TextureLab (nível A).** O Sq calculado aqui sobre a superfície SL5 inteira reproduz o SL5_Sq oficial:
-PA 1 (MP2) 0,4543 contra 0,4542 mm; ISO 1 (MP4) 0,2365 contra 0,2365 mm. O Hurst **não** é o H_macro do TextureLab:
-método e faixa de comprimentos de onda são diferentes (PA 1: 0,62 aqui, 0,68 no TextureLab).
+**Alinhado com o TextureLab (nível A).**
+- **Sq:** o calculado aqui sobre a superfície SL5 inteira reproduz o SL5_Sq oficial: PA 1 (MP2) 0,4543 contra
+  0,4542 mm; ISO 1 (MP4) 0,2365 contra 0,2365 mm.
+- **Hurst:** o simulador usa e mostra o **H_macro oficial** do TextureLab (PA 1: 0,685; ISO 1: 0,352), lido do resumo de
+  cada medição. Um teste confere que o valor do pacote é o oficial nos 16 pavimentos.
+- **Espectro:** o pacote traz também o espectro 1D oficial do TextureLab de cada um dos 80 pontos (Welch no sentido da
+  via, linhas na resolução nativa, **sem filtro**, λ de 0,05 a 90 mm), em 45 faixas.
+
+**Por que havia dois valores de Hurst.** A inclinação do espectro 2D da superfície SL5 (λ de 0,5 a 4 mm) dá outro
+número (PA 1: 0,62; ISO 1: 0,44), porque o dado é filtrado, o espectro é 2D e a faixa de ajuste é mais curta. O
+espectro de um pavimento não é uma reta em log–log, então faixas diferentes dão inclinações diferentes. Esse valor
+continua no pacote como `hurst_sl5` e aparece na aba Filtros rotulado como "inclinação do recorte SL5", só para
+comparação.
+
+**Do espectro 1D ao 2D.** Os modelos precisam do espectro 2D. Para superfície isotrópica, C1D(q) = ∫ dq_y C2D, e com
+lei de potência local C2D(q) = C1D(q)/(q·√π·Γ(H + ½)/Γ(H + 1)), com H tirado da inclinação local. A conversão é exata
+para lei de potência (10⁻⁶) e erra menos de 3 % longe de um joelho do espectro (até 35 % em cima dele). Checagem
+cruzada com dados reais: entre λ = 1,3 e 3 mm, onde os dois espectros valem, o 1D oficial convertido bate com o 2D da
+superfície SL5 (PA 1 em λ = 2 mm: 1,02·10⁻³ contra 1,04·10⁻³ mm⁴), embora venham de caminhos de cálculo independentes.
 
 **Verificação (nível B).**
 - Parseval: Σ C·Δq_x·Δq_y = variância, a 10⁻¹⁰ sem janela.
@@ -574,21 +591,22 @@ textura deforma a borracha na frequência ω = q·v:
     μ = ½ ∫ dq q³ C(q) P(q) ∫ dφ cos φ · Im[ E(q v cos φ) / ((1 − ν²) σ0) ]
     P(q) = erf(1/(2√G)),   G(q) = ⅛ ∫ dq′ q′³ C(q′) ∫ dφ |E(q′ v cos φ)/((1 − ν²) σ0)|²
 
-Entram o espectro C(q) do ponto de medição (seção 4.9), a borracha da sapata (faixa normativa e Zener, seção 4.5), a
+Entram o espectro do ponto de medição (por padrão o 1D oficial do TextureLab convertido para 2D, de λ = 20 mm a 0,05 mm; como opção, o 2D da superfície SL5; seção 4.9), a borracha da sapata (faixa normativa e Zener, seção 4.5), a
 velocidade e a pressão nominal σ0 (suposta: 22,2 N sobre 76,2 × 10 mm = 0,029 MPa). O gráfico de μ acumulado × q
 mostra quais comprimentos de onda mandam.
 
-**Extrapolação.** O espectro medido vai até λ ≈ 0,19 mm. Opcionalmente a página o estende pela lei de potência do
-Hurst, rotulada "extrapolado" e suposta; o μ cresce com ela (PA 1: de 1,80 para 2,16 com fator 10).
+**Extrapolação.** O espectro 1D oficial vai até λ = 0,05 mm (o do SL5, até 0,19 mm). Opcionalmente a página o estende
+pela lei de potência do Hurst oficial, rotulada "extrapolado" e suposta; o μ cresce com ela. Abaixo de λ = 0,5 mm o
+próprio TextureLab marca a faixa como provisória, porque depende da resolução óptica do sensor.
 
 **Molhado: efeito de selamento (Persson et al., 2005).** As poças fechadas do modo "água retida" são preenchidas, o
 espectro é recalculado na superfície preenchida do recorte e o μ é refeito. A página mostra μ seco, μ molhado e a
 razão, que fica entre 0,37 e 0,85 nos 16 pavimentos. Ressalva: na estrada a borracha sela mais poças do que as que
 ficam fechadas num recorte de 32 mm de largura.
 
-**O que os números dizem.** Com os parâmetros padrão, μ fica entre 0,5 e 1,8 e a área de contato na menor escala entre
+**O que os números dizem.** Com os parâmetros padrão e o espectro 1D oficial, μ fica entre 0,6 e 2,2 e a área de contato na menor escala entre
 0,06 e 0,26 %. Os valores absolutos são altos demais para um pêndulo e dependem da dependência suposta da borracha
-com a frequência. Contra o SRT dos 15 pavimentos: r = −0,31 e erro deixando um de fora de 10,2, igual ao desvio do
+com a frequência. Contra o SRT dos 15 pavimentos: r = −0,37 e erro deixando um de fora de 10,0, igual ao desvio do
 SRT (9,9).
 
 **Verificação (nível B).**
@@ -666,7 +684,7 @@ pressão dá mais contato; na série de Monte Carlo os cantos contêm a banda.
 | Tipo | Itens |
 |---|---|
 | **Medido** | alturas da superfície, perfis, parâmetros oficiais do TextureLab, SRT (média do trecho), espectro C(q) dos 80 pontos de medição |
-| **Reproduz o TextureLab** | passa-baixa ISO 13473-1, MSD, MPD (dentro da amostra de 5 perfis), Sq da superfície SL5 inteira (pelo espectro) |
+| **Reproduz o TextureLab** | passa-baixa ISO 13473-1, MSD, MPD (dentro da amostra de 5 perfis), Sq da superfície SL5 inteira (pelo espectro), Hurst (H_macro oficial) e espectro 1D oficial |
 | **Faixa normativa (derivada)** | E quase estático da borracha da sapata (2,46 a 3,61 MPa, Gent a partir de Shore A 55 ± 5) e tan δ em f_reb (0,100 a 0,132, a partir da resiliência de 66 a 73 %). Fonte da especificação a conferir no texto vigente (EN 13036-4 / ASTM E303) |
 | **Constantes e normas** | geometria e carga do pêndulo (EN 13036-4), viscosidade da água, ETD = 0,2 + 0,8·MPD (ISO 13473-1), filtros (ISO 16610), sulco legal de 1,6 mm |
 | **Ideia não validada (*)** | camada de borracha de espessura finita no contato (derivação conferida nos limites) |
@@ -682,7 +700,7 @@ o teto de cada item: **nível B no máximo**, isto é, o código resolve correta
 
 | Item | O que foi verificado (nível B) | O que falta para o nível C |
 |---|---|---|
-| Atrito por espectro (Persson) e selamento, seção 4.10 | fórmula contra integração independente; limites; tendências | medir o módulo complexo da borracha (DMA) e a microtextura; comparar com atrito medido. Hoje não prevê o SRT (r = −0,31) |
+| Atrito por espectro (Persson) e selamento, seção 4.10 | fórmula contra integração independente; limites; tendências | medir o módulo complexo da borracha (DMA) e a microtextura; comparar com atrito medido. Hoje não prevê o SRT (r = −0,37) |
 | (*) Camada finita no contato, seção 4.3 | os três limites da fórmula; Winkler e meio-espaço | medir a área de contato (filme sensível à pressão) com borracha de espessura conhecida |
 | Referência autoafim do contato, seção 4.3 | A ∝ p com κ entre a teoria e as soluções numéricas | rodar a superfície de referência do Contact-Mechanics Challenge, não disponível offline |
 | Outflow meter virtual, seção 4.4 | placas paralelas: forma fechada e integração numérica | conferir as dimensões na ASTM E2380 e comparar com tempos medidos; o modelo não tem inércia |
@@ -700,7 +718,7 @@ E∞/E0), a extrapolação do espectro além do medido, a altura da microtextura
 
 ```
 python tools/gerar.py dados/superficies_publicas.json -o build/index.html     # página
-pytest tests                                                                   # 110 testes
+pytest tests                                                                   # 112 testes
 TEXTURELAB_PIPELINE=<pasta pipeline do TextureLab> pytest tests/test_filtros.py  # comparação direta com o TextureLab
 ```
 

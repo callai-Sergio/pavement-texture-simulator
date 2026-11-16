@@ -205,9 +205,9 @@ const TEXTOS = {
   mc_r_vp: { pt: "Início com a pressão em ±15 % (suposto)", en: "Onset with pressure within ±15 % (assumed)", de: "Beginn mit Druck in ±15 % (angenommen)" },
   mps_titulo: { pt: "Os pontos de medição do trecho", en: "Measurement points of the section", de: "Messpunkte des Abschnitts" },
   mps_nota: {
-    pt: "Sq (mm) e expoente de Hurst H do espectro de potência da superfície SL5 inteira de cada ponto (C ∝ q^−2(H+1), λ de 0,5 a 4 mm). ◄ é o ponto mostrado em 3D. Mostra a variação dentro do trecho.",
-    en: "Sq (mm) and Hurst exponent H from the power spectrum of the whole SL5 surface of each point (C ∝ q^−2(H+1), λ from 0.5 to 4 mm). ◄ is the point shown in 3D. Shows the variation within the section.",
-    de: "Sq (mm) und Hurst-Exponent H aus dem Leistungsspektrum der gesamten SL5-Oberfläche jedes Punkts (C ∝ q^−2(H+1), λ von 0,5 bis 4 mm). ◄ ist der in 3D gezeigte Punkt. Zeigt die Streuung innerhalb des Abschnitts.",
+    pt: "Sq (mm) da superfície SL5 inteira de cada ponto e expoente de Hurst oficial do TextureLab (H_macro: espectro 1D no sentido da via, sem filtro, λ de 0,5 a 20 mm). ◄ é o ponto mostrado em 3D. Mostra a variação dentro do trecho.",
+    en: "Sq (mm) of the whole SL5 surface of each point and the official TextureLab Hurst exponent (H_macro: 1D spectrum along the road, unfiltered, λ from 0.5 to 20 mm). ◄ is the point shown in 3D. Shows the variation within the section.",
+    de: "Sq (mm) der gesamten SL5-Oberfläche jedes Punkts und der offizielle Hurst-Exponent von TextureLab (H_macro: 1D-Spektrum in Fahrtrichtung, ungefiltert, λ von 0,5 bis 20 mm). ◄ ist der in 3D gezeigte Punkt. Zeigt die Streuung innerhalb des Abschnitts.",
   },
   parametros_nota: {
     pt: "Calculados pelo pipeline na medição inteira e em resolução total, não no recorte.",

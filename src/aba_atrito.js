@@ -1,10 +1,13 @@
 // aba_atrito.js – atrito de histerese pelo espectro de potência (teoria de Persson) e efeito de selamento no molhado.
 // NÃO VALIDADO CONTRA MEDIÇÃO; NÃO PREVÊ O SRT.
-// Endereço: &v_atrito=<mm/s> &sigma0=<MPa> &q1x=<fator de extrapolação> &selado=1
+// Endereço: &v_atrito=<mm/s> &sigma0=<MPa> &q1x=<fator de extrapolação> &selado=1 &espectro=1d|sl5
+// Espectro do ponto: por padrão o 1D OFICIAL do TextureLab (sem filtro, até λ = 0,05 mm), convertido para 2D
+// (espectro2DDe1D); o Hurst é o H_macro oficial. Alternativa: o 2D da superfície SL5.
 // Borracha: a da sapata (faixas normativas e Zener da aba Pêndulo, parametros_sapata.js).
 "use strict";
 
-estado.atrito = { v: PENDULO.v_mm_s, sigma0: PENDULO.forca_N / (PENDULO.largura_mm * PENDULO.contato_mm), q1x: 1, selado: false };
+estado.atrito = { v: PENDULO.v_mm_s, sigma0: PENDULO.forca_N / (PENDULO.largura_mm * PENDULO.contato_mm), q1x: 1, selado: false, espectro: "1d" };
+const LAMBDA_MAX_ATRITO_MM = 20;                     // maior comprimento de onda que entra (faixa "macro" do TextureLab)
 const Q_HURST_PSD = [1.5, 12];
 
 function moduloDaSapata() {
@@ -15,19 +18,27 @@ function moduloDaSapata() {
 // Espectros do contexto (em cache): o do ponto de medição inteiro (pacote) e os do recorte 3D seco e com poças cheias.
 function espectrosAtrito(ctx) {
   const c = ctx.atrito || (ctx.atrito = {});
-  if (c.esp) return c.esp;
+  if (c.esp && c.esp.chave === estado.atrito.espectro) return c.esp;
   const s = ctx.sup, m = (s.psd_medicoes || []).find((x) => x.mp === s.mp) || null;
   const seco = resumirPSD(ctx.z, s.nx, s.ny, s.passo_mm, s.passo_mm, { q_a: Q_HURST_PSD[0], q_b: Q_HURST_PSD[1] });
   const cheia = (ctx.agua && ctx.agua.retida) || preencherBacias(ctx.z, s.nx, s.ny);
   const selado = resumirPSD(cheia, s.nx, s.ny, s.passo_mm, s.passo_mm, { q_a: Q_HURST_PSD[0], q_b: Q_HURST_PSD[1] });
   // Espectro do ponto inteiro (pacote) com a janela de escala aplicada pela transmissão dos filtros.
-  const j = estado.janela, ponto = m && janelaAtiva() ? { ...m, C: m.C.map((v, i) => v * transmissaoJanela(m.q[i], j.min, j.max)) } : m;
-  return (c.esp = { ponto, seco, selado, cheia, hurst: m && m.hurst !== null ? m.hurst : seco.hurst });
+  // 1D oficial convertido para 2D (a partir de λ = 20 mm) ou o 2D da superfície SL5, conforme a escolha.
+  let base = m;
+  const usa1d = m && m.q1d && estado.atrito.espectro === "1d";
+  if (usa1d) {
+    const e2 = espectro2DDe1D(m.q1d, m.C1d), q0 = 2 * Math.PI / LAMBDA_MAX_ATRITO_MM, k = e2.q.findIndex((q) => q >= q0);
+    base = { ...m, q: e2.q.slice(k), C: e2.C.slice(k) };
+  }
+  const j = estado.janela, ponto = base && janelaAtiva() ? { ...base, C: base.C.map((v, i) => v * transmissaoJanela(base.q[i], j.min, j.max)) } : base;
+  const hurst = m && m.hurst !== null && m.hurst !== undefined ? m.hurst : seco.hurst;       // H_macro oficial do TextureLab
+  return (c.esp = { ponto, seco, selado, cheia, hurst, oficial: !!usa1d, chave: estado.atrito.espectro });
 }
 
 function calcularAtrito(ctx) {
   const a = estado.atrito, pe = estado.pendulo, E = espectrosAtrito(ctx), c = ctx.atrito;
-  const chave = [a.v, a.sigma0, a.q1x, pe.E, pe.tan, pe.f_reb, pe.razao].join("|");
+  const chave = [a.v, a.sigma0, a.q1x, pe.E, pe.tan, pe.f_reb, pe.razao, a.espectro].join("|");
   if (c.chave === chave) return c.res;
   const mod = moduloDaSapata();
   const um = (q, C, hurst, q1x) => {
@@ -77,6 +88,7 @@ registrarAba({
     el("atrito-sigma").value = Math.log10(a.sigma0); el("atrito-sigma-valor").textContent = num(a.sigma0, 3) + " MPa";
     el("atrito-q1x").value = a.q1x; el("atrito-q1x-valor").textContent = a.q1x > 1 ? "× " + num(a.q1x, 0) : t("atrito_sem_extrapolar");
     el("atrito-selado").checked = a.selado;
+    el("atrito-espectro").value = a.espectro;
     el("legenda-agua").hidden = true;
     cabecalho(tb);
     if (!estado.A.atrito || !estado.A.atrito.res) return;
@@ -85,7 +97,7 @@ registrarAba({
     if (a.q1x > 1) linha(tb, t("atrito_r_mu_medido"), R((r) => r.inteiro_medido.mu, 2), "");
     const pe = estado.pendulo, mc = (ctx) => {
       const E = espectrosAtrito(ctx), base = E.ponto || E.seco, esp = criarEspectro(base.q, base.C, E.hurst);
-      return bandaMC(ctx, "atrito", [a.v, a.sigma0, a.q1x, pe.f_reb, pe.razao].join("|"), { E: FAIXA_E_MPA, tan: FAIXA_TAN }, (p) => {
+      return bandaMC(ctx, "atrito", [a.v, a.sigma0, a.q1x, pe.f_reb, pe.razao, a.espectro].join("|"), { E: FAIXA_E_MPA, tan: FAIXA_TAN }, (p) => {
         const b = borrachaSapata({ E_MPa: p.E, tan_delta: p.tan, f_reb_Hz: pe.f_reb, razao: pe.razao });
         return atritoPersson({ espectro: esp, q0: base.q[0], q1: esp.q_medido * a.q1x, v_mm_s: a.v, sigma0_MPa: a.sigma0, modulo: (w) => moduloProny(w, b.E0, b.termos), n_q: 120, n_phi: 24 }).mu;
       });
@@ -104,6 +116,7 @@ registrarAba({
     el("atrito-v").addEventListener("input", (ev) => { a.v = Math.pow(10, Number(ev.target.value)); renderizar(); });
     el("atrito-sigma").addEventListener("input", (ev) => { a.sigma0 = Math.pow(10, Number(ev.target.value)); renderizar(); });
     el("atrito-q1x").addEventListener("input", (ev) => { a.q1x = Number(ev.target.value); renderizar(); });
+    el("atrito-espectro").addEventListener("change", (ev) => { a.espectro = ev.target.value; renderizar(); });
     el("atrito-selado").addEventListener("change", (ev) => { a.selado = ev.target.checked; renderizar(); });
     let quadro = 0;
     new ResizeObserver(() => {
@@ -117,5 +130,6 @@ registrarAba({
     if (isFinite(v("sigma0"))) a.sigma0 = Math.min(Math.max(v("sigma0"), 0.005), 2);
     if (isFinite(v("q1x"))) a.q1x = Math.min(Math.max(v("q1x"), 1), 30);
     if (args.get("selado") === "1") a.selado = true;
+    if (["1d", "sl5"].includes(args.get("espectro"))) a.espectro = args.get("espectro");
   },
 });

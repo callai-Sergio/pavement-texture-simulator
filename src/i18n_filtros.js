@@ -82,7 +82,8 @@ Object.assign(TEXTOS, {
   janela_max: { pt: "λ máximo (filtro L)", en: "λ maximum (L filter)", de: "λ Maximum (L-Filter)" },
   janela_ativa: { pt: "janela de escala λ {a}–{b} mm", en: "scale window λ {a}–{b} mm", de: "Skalenfenster λ {a}–{b} mm" },
   janela_r_sq: { pt: "Sq do recorte na janela", en: "Sq of the patch in the window", de: "Sq des Ausschnitts im Fenster" },
-  janela_r_hurst: { pt: "Hurst do recorte (como medido)", en: "Hurst of the patch (as measured)", de: "Hurst des Ausschnitts (wie gemessen)" },
+  janela_r_hurst_oficial: { pt: "Hurst oficial (H_macro, λ 0,5–20 mm, sem filtro)", en: "Official Hurst (H_macro, λ 0.5–20 mm, unfiltered)", de: "Offizieller Hurst (H_macro, λ 0,5–20 mm, ungefiltert)" },
+  janela_r_hurst: { pt: "Inclinação do recorte SL5 (λ 0,5–4 mm), como Hurst", en: "Slope of the SL5 patch (λ 0.5–4 mm), as Hurst", de: "Steigung des SL5-Ausschnitts (λ 0,5–4 mm), als Hurst" },
   janela_r_anis: { pt: "Anisotropia do espectro (via ÷ transversal)", en: "Spectrum anisotropy (along ÷ across)", de: "Anisotropie des Spektrums (längs ÷ quer)" },
   janela_r_inclinacao: { pt: "Inclinação residual removida (via / transversal)", en: "Residual tilt removed (along / across)", de: "Entfernte Restneigung (längs / quer)" },
   janela_r_falhas: { pt: "Falhas de leitura no recorte", en: "Dropouts in the patch", de: "Messausfälle im Ausschnitt" },
@@ -93,7 +94,7 @@ Object.assign(TEXTOS, {
   },
   filtros_psd_titulo: { pt: "Espectro de potência (log–log)", en: "Power spectrum (log–log)", de: "Leistungsspektrum (log–log)" },
   filtros_psd_janela: { pt: "com a janela", en: "with the window", de: "mit Fenster" },
-  filtros_psd_ponto: { pt: "ponto inteiro (pacote)", en: "whole point (package)", de: "ganzer Punkt (Paket)" },
+  filtros_psd_ponto: { pt: "TextureLab 1D, sem filtro", en: "TextureLab 1D, unfiltered", de: "TextureLab 1D, ungefiltert" },
   aba_series: { pt: "Séries", en: "Series", de: "Serien" },
   series_explica: {
     pt: "Modo avançado: varre um parâmetro nos pavimentos e mostra o gráfico, a tabela e o CSV. Os outros valores são os escolhidos nas abas de cada modelo (a janela de escala também vale aqui). Com mais de um parâmetro incerto, use a série de Monte Carlo em vez de varrer um por vez.",

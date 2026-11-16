@@ -113,3 +113,22 @@ def test_selamento_pocas_preenchidas_nao_aumentam_o_atrito():
                  {"z": z.ravel().tolist(), "nx": nx, "ny": ny})
         assert r["cheias"] > 0.05                                               # o caso tem poças
         assert r["selado"][1] < r["seco"][1] and 0 < r["selado"][0] <= r["seco"][0]
+
+
+def test_espectro_2d_a_partir_do_1d():
+    """Lei de potência: conversão exata. Espectro com joelho, C2D = A/(q0² + q²)^(1+H), cujo 1D tem forma fechada
+    C1D = A·(q0² + q²)^(−(H+½))·√π·Γ(H+½)/Γ(H+1): a conversão por inclinação local erra pouco e só perto do joelho."""
+    from scipy import special
+    q = np.exp(np.linspace(np.log(0.07), np.log(120), 48))
+    for H in (0.35, 0.7):
+        g = np.sqrt(np.pi) * special.gamma(H + 0.5) / special.gamma(H + 1)
+        r = node("console.log(JSON.stringify(A.espectro2DDe1D(e.q, e.c)));", {"q": q.tolist(), "c": (3e-4 * q ** (-(1 + 2 * H)) * g).tolist()})
+        assert np.allclose(r["C"], 3e-4 * q ** (-2 * (H + 1)), rtol=1e-6) and np.allclose(r["H_local"], H, atol=1e-6)
+        q0 = 0.6
+        c1 = 3e-4 * (q0 ** 2 + q ** 2) ** (-(H + 0.5)) * g
+        r = node("console.log(JSON.stringify(A.espectro2DDe1D(e.q, e.c)));", {"q": q.tolist(), "c": c1.tolist()})
+        erro = np.abs(np.array(r["C"]) / (3e-4 * (q0 ** 2 + q ** 2) ** (-(1 + H))) - 1)
+        assert erro[q > 5 * q0].max() < 0.03                                      # longe do joelho: lei de potência
+        assert erro[q > q0].max() < 0.35                                          # perto do joelho: aproximação
+    lg = node("console.log(JSON.stringify([0.5, 1, 1.7, 4.2].map(A.lnGama)));", {})
+    assert lg == pytest.approx(special.gammaln([0.5, 1, 1.7, 4.2]).tolist(), abs=1e-12)

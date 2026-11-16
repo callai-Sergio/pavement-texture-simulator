@@ -10,8 +10,14 @@ De cada medição lê a superfície SL5 de prévia (visualizacao.npz, SL5_previa
 É a mesma conta de src/psd.js, escrita de forma independente (o teste compara as duas).
 Hurst: inclinação de log C × log q, C ∝ q^(−2(H+1)), na faixa de q dada (padrão 1,5 a 12 mm⁻¹, λ ≈ 0,5 a 4 mm).
 
-O pacote recebe, por superfície, "psd_medicoes": [{mp, sq_mm, hurst, q, C}] (q em 1/mm, C em mm⁴) e, no topo,
-"psd_info". Só números e o rótulo do ponto (MP1…): nada que identifique o trecho.
+ALINHAMENTO COM O TEXTURELAB. O Hurst gravado em "hurst" é o H_macro OFICIAL do TextureLab (resumo.json), e vai junto o
+espectro 1D oficial dele (psd_media.csv: Welch no sentido da via, linhas na resolução nativa, SEM filtro), reduzido a
+faixas logarítmicas: "q1d" = 2π·f (1/mm) e "C1d" = PSD/(4π) (mm³), de modo que ∫ C1d dq de −∞ a +∞ = variância.
+O Hurst da inclinação do espectro 2D da superfície SL5 fica em "hurst_sl5", só para comparação: método, filtro e faixa
+de comprimentos de onda são outros, e os dois não coincidem.
+
+O pacote recebe, por superfície, "psd_medicoes": [{mp, sq_mm, hurst, hurst_sl5, q, C, q1d, C1d}] (q em 1/mm, C em mm⁴)
+e, no topo, "psd_info". Só números e o rótulo do ponto (MP1…): nada que identifique o trecho.
 
     python tools/acrescentar_psd.py dados/superficies_publicas.json \
         --chave ../dados/chave_anonimizacao_PRIVADA.csv --resultados ../dados/<pasta de resultados>
@@ -30,6 +36,31 @@ from anonimizar import RAIZ  # noqa: E402
 
 FAIXAS = 32
 Q_HURST = (1.5, 12.0)
+FAIXAS_1D = 48
+LAMBDA_1D_MM = (0.05, 90.0)                      # do espectro 1D oficial: do corte de ruído (0,05 mm) ao segmento de Welch
+
+
+def espectro_1d_oficial(pasta: Path, faixas: int = FAIXAS_1D) -> dict | None:
+    """psd_media.csv do TextureLab (f_por_mm, lambda_mm, PSD_mm3; PSD de um lado em frequência) → {q1d, C1d} em faixas
+    logarítmicas (média do PSD em cada faixa), com C1d = PSD/(4π): espectro de dois lados em número de onda angular."""
+    arq = pasta / "psd_media.csv"
+    if not arq.exists():
+        return None
+    linhas = list(csv.DictReader(arq.open(encoding="utf-8")))
+    f = np.array([float(l["f_por_mm"]) for l in linhas])
+    P = np.array([float(l["PSD_mm3"]) for l in linhas])
+    m = (f >= 1 / LAMBDA_1D_MM[1]) & (f <= 1 / LAMBDA_1D_MM[0]) & (P > 0)
+    f, P = f[m], P[m]
+    if f.size < 10:
+        return None
+    bordas = np.exp(np.linspace(np.log(f.min()), np.log(f.max()) + 1e-12, faixas + 1))
+    q, C = [], []
+    for a, b in zip(bordas[:-1], bordas[1:]):
+        k = (f >= a) & (f < b)
+        if k.any():
+            q.append(float(2 * np.pi * np.exp(np.mean(np.log(f[k])))))
+            C.append(float(P[k].mean() / (4 * np.pi)))
+    return {"q1d": q, "C1d": C}
 
 
 def psd_radial(z: np.ndarray, dx: float, dy: float, faixas: int = FAIXAS) -> dict:
@@ -83,14 +114,24 @@ def acrescentar(publico: dict, chave: list[dict], resultados: Path) -> dict:
                 if "SL5_previa" not in v.files:
                     continue
                 z = v["SL5_previa"]
-            passo = float(json.loads((pasta / "resumo.json").read_text(encoding="utf-8"))["dx_mm"]) * passo_previa
+            resumo = json.loads((pasta / "resumo.json").read_text(encoding="utf-8"))
+            passo = float(resumo["dx_mm"]) * passo_previa
             r = psd_radial(z, passo, passo)
             h = hurst(r["q"], r["C"])
-            lista.append({"mp": a["mp"], "sq_mm": round(r["sq_mm"], 4), "hurst": None if h is None else round(h, 3),
-                          "q": _arredondar(r["q"]), "C": _arredondar(r["C"])})
+            oficial = resumo.get("H_macro")
+            item = {"mp": a["mp"], "sq_mm": round(r["sq_mm"], 4),
+                    "hurst": round(float(oficial), 3) if isinstance(oficial, (int, float)) and np.isfinite(oficial) else None,
+                    "hurst_sl5": None if h is None else round(h, 3),
+                    "q": _arredondar(r["q"]), "C": _arredondar(r["C"])}
+            e1 = espectro_1d_oficial(pasta)
+            if e1:
+                item.update({"q1d": _arredondar(e1["q1d"]), "C1d": _arredondar(e1["C1d"])})
+            lista.append(item)
         s["psd_medicoes"] = lista
-    novo["psd_info"] = ("C(q) radial da superfície SL5 de prévia inteira, convenção de Persson (soma de C·dq² = variância), "
-                        f"q em 1/mm e C em mm^4; Hurst pela inclinação entre q = {Q_HURST[0]} e {Q_HURST[1]} 1/mm")
+    novo["psd_info"] = ("hurst = H_macro oficial do TextureLab (PSD 1D no sentido da via, sem filtro); q1d, C1d = esse espectro 1D "
+                        "em faixas (q = 2*pi*f em 1/mm, C1d = PSD/(4*pi) em mm^3); q, C = espectro 2D radial da superfície SL5 "
+                        "(convenção de Persson, mm^4) e hurst_sl5 = Hurst da inclinação dele entre q = "
+                        f"{Q_HURST[0]} e {Q_HURST[1]} 1/mm, só para comparação")
     return novo
 
 

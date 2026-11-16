@@ -26,7 +26,7 @@ function atualizarTextos() {
     passo: num(sup.passo_mm, 3), nx: sup.nx, ny: sup.ny,
   });
   el("exagero-valor").textContent = num(estado.exagero, 1) + "×";
-  el("bloco-mc").hidden = !["pendulo", "atrito", "agua"].includes(estado.aba) || (estado.aba === "agua" && estado.agua.modo !== "aquaplanagem");
+  el("bloco-mc").hidden = !["pendulo", "atrito", "agua", "series"].includes(estado.aba) || (estado.aba === "agua" && estado.agua.modo !== "aquaplanagem");
   el("mc-n").value = estado.mc.n; el("mc-n-valor").textContent = estado.mc.n > 0 ? String(estado.mc.n) : t("mc_desligado");
   el("rodape").textContent = t("rodape", { projeto: DADOS.projeto, versao: DADOS.versao_nucleo || "?", n: DADOS.superficies.length });
   el("rotulo-a").textContent = nomeDaSuperficie(sup);

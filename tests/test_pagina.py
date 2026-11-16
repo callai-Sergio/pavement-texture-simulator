@@ -9,6 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -282,3 +283,36 @@ def test_janela_de_escala_alimenta_os_modelos(pagina):
     assert 0 < sq < 0.6 and numero(valor_da_linha(filt, "tabela-janela", "Spectrum anisotropy")[0]) > 0
     assert numero(valor_da_linha(filt, "tabela-cadeia", "Official MPD")[0]) == pytest.approx(1.402, abs=0.001)   # o MPD não muda com a janela
     assert "scale window λ 1.00–∞ mm" in info(filt)
+
+
+def _csv_da_serie(dom):
+    import html
+    m = re.search(r'<textarea id="series-csv"[^>]*>(.*?)</textarea>', dom, re.S)
+    assert m
+    linhas = html.unescape(m.group(1)).strip().splitlines()
+    return [l for l in linhas if l.startswith("#")], [l for l in linhas if not l.startswith("#")]
+
+
+def test_series_varredura_tabela_e_csv(pagina):
+    dom = abrir(pagina, "lang=en&aba=series&sup=8&comparar=12&serie=aqua_lamina", tempo_ms=20000)
+    coment, dados = _csv_da_serie(dom)
+    assert len(coment) == 2 and "Hydroplaning onset" in coment[0]
+    cab = dados[0].split('","')
+    assert len(cab) == 17 and "PA 1" in dados[0] and "ISO 4" in dados[0]         # x + os 16 pavimentos
+    m = np.array([[float(v) for v in l.split(",")] for l in dados[1:]])
+    assert m.shape == (12, 17) and m[0, 0] == pytest.approx(0.5) and m[-1, 0] == pytest.approx(10)
+    assert (np.diff(m[:, 1:], axis=0) < 0).all()                                 # mais água: aquaplana antes, em todos
+    tab = re.search(r'<table id="tabela-series">(.*?)</table>', dom, re.S).group(1)
+    assert tab.count("<tr>") == 13 and "PA 1" in tab and "ISO 1" in tab          # cabeçalho + 12 linhas, só os mostrados
+    contato = abrir(pagina, "lang=en&aba=series&sup=8&serie=contato_pressao", tempo_ms=20000)
+    c = np.array([[float(v) for v in l.split(",")] for l in _csv_da_serie(contato)[1][1:]])
+    assert (np.diff(c[:, 1:], axis=0) > 0).all() and c[:, 1:].max() <= 100       # mais pressão: mais contato
+
+
+def test_series_monte_carlo_com_dois_parametros_incertos(pagina):
+    dom = abrir(pagina, "lang=en&aba=series&sup=8&serie=mc_contato", tempo_ms=30000)
+    coment, dados = _csv_da_serie(dom)
+    assert dados[0].startswith("pavimento,mediana_%,p5,p95,canto_min,canto_max") and len(dados) == 17
+    for l in dados[1:]:
+        med, p5, p95, cmin, cmax = (float(v) for v in l.split(",")[1:])
+        assert cmin <= p5 <= med <= p95 <= cmax                                  # função monótona em P e E: os cantos contêm a banda

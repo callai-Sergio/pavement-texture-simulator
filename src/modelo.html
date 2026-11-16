@@ -108,6 +108,12 @@
         <canvas id="tela-curva-aqua"></canvas>
       </figure>
     </div>
+    <div class="faixa uma" data-aba="series">
+      <figure class="quadro">
+        <figcaption data-t="series_grafico_titulo" data-todos></figcaption>
+        <canvas id="tela-series"></canvas>
+      </figure>
+    </div>
     <div class="faixa" data-aba="atrito" id="faixa-atrito">
       <figure class="quadro">
         <figcaption data-t="atrito_c_titulo" data-todos></figcaption>
@@ -427,6 +433,26 @@
       <table id="tabela-ifi"></table>
       <p class="sub" data-t="ifi_nota"></p>
       <p class="sub limite" data-t="pendulo_limite"></p>
+    </div>
+
+    <div data-aba="series">
+      <h3 data-t="aba_series"></h3>
+      <p class="sub" data-t="series_explica"></p>
+      <label class="campo empilhado"><span data-t="series_serie"></span>
+        <select id="series-serie">
+          <option value="contato_pressao" data-t="series_contato_pressao"></option>
+          <option value="contato_e" data-t="series_contato_e"></option>
+          <option value="aqua_lamina" data-t="series_aqua_lamina"></option>
+          <option value="aqua_pressao" data-t="series_aqua_pressao"></option>
+          <option value="pendulo_h0" data-t="series_pendulo_h0"></option>
+          <option value="mc_contato" data-t="series_mc_contato"></option>
+        </select>
+      </label>
+      <p class="sub" id="series-fixo"></p>
+      <table id="tabela-series"></table>
+      <p><button id="series-baixar" type="button" data-t="series_baixar"></button> <button id="series-copiar" type="button" data-t="series_copiar"></button></p>
+      <textarea id="series-csv" readonly rows="5" aria-label="CSV"></textarea>
+      <p class="sub limite" data-t="series_limite"></p>
     </div>
 
     <div data-aba="atrito">

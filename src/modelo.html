@@ -402,6 +402,16 @@
         </select>
       </label>
       <p class="sub" data-t="pendulo_resultado"></p>
+      <h3 data-t="ifi_titulo"></h3>
+      <canvas id="grafico-ifi" class="grafico" width="288" height="200"></canvas>
+      <label class="campo linha dupla"><span data-t="ifi_a"></span>
+        <input type="range" id="ifi-a" min="0" max="0.1" step="0.0002"><output id="ifi-a-valor" class="largo"></output>
+      </label>
+      <label class="campo linha dupla"><span data-t="ifi_b"></span>
+        <input type="range" id="ifi-b" min="0.004" max="0.012" step="0.0001"><output id="ifi-b-valor" class="largo"></output>
+      </label>
+      <table id="tabela-ifi"></table>
+      <p class="sub" data-t="ifi_nota"></p>
       <p class="sub limite" data-t="pendulo_limite"></p>
     </div>
 

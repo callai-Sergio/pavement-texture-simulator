@@ -134,7 +134,7 @@ Python/NumPy/SciPy, uma solução analítica conhecida ou a saída do TextureLab
 montada num Chrome sem interface e conferem cada aba, a comparação lado a lado, o layout de celular e os três
 idiomas.
 
-Estado atual: **101 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
+Estado atual: **103 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
 quando ela é definida.
 
 | Modelo | Referência independente | Tolerância |
@@ -151,6 +151,7 @@ quando ela é definida.
 | Contato: referência autoafim | A ∝ p a baixa pressão, κ entre Persson (1,60) e as soluções numéricas (≈ 2) | κ em 1,55–2,6; variação < 20 % |
 | Pegada do pneu | A = F/p | exato |
 | Escoamento sob a borracha (Reynolds) | placas paralelas (T = h³); faixas em série (média harmônica) e em paralelo (média aritmética); linha de contato bloqueando; giro de 90° | 10⁻⁸ a 10⁻¹² |
+| Curva IFI | caso feito à mão; fórmulas em Python | 2·10⁻⁴; 10⁻¹² |
 | Outflow meter virtual | placas paralelas: forma fechada e integração numérica do esvaziamento (SciPy) | 10⁻⁹; 10⁻⁶ |
 | Pêndulo elástico | contato de Winkler exato em cada passo | 10⁻⁹ mm |
 | Pêndulo viscoelástico (Kelvin–Voigt) | solução fechada em contato total numa senoide | 10⁻⁶ relativo |
@@ -580,6 +581,26 @@ SRT (9,9).
 **Limites.** Só histerese, sem adesão. Superfície tratada como isotrópica. O espectro SL5 não tem a microtextura. Sem
 aquecimento da borracha. A dependência da borracha com a frequência é suposta e domina o valor absoluto.
 
+### 4.11 Curva IFI (aba Pêndulo)
+
+**O que faz.** Desenha o atrito contra a velocidade de deslizamento pelo modelo do Índice Internacional de Atrito
+(experimento PIARC; prática ASTM E1960), a partir do MPD oficial e do SRT médio do trecho:
+
+    Sp = 14,2 + 89,7·MPD        F60 = A + B·SRT·e^(−50/Sp)        F(S) = F60·e^((60 − S)/Sp)
+
+**Rótulo na página:** relação empírica do experimento PIARC; as constantes dependem do método de macrotextura; não
+validada nestes pavimentos.
+
+**Constantes.** 14,2 e 89,7 são as da ASTM E1960 para o MPD. As constantes A e B do pêndulo são **supostas** e
+ajustáveis: a literatura cita 0,056 e 0,008 (padrão aqui) e também 0,0436 e 0,0095; falta conferir no texto da norma
+ou num relatório de calibração.
+
+**O que mostra.** A macrotextura decide como o atrito cai com a velocidade. Exemplo: o ISO 1 tem SRT 80 e Sp de
+46 km/h, o que dá F60 = 0,27; o PA 1 tem SRT 45 e Sp de 140 km/h, o que dá F60 = 0,31.
+
+**Verificação (nível B).** Caso feito à mão (MPD = 1 mm, SRT = 60: Sp = 103,9; F60 = 0,3527) e as fórmulas reescritas
+em Python. Só confere a implementação; a relação em si não foi comparada com medições destes pavimentos.
+
 ## 5. Resumo do que é medido, verificado, suposto e ilustrativo
 
 | Tipo | Itens |
@@ -589,16 +610,16 @@ aquecimento da borracha. A dependência da borracha com a frequência é suposta
 | **Faixa normativa (derivada)** | E quase estático da borracha da sapata (2,46 a 3,61 MPa, Gent a partir de Shore A 55 ± 5) e tan δ em f_reb (0,100 a 0,132, a partir da resiliência de 66 a 73 %). Fonte da especificação a conferir no texto vigente (EN 13036-4 / ASTM E303) |
 | **Constantes e normas** | geometria e carga do pêndulo (EN 13036-4), viscosidade da água, ETD = 0,2 + 0,8·MPD (ISO 13473-1), filtros (ISO 16610), sulco legal de 1,6 mm |
 | **Ideia não validada (*)** | camada de borracha de espessura finita no contato (derivação conferida nos limites) |
-| **Suposto (ajustável na página)** | dimensões do outflow meter virtual, espessura da camada de borracha, pressão nominal σ0 e extrapolação de C(q) no atrito por espectro, E da borracha do pneu, dependência da borracha da sapata com a frequência (f_reb e E∞/E0 do Zener), pressão e carga dos pneus de exemplo, filme d'água inicial h0, altura da microtextura h_crit, intensidade da chuva, comprimento de drenagem e declividade |
+| **Suposto (ajustável na página)** | constantes A e B do pêndulo na curva IFI, dimensões do outflow meter virtual, espessura da camada de borracha, pressão nominal σ0 e extrapolação de C(q) no atrito por espectro, E da borracha do pneu, dependência da borracha da sapata com a frequência (f_reb e E∞/E0 do Zener), pressão e carga dos pneus de exemplo, filme d'água inicial h0, altura da microtextura h_crit, intensidade da chuva, comprimento de drenagem e declividade |
 | **Ilustrativo** | desenho do pneu na água (fração molhada), cores e exagero vertical do 3D, animações |
 | **Comparado com campo** | pêndulo × SRT e atrito por espectro × SRT: **não preveem** (seções 4.5, 4.6 e 4.10) |
-| **Não comparado com campo** | tempo de outflow virtual, atrito por espectro (seco e selado), área de contato real, escoamento sob a borracha, velocidade de aquaplanagem, contato na pista molhada, tempo de chuva |
+| **Não comparado com campo** | curva IFI (F60 e F(S)), tempo de outflow virtual, atrito por espectro (seco e selado), área de contato real, escoamento sob a borracha, velocidade de aquaplanagem, contato na pista molhada, tempo de chuva |
 
 ## 6. Como reproduzir
 
 ```
 python tools/gerar.py dados/superficies_publicas.json -o build/index.html     # página
-pytest tests                                                                   # 101 testes
+pytest tests                                                                   # 103 testes
 TEXTURELAB_PIPELINE=<pasta pipeline do TextureLab> pytest tests/test_filtros.py  # comparação direta com o TextureLab
 ```
 
@@ -635,6 +656,8 @@ Cada modelo é uma função pura em `src/` (por exemplo, `contato.js`, `escoamen
 - Gallaway, B. M. et al. (1979). *Pavement and geometric design criteria for minimizing hydroplaning.* Federal
   Highway Administration, FHWA-RD-79-30 (síntese das Fases I e II; relatórios completos FHWA-RD-75-11 e
   FHWA-RD-79-31).
+- Wambold, J. C. et al. (1995). *International PIARC Experiment to Compare and Harmonize Texture and Skid Resistance
+  Measurements.* PIARC. Prática correspondente: ASTM E1960.
 - Young, G. K. et al. (1993). *Design of Bridge Deck Drainage*, HEC-21. Federal Highway Administration.
 - Gent, A. N. (1958). On the relation between indentation hardness and Young's modulus. *Transactions of the
   Institution of the Rubber Industry*, 34, 46–57.

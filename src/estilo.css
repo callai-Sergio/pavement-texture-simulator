@@ -121,6 +121,7 @@ th { text-align: right; font-weight: 700; font-size: 12px; color: var(--suave); 
 .amostra.contato-molhado { background: rgb(140, 204, 247); }
 #grafico-borracha-agua { height: 200px; }
 #grafico-borracha-res { height: 190px; }
+#grafico-ifi { height: 200px; }
 .grafico { display: block; width: 100%; height: 180px; }
 .legenda .barra.pressao { background: linear-gradient(to right, #ffe66b, #f58c2b, #d1291f, #5c0a2e); }
 #borracha-carga, #pendulo-soltar { margin: 2px 0 10px; }

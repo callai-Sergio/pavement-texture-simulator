@@ -6,6 +6,7 @@
 
 estado.pendulo = { E: E_PADRAO_MPA, tan: TAN_PADRAO, pos: 1, x: "frac", agua: false, h0: AGUA_PENDULO.h0_mm, hcrit_um: AGUA_PENDULO.hcrit_mm * 1000,
   visco: "zener", f_reb: SAPATA.f_reb_Hz, razao: SAPATA.razao, janela: "3d" };
+estado.ifi = { A: IFI.A, B: IFI.B };
 const FAIXAS_3D = 8;                                   // faixas paralelas tiradas do recorte 3D
 const queda = criarAnimacao();
 const DURACAO_QUEDA_S = 4;
@@ -161,6 +162,11 @@ registrarAba({
       });
     }
     desenharDispersaoAtual();
+    const K = coresDoTema();                                           // curva IFI: do MPD oficial e do SRT medido
+    desenharCurvas(el("grafico-ifi"), { x: t("ifi_eixo_x"), y: "F", yMin: 0, nota: t("pendulo_sem_srt"),
+      series: contextos().filter((c) => c.sup.srt).map((c) => ({ nome: nomeDaSuperficie(c.sup), cor: c === estado.A ? K.destaque : K.pressao,
+        pontos: curvaIFI(c.sup.parametros.MPD, c.sup.srt.media, estado.ifi).pontos })),
+      verticais: [{ x: 60, texto: "F60" }] });
   },
   textos() {
     const pe = estado.pendulo;
@@ -189,6 +195,12 @@ registrarAba({
     el("pendulo-hcrit-valor").textContent = num(pe.hcrit_um, 2) + " µm";
     el("pendulo-soltar").textContent = t(queda.ativa ? "agua_pausar" : "pendulo_soltar");
     el("leg-pmax").textContent = t("pendulo_relativa");
+    el("ifi-a").value = estado.ifi.A; el("ifi-a-valor").textContent = num(estado.ifi.A, 4);
+    el("ifi-b").value = estado.ifi.B; el("ifi-b-valor").textContent = num(estado.ifi.B, 4);
+    const ti = el("tabela-ifi"), I = (f, casas) => deCadaUm((c) => (c.sup.srt ? f(curvaIFI(c.sup.parametros.MPD, c.sup.srt.media, estado.ifi)) : t("pendulo_sem_srt")), casas);
+    cabecalho(ti);
+    linha(ti, t("ifi_r_sp"), I((c) => c.sp, 0), "km/h");
+    linha(ti, t("ifi_r_f60"), I((c) => c.F60, 2), "");
     const tb = el("tabela-pendulo"), aj = ajusteSRT();
     cabecalho(tb);
     const R = (f, casas) => deCadaUm((ctx) => (ctx.pendulo && ctx.pendulo.resumo ? f(ctx.pendulo.resumo, ctx) : null), casas);
@@ -212,6 +224,8 @@ registrarAba({
     el("pendulo-razao").addEventListener("input", (ev) => { pe.razao = Math.pow(10, Number(ev.target.value)); renderizar(); });
     el("pendulo-tan").addEventListener("input", (ev) => { pe.tan = Number(ev.target.value); renderizar(); });
     el("pendulo-pos").addEventListener("input", (ev) => { queda.parar(); pe.pos = Number(ev.target.value); renderizar(); });
+    el("ifi-a").addEventListener("input", (ev) => { estado.ifi.A = Number(ev.target.value); renderizar(); });
+    el("ifi-b").addEventListener("input", (ev) => { estado.ifi.B = Number(ev.target.value); renderizar(); });
     el("pendulo-x").addEventListener("change", (ev) => { pe.x = ev.target.value; renderizar(); });
     el("pendulo-agua").addEventListener("change", (ev) => { pe.agua = ev.target.checked; if (pe.agua) pe.x = "seco"; else if (pe.x === "seco") pe.x = "frac"; renderizar(); });
     el("pendulo-h0").addEventListener("input", (ev) => { pe.h0 = Number(ev.target.value); renderizar(); });

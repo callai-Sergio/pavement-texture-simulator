@@ -248,3 +248,11 @@ def test_borracha_camada_finita_e_malha_citada(pagina):
     a = numero(valor_da_linha(meio, "tabela-borracha", "Real contact, share")[0])
     b = numero(valor_da_linha(fina, "tabela-borracha", "Real contact, share")[0])
     assert 0 < b < a                                                             # camada incompressível fina: mais rígida, menos contato
+
+
+def test_curva_ifi_na_aba_pendulo(pagina):
+    dom = abrir(pagina, "lang=en&aba=pendulo&sup=8&comparar=12", tempo_ms=40000)
+    sp = [numero(v) for v in valor_da_linha(dom, "tabela-ifi", "Speed constant Sp")]
+    f60 = [numero(v) for v in valor_da_linha(dom, "tabela-ifi", "F60")]
+    assert sp[0] > sp[1] > 14.2 and all(0.05 < f < 1 for f in f60)             # PA 1 tem mais macrotextura que ISO 1
+    assert "Not validated on these pavements" in dom

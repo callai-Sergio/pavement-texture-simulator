@@ -519,3 +519,11 @@ F-B1 fica entre −0,56 % e +0,19 %.
 - (C) manter D contra S2 e testar contra um efeito mínimo relevante fixado agora (por exemplo, |mediana de D| > 3 %).
 - (A′) S2b com h′rms igualado: ainda tem viés de −0,7 % e precisaria de (B) ou (C) por cima. Não recomendo.
 S2b (com e sem normalização) fica no código como diagnóstico. R-B2 continua "sem controle de bordas válido".
+
+### Parada 2 — decisão final
+
+2026-11-17: o autor escolheu a opção **(B)** ("(B) S2 com viés b"). O comparador do desfecho principal volta a ser
+S2. O teste é Wilcoxon sobre os 16 valores de (mediana de D − b), com **b = −0,011542**: a mediana de D no controle
+com periodização, em F-B2 e p/E* = 0,016, com 200 repetições e commit f572b43. O valor foi fixado em
+`PLANO_DE_ANALISE.md` antes de qualquer contato com dado real. S2b sai do piloto e da rodada completa (fica só
+como diagnóstico do controle; o código continua em `familias.py`). Segue a Etapa 4.

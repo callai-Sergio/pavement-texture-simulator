@@ -9,23 +9,28 @@ Versão de partida do código: `main` em `53fdcfc` (simulador 1.5). Dados: `Resu
 
 ## 1. Desfecho principal (único teste confirmatório)
 
-> **Emenda da Parada 2 (17 Nov 2026, aprovada pelo autor, antes de qualquer contato com dado real):** o controle
-> mostrou que D contra S2 tem viés de borda de −1,15 % na combinação principal, o que basta para o teste rejeitar
-> sob a hipótese nula (ver `DIARIO.md`, Etapa 3). O comparador do desfecho principal passa a ser **S2b** (abaixo);
-> D contra S2 continua calculado, como descritivo.
+> **Emendas da Parada 2 (17 Nov 2026, aprovadas pelo autor, antes de qualquer contato com dado real).**
+> 1ª: o controle mostrou viés de borda de D contra S2 (−1,15 % na combinação principal), suficiente para o teste
+> rejeitar sob a hipótese nula; adotou-se S2b como comparador. 2ª: a S2b falhou na validação (portão 3b: viés de
+> −2,45 %; com inclinação igualada, −0,70 %). **Decisão final (opção B):** o comparador volta a ser **S2** (espectro
+> exato da S0) e o teste passa a ser contra o viés medido no controle, fixado aqui. S2b fica só como diagnóstico do
+> controle e não entra no piloto nem na rodada completa. Ver `DIARIO.md`, Etapa 3.
 
-    D = (A_S0 − média(A_S2b)) / média(A_S2b)
+    D = (A_S0 − média(A_S2)) / média(A_S2)
+    b = −0,011542   (mediana de D no controle com periodização, F-B2, p/E* = 0,016, 200 repetições, commit f572b43)
 
-- A = fração de área de contato A/A0; S0 = recorte real periodizado; S2b = 39 sintéticas gaussianas que passam pelo
-  mesmo recorte e pela mesma periodização do real: campo periódico 512 × 512 com o espectro radial da S0 (anéis
-  de largura 2π/(256·dx), interpolação log-log, patamar abaixo do 1º anel, como em D6), recorte 256 × 256 no canto
-  (0, 0), plano e Moisan. S2 (fases aleatórias de S0, sem passar pela borda) fica como descritivo.
+- A = fração de área de contato A/A0; S0 = recorte real periodizado; S2 = 39 sintéticas de fases aleatórias.
 - Carga p/E* = 0,016; banda B2 (passa-baixa λc = 0,7 mm); dado SL5 (F-B2).
 - Um valor por superfície: mediana de D sobre os 20 recortes (5 pontos × 4 recortes).
-- Teste: postos sinalizados de Wilcoxon sobre os 16 valores, bilateral, H0: mediana = 0, α = 0,05
+- Teste: postos sinalizados de Wilcoxon sobre os 16 valores de (mediana de D − b), bilateral, H0: mediana = 0,
+  α = 0,05
   (`scipy.stats.wilcoxon`, `alternative="two-sided"`, método exato para n = 16 sem empates nem zeros; se houver,
   o método que o SciPy usar é relatado).
-- Relata-se: os 16 valores, a mediana, o intervalo por bootstrap, a estatística W e o valor-p.
+- Relata-se: os 16 valores de D e de D − b, a mediana, o intervalo por bootstrap, a estatística W e o valor-p.
+  Diferenças |D − b| abaixo de ~1 % são descritas como indistinguíveis de artefato de borda (a dispersão do viés
+  entre os tipos de molde no controle vai de −0,85 % a −1,72 %).
+- Descritivo: em cada combinação de dado, banda e carga, D é relatado bruto e menos o viés do controle da mesma
+  combinação (`results/controle_vies_D.csv`). Contra S3 o viés do controle também é relatado (+1,4 % em F-B2, 0,016).
 
 Tudo o mais é descritivo: sem correção para comparações múltiplas e sem a palavra "significativo".
 
@@ -58,8 +63,7 @@ Cargas p/E* = 0,008; 0,016; 0,032 (E = 1, ν = 0,5, E* = 4/3). Nenhuma outra car
 
 ## 5. Famílias
 
-S0 (1), S1 = −S0 (1), S2 fases aleatórias (39), **S2b gaussiana com a mesma borda (39; comparador do desfecho
-principal, emenda da Parada 2)**, S3 IAAFT 2D (39, até 200 iterações, termina em passo de postos, erro de espectro
+S0 (1), S1 = −S0 (1), S2 fases aleatórias (39; comparador do desfecho principal), S3 IAAFT 2D (39, até 200 iterações, termina em passo de postos, erro de espectro
 `Σ(A − A0)²/ΣA0²` relatado). S4 não é rodada. Contra S3 há viés de borda de +1,4 % no controle (F-B2, carga do
 meio); como S3 é descritivo, o viés é relatado junto, sem correção.
 
@@ -87,7 +91,7 @@ Por superfície e carga (todas as famílias):
 Só S0, por carga: Jaccard entre a região de contato e (a) os 20 % mais altos, (b) os 50 % mais altos,
 (c) z > 0,5·Sq sobre o plano médio.
 
-Por recorte, banda e carga, contra S2b, contra S2 e contra S3: posto r de S0 entre 40, valor-p empírico `2·min(r, 41 − r)/40`,
+Por recorte, banda e carga, contra S2 e contra S3: posto r de S0 entre 40, valor-p empírico `2·min(r, 41 − r)/40`,
 D, escore z = (A_S0 − média)/desvio-padrão (ddof = 1). S0 × S1: diferença relativa de A/A0.
 
 Por superfície: mediana de D sobre os 20 recortes, intervalo de 95 % por bootstrap estratificado por ponto de
@@ -159,7 +163,7 @@ espectro em lei de potência, p/E* = 0,008; 0,016; 0,032, tolerância 1·10⁻�
 reamostrar com reposição os 4 recortes dentro de cada um dos 5 pontos. Spearman: 10 000 reamostragens das 16
 superfícies. Semente mestra 20261117. `spawn_key` com inteiros: dado (0 SL5, 1 bruta), superfície (índice na ordem
 dos nomes públicos), ponto (1–5), posição (0, 3, 6, 9), banda (1, 2), família (2, 3), k (0–38).
-*Emenda da Parada 2:* S2b usa família = 4 no `spawn_key`.
+*Emenda da Parada 2:* S2b (só no controle, diagnóstico) usa família = 4 no `spawn_key`.
 *Acréscimos da Parada 1:* (1) o bootstrap estratificado mantém fixos os 5 pontos, então o intervalo por superfície
 não inclui a variação entre pontos de medição; isso é escrito junto do intervalo no relatório. (2) As sementes do
 controle (Etapa 3) e do piloto (Etapa 4) usam `spawn_key` com primeiro elemento próprio — 100 = controle,
@@ -173,7 +177,7 @@ controle (Etapa 3) e do piloto (Etapa 4) usam `spawn_key` com primeiro elemento 
 | 1 | todos os testes do solver passam (comparação com `contato.js`, Hertz 3 %, equilíbrio, κ autoafim, reaproveitamento) |
 | 2 | todos os testes de preparo e famílias passam |
 | 3 | taxa de S0 falsa fora da faixa das S2 em [2 %; 9 %] em cada banda e carga (D3) — **Parada 2** (passou; viés de D levou à emenda S2b) |
-| 3b | validação da S2b no mesmo controle (mesmas S0 falsas): taxa fora da faixa das S2b em [2 %; 9 %] em F-B1 e F-B2, cada carga; **e** o teste principal simulado sob a hipótese nula com os D do controle (F-B2, carga 0,016) rejeita em ≤ 10 % — critério fixado antes de rodar |
+| 3b | validação da S2b no mesmo controle (mesmas S0 falsas): taxa fora da faixa das S2b em [2 %; 9 %] em F-B1 e F-B2, cada carga; **e** o teste principal simulado sob a hipótese nula com os D do controle (F-B2, carga 0,016) rejeita em ≤ 10 % — critério fixado antes de rodar (**falhou**; levou à decisão B) |
 | 4 | > 99 % dos contatos convergem; κ das S2 em B2 em [1,55; 2,6] (D8); tempo previsto ≤ 8 h ou proposta de redução — **Parada 3** |
 | 4→5 | mediana da razão de forma da bruta ≤ 1,2 |
 | 5 | 640 arquivos (menos descartados), falhas listadas |
@@ -182,7 +186,7 @@ controle (Etapa 3) e do piloto (Etapa 4) usam `spawn_key` com primeiro elemento 
 ## 11. Figuras e tabelas
 
 Figuras (PDF e PNG): (1) exemplo das famílias S0/S1/S2/S3 com histogramas e espectros, um recorte por banda;
-(2) A/A0 × carga para S0 com as faixas de S2b, S2 e S3, um painel por tipo; (3) D × Ssk, 16 superfícies, com intervalos;
+(2) A/A0 × carga para S0 com as faixas de S2 e S3, um painel por tipo; (3) D × Ssk, 16 superfícies, com intervalos;
 (4) S0 × S1; (5) fração de altura engajada por carga e tipo, com as linhas dos cortes fixos.
 
 Tabelas: controle (taxas por banda e carga, S2 e S3, com e sem periodização, com intervalo); piloto (tempo,

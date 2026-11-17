@@ -1,9 +1,10 @@
 """Piloto (Etapa 4) e rodada completa (Etapa 5): uma tarefa por (dado, recorte); dentro dela, as duas bandas, todas
 as famílias e as três cargas. Um JSON por tarefa; tarefas com arquivo são puladas ao reiniciar.
 
-Famílias: S0 (1), S1 (1), S2 (39), S2b (39, comparador do desfecho principal — emenda da Parada 2), S3 (39).
+Famílias: S0 (1), S1 (1), S2 (39; comparador do desfecho principal), S3 (39). S2b não entra (decisão B da Parada 2;
+fica só como diagnóstico do controle).
 Sementes: SeedSequence(20261117, spawn_key=(prefixo..., dado, sup, mp, pos, banda, família, k)), com prefixo
-(101,) no piloto e nenhum na rodada completa; família 2 = S2, 3 = S3, 4 = S2b. Os mapas das sintéticas não são
+(101,) no piloto e nenhum na rodada completa; família 2 = S2, 3 = S3. Os mapas das sintéticas não são
 guardados, só as grandezas.
 
 Uso: .venv/bin/python -I codigo/rodar.py --piloto [--n-proc 40]
@@ -38,7 +39,7 @@ TOL, MAX_IT = 1e-5, 3000
 N_SINT = 39
 DADOS = {"F": 0, "R": 1}
 BANDAS = {"B1": 1, "B2": 2}
-FAMILIAS = {"S2": 2, "S3": 3, "S2b": 4}
+FAMILIAS = {"S2": 2, "S3": 3}
 MARGEM_BORDA = 8                             # pontos: faixa de borda para a fração do contato (acréscimo da etapa 2)
 E_ESTRELA = 4.0 / 3.0
 

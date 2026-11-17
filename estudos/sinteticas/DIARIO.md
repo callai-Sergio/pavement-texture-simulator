@@ -300,3 +300,150 @@ Uma repetição numa carga entra na conta só se S0 e as 39 da família convergi
 nohup .venv/bin/python -I codigo/controle.py --n-proc 64 > logs/controle.log 2>&1 &  # início 11:33, commit f572b43
 .venv/bin/python -I codigo/analise_controle.py
 ```
+
+### Resultado do controle (rodada terminada às 12:47; 4418 s com 64 processos)
+
+    arquivos 1600 | commits ['f572b43'] | tempo por tarefa: mediana 170 s, máx 312 s | repetição×carga excluídas por não convergência: 0
+    erro de espectro das S3: mediana 3.98e-09, máx 7.94e-07
+    var suave no controle F-B1: mediana 5.8 %, máx 17.3 %
+    var suave no controle F-B2: mediana 6.9 %, máx 26.9 %
+    var suave no controle R-B1: mediana 10.7 %, máx 47.5 %
+    var suave no controle R-B2: mediana 10.9 %, máx 36.9 %
+
+Tempo por tarefa: mediana 170 s com 64 processos num servidor dividido com outras cargas; no teste com 2 processos
+foram ~60 s. Nenhuma repetição excluída por não convergência. Tabela completa: `results/controle_taxas.csv`.
+
+### SL5
+
+| banda | periodização | família | p/E* | fora / n | abaixo | acima | taxa | IC 95 % | portão |
+|---|---|---|---|---|---|---|---|---|---|
+| B1 | com | S2 | 0.008 | 9/200 | 1 | 8 | 4.5 % | 2.1–8.4 % | passa |
+| B1 | com | S2 | 0.016 | 12/200 | 6 | 6 | 6.0 % | 3.1–10.2 % | passa |
+| B1 | com | S2 | 0.032 | 7/200 | 3 | 4 | 3.5 % | 1.4–7.1 % | passa |
+| B2 | com | S2 | 0.008 | 14/200 | 11 | 3 | 7.0 % | 3.9–11.5 % | passa |
+| B2 | com | S2 | 0.016 | 10/200 | 7 | 3 | 5.0 % | 2.4–9.0 % | passa |
+| B2 | com | S2 | 0.032 | 8/200 | 6 | 2 | 4.0 % | 1.7–7.7 % | passa |
+| B1 | com | S3 | 0.008 | 12/200 | 5 | 7 | 6.0 % | 3.1–10.2 % |  |
+| B1 | com | S3 | 0.016 | 14/200 | 6 | 8 | 7.0 % | 3.9–11.5 % |  |
+| B1 | com | S3 | 0.032 | 9/200 | 5 | 4 | 4.5 % | 2.1–8.4 % |  |
+| B2 | com | S3 | 0.008 | 13/200 | 3 | 10 | 6.5 % | 3.5–10.9 % |  |
+| B2 | com | S3 | 0.016 | 11/200 | 3 | 8 | 5.5 % | 2.8–9.6 % |  |
+| B2 | com | S3 | 0.032 | 7/200 | 2 | 5 | 3.5 % | 1.4–7.1 % |  |
+| B1 | sem | S2 | 0.008 | 33/200 | 0 | 33 | 16.5 % | 11.6–22.4 % |  |
+| B1 | sem | S2 | 0.016 | 54/200 | 0 | 54 | 27.0 % | 21.0–33.7 % |  |
+| B1 | sem | S2 | 0.032 | 81/200 | 0 | 81 | 40.5 % | 33.6–47.7 % |  |
+| B2 | sem | S2 | 0.008 | 128/200 | 2 | 126 | 64.0 % | 56.9–70.6 % |  |
+| B2 | sem | S2 | 0.016 | 161/200 | 0 | 161 | 80.5 % | 74.3–85.8 % |  |
+| B2 | sem | S2 | 0.032 | 188/200 | 0 | 188 | 94.0 % | 89.8–96.9 % |  |
+| B1 | sem | S3 | 0.008 | 19/200 | 4 | 15 | 9.5 % | 5.8–14.4 % |  |
+| B1 | sem | S3 | 0.016 | 15/200 | 3 | 12 | 7.5 % | 4.3–12.1 % |  |
+| B1 | sem | S3 | 0.032 | 13/200 | 1 | 12 | 6.5 % | 3.5–10.9 % |  |
+| B2 | sem | S3 | 0.008 | 81/200 | 0 | 81 | 40.5 % | 33.6–47.7 % |  |
+| B2 | sem | S3 | 0.016 | 112/200 | 0 | 112 | 56.0 % | 48.8–63.0 % |  |
+| B2 | sem | S3 | 0.032 | 151/200 | 0 | 151 | 75.5 % | 68.9–81.3 % |  |
+
+### bruta
+
+| banda | periodização | família | p/E* | fora / n | abaixo | acima | taxa | IC 95 % | portão |
+|---|---|---|---|---|---|---|---|---|---|
+| B1 | com | S2 | 0.008 | 14/200 | 10 | 4 | 7.0 % | 3.9–11.5 % |  |
+| B1 | com | S2 | 0.016 | 13/200 | 9 | 4 | 6.5 % | 3.5–10.9 % |  |
+| B1 | com | S2 | 0.032 | 13/200 | 8 | 5 | 6.5 % | 3.5–10.9 % |  |
+| B2 | com | S2 | 0.008 | 20/200 | 12 | 8 | 10.0 % | 6.2–15.0 % |  |
+| B2 | com | S2 | 0.016 | 20/200 | 14 | 6 | 10.0 % | 6.2–15.0 % |  |
+| B2 | com | S2 | 0.032 | 17/200 | 11 | 6 | 8.5 % | 5.0–13.3 % |  |
+| B1 | com | S3 | 0.008 | 11/200 | 4 | 7 | 5.5 % | 2.8–9.6 % |  |
+| B1 | com | S3 | 0.016 | 11/200 | 8 | 3 | 5.5 % | 2.8–9.6 % |  |
+| B1 | com | S3 | 0.032 | 16/200 | 7 | 9 | 8.0 % | 4.6–12.7 % |  |
+| B2 | com | S3 | 0.008 | 16/200 | 5 | 11 | 8.0 % | 4.6–12.7 % |  |
+| B2 | com | S3 | 0.016 | 20/200 | 9 | 11 | 10.0 % | 6.2–15.0 % |  |
+| B2 | com | S3 | 0.032 | 18/200 | 9 | 9 | 9.0 % | 5.4–13.9 % |  |
+| B1 | sem | S2 | 0.008 | 88/200 | 1 | 87 | 44.0 % | 37.0–51.2 % |  |
+| B1 | sem | S2 | 0.016 | 118/200 | 1 | 117 | 59.0 % | 51.8–65.9 % |  |
+| B1 | sem | S2 | 0.032 | 142/200 | 0 | 142 | 71.0 % | 64.2–77.2 % |  |
+| B2 | sem | S2 | 0.008 | 176/200 | 0 | 176 | 88.0 % | 82.7–92.2 % |  |
+| B2 | sem | S2 | 0.016 | 191/200 | 0 | 191 | 95.5 % | 91.6–97.9 % |  |
+| B2 | sem | S2 | 0.032 | 198/200 | 0 | 198 | 99.0 % | 96.4–99.9 % |  |
+| B1 | sem | S3 | 0.008 | 18/200 | 5 | 13 | 9.0 % | 5.4–13.9 % |  |
+| B1 | sem | S3 | 0.016 | 24/200 | 4 | 20 | 12.0 % | 7.8–17.3 % |  |
+| B1 | sem | S3 | 0.032 | 29/200 | 3 | 26 | 14.5 % | 9.9–20.2 % |  |
+| B2 | sem | S3 | 0.008 | 99/200 | 0 | 99 | 49.5 % | 42.4–56.6 % |  |
+| B2 | sem | S3 | 0.016 | 134/200 | 0 | 134 | 67.0 % | 60.0–73.5 % |  |
+| B2 | sem | S3 | 0.032 | 160/200 | 0 | 160 | 80.0 % | 73.8–85.3 % |  |
+
+### Viés de D no controle (com periodização; diagnóstico)
+
+| dado-banda | p/E* | D mediana | D média ± ep | dp de D | z médio | Wilcoxon p (200) | cv das S2 | Spearman D × suave |
+|---|---|---|---|---|---|---|---|---|
+| F-B1 | 0.008 | +0.12 % | +0.07 ± 0.24 % | 3.34 % | +0.01 | 0.9 | 3.21 % | +0.14 (p 0.05) |
+| F-B1 | 0.016 | -0.27 % | -0.15 ± 0.17 % | 2.37 % | -0.06 | 0.25 | 2.29 % | +0.10 (p 0.16) |
+| F-B1 | 0.032 | -0.18 % | -0.06 ± 0.12 % | 1.71 % | -0.04 | 0.47 | 1.60 % | +0.11 (p 0.13) |
+| F-B2 | 0.008 | -1.12 % | -1.65 ± 0.36 % | 5.10 % | -0.34 | 2.7e-05 | 4.74 % | +0.10 (p 0.15) |
+| F-B2 | 0.016 | -1.15 % | -1.17 ± 0.26 % | 3.62 % | -0.32 | 5.7e-06 | 3.46 % | +0.05 (p 0.48) |
+| F-B2 | 0.032 | -0.88 % | -0.73 ± 0.18 % | 2.51 % | -0.29 | 5.6e-05 | 2.44 % | +0.03 (p 0.70) |
+| R-B1 | 0.008 | -1.16 % | -1.27 ± 0.38 % | 5.34 % | -0.25 | 0.0021 | 4.54 % | -0.15 (p 0.04) |
+| R-B1 | 0.016 | -0.59 % | -0.64 ± 0.27 % | 3.76 % | -0.18 | 0.033 | 3.18 % | -0.03 (p 0.63) |
+| R-B1 | 0.032 | -0.36 % | -0.33 ± 0.19 % | 2.63 % | -0.15 | 0.08 | 2.21 % | +0.07 (p 0.31) |
+| R-B2 | 0.008 | -1.29 % | -1.50 ± 0.62 % | 8.82 % | -0.23 | 0.011 | 7.20 % | +0.10 (p 0.17) |
+| R-B2 | 0.016 | -0.84 % | -1.01 ± 0.46 % | 6.44 % | -0.22 | 0.024 | 5.10 % | +0.09 (p 0.20) |
+| R-B2 | 0.032 | -0.88 % | -0.78 ± 0.31 % | 4.32 % | -0.21 | 0.0076 | 3.55 % | +0.08 (p 0.28) |
+
+**Portão (D3: F-B1 e F-B2, com periodização, S2, de 4 a 18 em 200): PASSA nas 6 combinações** (de 7 a 14 em 200, ou
+seja, de 3,5 % a 7,0 %).
+
+**Bruta (acréscimo em D4):** R-B1 com periodização fica entre 6,5 % e 7,0 %, dentro de 2–9 %. **R-B2 fica fora:**
+10,0 %, 10,0 % e 8,5 % (20, 20 e 17 em 200; o limite é 18). Pela regra combinada, os resultados de **R-B2** vão
+marcados no relatório como "sem controle de bordas válido".
+
+**Sem periodização** (diagnóstico): de 16 % a 99 % fora da faixa das S2, quase todos acima (S0 com mais contato). A
+periodização é necessária.
+
+### Achado: viés sistemático de D no controle (diagnóstico; não era portão)
+
+O portão é por postos (S0 fora da faixa das 39) e quase não percebe um deslocamento pequeno e sistemático.
+Calculando o próprio D nas 200 repetições com periodização, aparece um viés em B2 e na bruta:
+
+
+| dado-banda | p/E* | D mediana | D média ± ep | dp de D | z médio | Wilcoxon p (200) | cv das S2 | Spearman D × suave |
+|---|---|---|---|---|---|---|---|---|
+| F-B1 | 0.008 | +0.12 % | +0.07 ± 0.24 % | 3.34 % | +0.01 | 0.9 | 3.21 % | +0.14 (p 0.05) |
+| F-B1 | 0.016 | -0.27 % | -0.15 ± 0.17 % | 2.37 % | -0.06 | 0.25 | 2.29 % | +0.10 (p 0.16) |
+| F-B1 | 0.032 | -0.18 % | -0.06 ± 0.12 % | 1.71 % | -0.04 | 0.47 | 1.60 % | +0.11 (p 0.13) |
+| F-B2 | 0.008 | -1.12 % | -1.65 ± 0.36 % | 5.10 % | -0.34 | 2.7e-05 | 4.74 % | +0.10 (p 0.15) |
+| F-B2 | 0.016 | -1.15 % | -1.17 ± 0.26 % | 3.62 % | -0.32 | 5.7e-06 | 3.46 % | +0.05 (p 0.48) |
+| F-B2 | 0.032 | -0.88 % | -0.73 ± 0.18 % | 2.51 % | -0.29 | 5.6e-05 | 2.44 % | +0.03 (p 0.70) |
+| R-B1 | 0.008 | -1.16 % | -1.27 ± 0.38 % | 5.34 % | -0.25 | 0.0021 | 4.54 % | -0.15 (p 0.04) |
+| R-B1 | 0.016 | -0.59 % | -0.64 ± 0.27 % | 3.76 % | -0.18 | 0.033 | 3.18 % | -0.03 (p 0.63) |
+| R-B1 | 0.032 | -0.36 % | -0.33 ± 0.19 % | 2.63 % | -0.15 | 0.08 | 2.21 % | +0.07 (p 0.31) |
+| R-B2 | 0.008 | -1.29 % | -1.50 ± 0.62 % | 8.82 % | -0.23 | 0.011 | 7.20 % | +0.10 (p 0.17) |
+| R-B2 | 0.016 | -0.84 % | -1.01 ± 0.46 % | 6.44 % | -0.22 | 0.024 | 5.10 % | +0.09 (p 0.20) |
+| R-B2 | 0.032 | -0.88 % | -0.78 ± 0.31 % | 4.32 % | -0.21 | 0.0076 | 3.55 % | +0.08 (p 0.28) |
+
+| dado-banda | p/E* | D vs S3 mediana | Wilcoxon p | D vs S2 sem periodização, mediana |
+| F-B1 | 0.008 | +0.68 % | 0.23 | +2.98 % |
+| F-B1 | 0.016 | +0.58 % | 0.21 | +2.88 % |
+| F-B1 | 0.032 | +0.78 % | 0.11 | +2.75 % |
+| F-B2 | 0.008 | +2.78 % | 1.6e-05 | +11.05 % |
+| F-B2 | 0.016 | +1.43 % | 7.7e-05 | +11.29 % |
+| F-B2 | 0.032 | +0.59 % | 0.0006 | +11.62 % |
+| R-B1 | 0.008 | +0.13 % | 0.19 | +7.93 % |
+| R-B1 | 0.016 | +1.99 % | 0.034 | +7.59 % |
+| R-B1 | 0.032 | +1.56 % | 0.022 | +8.41 % |
+| R-B2 | 0.008 | +0.45 % | 0.11 | +29.28 % |
+| R-B2 | 0.016 | +1.72 % | 0.064 | +29.01 % |
+| R-B2 | 0.032 | +1.00 % | 0.12 | +28.79 % |
+
+- Em **F-B2 na carga do meio, a combinação do desfecho principal**, a S0 falsa tem em mediana **−1,15 %** de área a
+  menos que as S2, com z médio de −0,32 e Wilcoxon sobre as 200 repetições p = 6·10⁻⁶. Contra S3 o viés é de
+  **+1,4 %**. Em F-B1 o viés contra S2 é desprezível (de −0,3 % a +0,1 %).
+- D não acompanha a fração de variância removida pela parte suave: Spearman entre −0,15 e +0,14.
+- Sem periodização, o viés contra S2 vai a +11 % (F-B2) e +29 % (R-B2): Moisan reduz o viés cerca de 10 vezes, mas
+  sobra ~1 %.
+- **Consequência para o desfecho principal:** simulei o teste principal sob a hipótese nula, sorteando os D do
+  controle F-B2 (carga 0,016) como 20 recortes de cada uma de 16 superfícies (mediana por superfície, depois
+  Wilcoxon). Ele rejeita a 5 % em **99,7 %** de 5000 estudos simulados (`logs/controle_alfa_desfecho.log`). Os
+  recortes do controle são independentes; os reais, da mesma superfície, são correlacionados, então o número exato
+  seria outro, mas a conclusão vale. Como está desenhado, o teste principal **detecta o viés de borda**, não só uma
+  diferença real. Um "p < 0,05" só vale se o efeito real for bem maior que ~1 %, e o teste não separa as duas coisas.
+
+Decisão pedida ao autor na Parada 2 (ver a mensagem da Parada 2).

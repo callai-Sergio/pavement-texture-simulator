@@ -12,7 +12,7 @@ import os
 
 import numpy as np
 import pandas as pd
-from scipy.stats import beta
+from scipy.stats import beta, spearmanr, wilcoxon
 
 AQUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -77,5 +77,37 @@ def main():
                   f"{r.portao} |")
 
 
+def vies_D():
+    """Diagnóstico (não é portão): viés de D = (A_S0 − média S2)/média S2 no controle com periodização, e Spearman
+    de D (carga do meio) contra a fração de variância na parte suave."""
+    arqs = sorted(glob.glob(os.path.join(AQUI, "results", "brutos", "controle", "*-P.json")))
+    lin, frac = [], []
+    for f in arqs:
+        d = json.load(open(f))
+        A = np.array(d["S2"]["A"])
+        for j, c in enumerate(d["cargas"]):
+            m, sd = A[:, j].mean(), A[:, j].std(ddof=1)
+            a0 = d["S0"]["A"][j]
+            lin.append(dict(db=f"{d['dado']}-{d['banda']}", carga=c, D=(a0 - m) / m, z=(a0 - m) / sd, cv=sd / m,
+                            frac=d["frac_suave"], tipo=d["tipo"]))
+    df = pd.DataFrame(lin)
+    out = []
+    print("\n### Viés de D no controle (com periodização; diagnóstico)\n")
+    print("| dado-banda | p/E* | D mediana | D média ± ep | dp de D | z médio | Wilcoxon p (200) | cv das S2 | Spearman D × suave |")
+    print("|---|---|---|---|---|---|---|---|---|")
+    for (db, c), g in df.groupby(["db", "carga"]):
+        D = g.D.values
+        rho = spearmanr(g.frac, g.D)
+        r = dict(dado_banda=db, carga_pE=c, D_mediana=np.median(D), D_media=D.mean(), D_ep=D.std(ddof=1) / np.sqrt(D.size),
+                 D_dp=D.std(ddof=1), z_medio=g.z.mean(), wilcoxon_p=wilcoxon(D).pvalue, cv_S2=np.median(g.cv),
+                 spearman_D_suave=rho.statistic, spearman_p=rho.pvalue)
+        out.append(r)
+        print(f"| {db} | {c} | {100 * r['D_mediana']:+.2f} % | {100 * r['D_media']:+.2f} ± {100 * r['D_ep']:.2f} % | "
+              f"{100 * r['D_dp']:.2f} % | {r['z_medio']:+.2f} | {r['wilcoxon_p']:.2g} | {100 * r['cv_S2']:.2f} % | "
+              f"{r['spearman_D_suave']:+.2f} (p {r['spearman_p']:.2f}) |")
+    pd.DataFrame(out).to_csv(os.path.join(AQUI, "results", "controle_vies_D.csv"), index=False)
+
+
 if __name__ == "__main__":
     main()
+    vies_D()

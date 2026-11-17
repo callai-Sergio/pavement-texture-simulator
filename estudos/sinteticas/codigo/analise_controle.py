@@ -108,6 +108,61 @@ def vies_D():
     pd.DataFrame(out).to_csv(os.path.join(AQUI, "results", "controle_vies_D.csv"), index=False)
 
 
+def validacao_s2b(n_sim=5000, pasta="controle_s2b"):
+    """Portão 3b: taxa fora da faixa das S2b (F-B1, F-B2: 4 a 18 de 200) e o teste principal simulado sob a hipótese
+    nula com os D do controle (F-B2, carga 0,016): rejeição ≤ 10 %. Relata também a bruta e as outras cargas."""
+    arqs = sorted(glob.glob(os.path.join(AQUI, "results", "brutos", pasta, "*.json")))
+    lin = []
+    excl = 0
+    for f in arqs:
+        d = json.load(open(f))
+        A = np.array(d["S2b"]["A"])
+        cv = np.array(d["S2b"]["cv"])
+        for j, c in enumerate(d["cargas"]):
+            if not (d["S0"]["cv"][j] and cv[:, j].all()):
+                excl += 1
+                continue
+            a0, m = d["S0"]["A"][j], A[:, j].mean()
+            lin.append(dict(db=f"{d['dado']}-{d['banda']}", carga=c, fora=bool(a0 < A[:, j].min() or a0 > A[:, j].max()),
+                            abaixo=bool(a0 < A[:, j].min()), acima=bool(a0 > A[:, j].max()), D=(a0 - m) / m,
+                            z=(a0 - m) / A[:, j].std(ddof=1), frac=d["frac_suave"]))
+    df = pd.DataFrame(lin)
+    rng = np.random.default_rng(1)
+    out = []
+    print(f"\n### Validação da S2b (portão 3b) — arquivos {len(arqs)}, repetição×carga excluídas {excl}\n")
+    print("| dado-banda | p/E* | fora / n | abaixo | acima | taxa | IC 95 % | D mediana | D média ± ep | z médio | "
+          "Wilcoxon p | teste principal simulado: rejeição | portão |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    for (db, c), g in df.groupby(["db", "carga"]):
+        k, n = int(g.fora.sum()), len(g)
+        lo, hi = clopper_pearson(k, n)
+        D = g.D.values
+        rej = 0
+        for _ in range(n_sim):
+            med = np.array([np.median(rng.choice(D, 20)) for _ in range(16)])
+            rej += wilcoxon(med).pvalue < 0.05
+        rej /= n_sim
+        portao = ""
+        if db in ("F-B1", "F-B2"):
+            ok = 4 <= k <= 18 and n == 200
+            if db == "F-B2" and c == 0.016:
+                ok = ok and rej <= 0.10
+            portao = "passa" if ok else "FALHA"
+        r = dict(dado_banda=db, carga_pE=c, fora=k, n=n, abaixo=int(g.abaixo.sum()), acima=int(g.acima.sum()),
+                 taxa=k / n, ic95_lo=lo, ic95_hi=hi, D_mediana=np.median(D), D_media=D.mean(),
+                 D_ep=D.std(ddof=1) / np.sqrt(n), z_medio=g.z.mean(), wilcoxon_p=wilcoxon(D).pvalue,
+                 rejeicao_simulada=rej, portao=portao)
+        out.append(r)
+        print(f"| {db} | {c} | {k}/{n} | {r['abaixo']} | {r['acima']} | {100 * r['taxa']:.1f} % | "
+              f"{100 * lo:.1f}–{100 * hi:.1f} % | {100 * r['D_mediana']:+.2f} % | {100 * r['D_media']:+.2f} ± "
+              f"{100 * r['D_ep']:.2f} % | {r['z_medio']:+.2f} | {r['wilcoxon_p']:.2g} | {100 * rej:.1f} % | {portao} |")
+    pd.DataFrame(out).to_csv(os.path.join(AQUI, "results", pasta + ".csv"), index=False)
+
+
 if __name__ == "__main__":
-    main()
-    vies_D()
+    import sys
+    if "--s2b" in sys.argv:
+        validacao_s2b(pasta="controle_s2b_norm" if "--norm" in sys.argv else "controle_s2b")
+    else:
+        main()
+        vies_D()

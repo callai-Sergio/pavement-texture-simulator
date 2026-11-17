@@ -77,10 +77,14 @@ def campo_gaussiano(qa, Ca, n, dx, rng):
     return np.fft.ifft2(W * np.sqrt(C) / dx).real
 
 
-def s2b(z0, dx, rng, espectro=None):
+def s2b(z0, dx, rng, espectro=None, normalizar_inclinacao=False):
     """Campo gaussiano 2n × 2n com o espectro radial de z0, recorte n × n no canto, plano + Moisan.
     `espectro` = (qa, Ca) já calculado de z0, para não refazer a cada sintética. Devolve (superfície, frac_suave)."""
     n = z0.shape[0]
     qa, Ca = espectro if espectro is not None else espectro_aneis(z0, dx)
     campo = campo_gaussiano(qa, Ca, 2 * n, dx, rng)
-    return preparar(campo[:n, :n])
+    x, frac = preparar(campo[:n, :n])
+    if normalizar_inclinacao:                      # DIAGNÓSTICO (não aprovado): iguala h′rms ao de z0
+        from grandezas import inclinacao_rms
+        x = x * (inclinacao_rms(z0, dx) / inclinacao_rms(x, dx))
+    return x, frac

@@ -111,8 +111,8 @@ def rodar_tarefa(args):
 
 def rodar_tarefa_s2b(args):
     """Validação da S2b (portão 3b): a mesma S0 falsa (mesma semente de campo) contra 39 S2b."""
-    dado, banda, rep, qa, Ca, commit = args
-    caminho = os.path.join(SAIDA_S2B, id_tarefa(dado, banda, rep, True) + ".json")
+    dado, banda, rep, qa, Ca, commit, norm = args
+    caminho = os.path.join(SAIDA_S2B + ("_norm" if norm else ""), id_tarefa(dado, banda, rep, True) + ".json")
     if os.path.exists(caminho):
         return caminho, 0.0
     t0 = time.time()
@@ -125,7 +125,7 @@ def rodar_tarefa_s2b(args):
                tipo=tipo_da_repeticao(rep), commit=commit, cargas=CARGAS, frac_suave=frac,
                S0=dict(A=A0, it=it0, cv=cv0), S2b=dict(A=[], it=[], cv=[], frac_suave=[]))
     for k in range(N_SINT):
-        z, fk = s2b(z0, PASSO_MM, semente(d, b, rep, 1, 4, k), esp)
+        z, fk = s2b(z0, PASSO_MM, semente(d, b, rep, 1, 4, k), esp, normalizar_inclinacao=norm)
         A, it, cv = areas(z)
         for chave, v in (("A", A), ("it", it), ("cv", cv), ("frac_suave", fk)):
             out["S2b"][chave].append(v)
@@ -163,9 +163,11 @@ def main():
     ap.add_argument("--n-proc", type=int, default=64)
     ap.add_argument("--so", type=int, default=0, help="rodar só as N primeiras tarefas (teste)")
     ap.add_argument("--s2b", action="store_true", help="validação da S2b (portão 3b), só com periodização")
+    ap.add_argument("--norm", action="store_true", help="diagnóstico: S2b com h′rms igualado ao da S0")
     a = ap.parse_args()
     os.makedirs(SAIDA, exist_ok=True)
     os.makedirs(SAIDA_S2B, exist_ok=True)
+    os.makedirs(SAIDA_S2B + "_norm", exist_ok=True)
     commit = commit_atual()
     espectros, moldes = {}, {}
     for dado in DADOS:
@@ -182,7 +184,7 @@ def main():
             for dado in DADOS:
                 for banda in BANDAS:
                     qa, Ca = espectros[(dado, banda, tipo_da_repeticao(rep))]
-                    tarefas.append((dado, banda, rep, qa.tolist(), Ca.tolist(), commit))
+                    tarefas.append((dado, banda, rep, qa.tolist(), Ca.tolist(), commit, a.norm))
         if a.so:
             tarefas = tarefas[:a.so]
         print(f"S2b | commit {commit} | tarefas {len(tarefas)} | processos {a.n_proc}", flush=True)

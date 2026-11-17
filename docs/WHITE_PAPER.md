@@ -1,6 +1,6 @@
 # Simulador de textura de pavimento: dados, modelos e verificação
 
-*White paper técnico · Sérgio Copetti Callai · novembro de 2026 · versão do simulador: 1.4 (branch feat/faixas-normativas; estado anterior na tag v-antes-faixas)*
+*White paper técnico · Sérgio Copetti Callai · novembro de 2026 · versão do simulador: 1.5 (tag v1.5; histórico das versões em CHANGELOG.md)*
 
 ## Resumo
 
@@ -134,8 +134,8 @@ Python/NumPy/SciPy, uma solução analítica conhecida ou a saída do TextureLab
 montada num Chrome sem interface e conferem cada aba, a comparação lado a lado, o layout de celular e os três
 idiomas.
 
-Estado atual: **112 testes passam**; 1 fica pulado sem a variável que aponta para o código do TextureLab, e passa
-quando ela é definida.
+Estado atual (tag v1.5): **113 testes passam**. Um deles fica pulado sem a variável que aponta para o código do
+TextureLab e passa quando ela é definida.
 
 | Modelo | Referência independente | Tolerância |
 |---|---|---|
@@ -399,7 +399,7 @@ pavimentos não é governado pela histerese na escala resolvida.
 
 **O que este modo é.** Ele mostra **onde** a água fica sob a sapata; **não prevê o SRT**. A baixa velocidade, a queda
 do atrito molhado é atribuída na literatura ao selamento das poças pela borracha (Persson et al., 2005), não à
-hidrodinâmica; esse efeito será tratado no modelo de atrito por espectro (ainda não implementado).
+hidrodinâmica; esse efeito está no modelo de atrito por espectro (seção 4.10).
 
 **O que faz.** O ensaio real é feito com a superfície molhada. O modelo é o de **três zonas de Moore** (Moore, 1975):
 1. Cada ponto entra pela frente da sapata coberto por um filme de espessura h0.
@@ -718,7 +718,7 @@ E∞/E0), a extrapolação do espectro além do medido, a altura da microtextura
 
 ```
 python tools/gerar.py dados/superficies_publicas.json -o build/index.html     # página
-pytest tests                                                                   # 112 testes
+pytest tests                                                                   # 113 testes
 TEXTURELAB_PIPELINE=<pasta pipeline do TextureLab> pytest tests/test_filtros.py  # comparação direta com o TextureLab
 ```
 

@@ -98,3 +98,34 @@ D1 a D10 da seção 9 de `PLANO_DE_ANALISE.md`. Nenhum cálculo de contato foi f
 
 2026-11-17: o autor aprovou D1 a D10 sem alteração ("Aprovo D1–D10"). `PLANO_DE_ANALISE.md` marcado como aprovado
 em novo commit, ainda sem nenhum cálculo de contato. Segue a Etapa 1.
+
+---
+
+## 2026-11-17 — Etapa 1: solver em Python
+
+`codigo/contato.py`: classe `Contato` com o mesmo algoritmo de `src/contato.js` (núcleo de Boussinesq periódico,
+P&K com conjunto ativo, direção conjugada só mantida se o conjunto não mudou, mesmo critério de parada); muda só a
+FFT (`scipy.fft.rfft2/irfft2`, `workers=1`). `resolver_cargas` resolve as cargas em ordem crescente reaproveitando a
+solução anterior. `codigo/grandezas.py`: por ora só `inclinacao_rms` (derivada espectral).
+
+```bash
+.venv/bin/python -m pytest -q -s testes/test_contato.py
+```
+
+Resultado: **8 de 8 testes passam** (portão da Etapa 1 cumprido).
+
+| Teste | Critério | Resultado |
+|---|---|---|
+| igual ao `contato.js` (64 × 64, 3 cargas em sequência, tol 1e-5) | Δp_max < 1e-3·p_max; A/A0 dentro de 2/n | passa; também o mesmo número de iterações |
+| Hertz (parâmetros de `tests/test_contato.py`, tol 1e-5) | raio e p_max a 3 % | passa |
+| equilíbrio (128 × 128, 3 cargas) | p médio a 1e-9; p ≥ 0; folga ≥ −1e-6·Sq fora do contato | passa |
+| κ autoafim (256 × 256, H = 0,8, λ 8–64 malhas) | κ em [1,55; 2,6] nas 3 cargas | passa: κ = 2,57; 2,38; 2,30 (máx/mín 1,12) |
+| reaproveitar = partir do zero (128 × 128) | mesmo critério do `contato.js` | passa |
+
+Nota: κ na carga mais baixa (p/(E*·h′rms) = 0,005) ficou em 2,57, perto do limite superior 2,6. Na carga mais baixa
+a área tem ~1 % da célula (≈ 650 pontos) e manchas de poucas células; discretização tende a aumentar κ. Passa o
+portão; registrado.
+
+Tempo de um contato 256 × 256 (campo de teste, λ 8–64 malhas, tol 1e-5, um processo, cargas em sequência):
+0,19 s (44 iterações), 0,14 s (44), 0,25 s (63) para p/E* = 0,008; 0,016; 0,032. Superfícies reais devem levar mais
+iterações; a Etapa 4 mede.

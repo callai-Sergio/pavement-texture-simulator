@@ -1,7 +1,7 @@
 # Contato de pavimentos reais × superfícies sintéticas de mesmo espectro — relatório
 
 17 Nov 2026 · branch `estudo/superficies-sinteticas` · rodada completa no commit `cd50189`, estatística e figuras
-no `0097bbf` · registro prévio: `PLANO_DE_ANALISE.md` (Etapa 0, com as emendas das Paradas 1 e 2, todas feitas
+no `0097bbf`, robustez no `2dd3016` · registro prévio: `PLANO_DE_ANALISE.md` (Etapa 0, com as emendas das Paradas 1 e 2, todas feitas
 antes de qualquer contato com dado real) · detalhes e comandos: `DIARIO.md`.
 
 ## 1. O que foi feito
@@ -133,6 +133,34 @@ controle de bordas válido**. Sem periodização, a taxa vai de 16 % a 99 %. O c
 e sistemático de D (−1,15 % em SL5 B2, 0,016; desprezível em SL5 B1; de −0,4 % a −1,3 % na bruta), que motivou as
 emendas da Parada 2. Tabelas completas: `controle_taxas.csv`, `controle_vies_D.csv`.
 
+## 6b. Robustez (Etapa 7)
+
+Em SMA 5 (Ssk oficial mais negativo) e MALA 1 (mais próximo de zero), mesmos 20 recortes, as duas bandas, com S1,
+39 S2, 39 S3 e as três cargas (`robustez.csv`; commit `2dd3016`; 120 tarefas, nenhum contato sem convergir). Δ =
+mediana, entre recortes, da diferença pareada de D (variante − rodada completa), em pontos percentuais.
+
+| variante | dado | superfície | B2, 0,016: D base → variante (Δ) | faixa de Δ em B2 (3 cargas) | faixa de Δ em B1 |
+|---|---|---|---|---|---|
+| malha 128 × 128 (média de blocos, passo 0,176 mm) | SL5 | SMA 5 | +82,8 → +74,7 % (−7,9 pp) | −7,0 a −9,6 pp | −38 a −51 pp |
+| | SL5 | MALA 1 | +41,2 → +36,9 % (−6,6 pp) | −4,0 a −8,1 pp | −19 a −22 pp |
+| espelhamento 512 × 512 (sem Moisan) | SL5 | SMA 5 | +82,8 → +97,2 % (+12,5 pp) | +12,5 a +13,4 pp | +20 a +23 pp |
+| | SL5 | MALA 1 | +41,2 → +51,1 % (+5,9 pp) | +3,6 a +8,6 pp | +3,5 a +10 pp |
+| polinômio de 2ª ordem no lugar do plano | bruta | SMA 5 | +253 → +232 % (−14,9 pp) | −8,7 a −14,9 pp | −13 a −19 pp |
+| | bruta | MALA 1 | +52,8 → +53,0 % (−1,2 pp) | 0 a −1,2 pp | −0,6 a +0,1 pp |
+
+- **A conclusão não muda em nenhuma variante:** D continua grande e positivo nas duas superfícies, nas duas bandas e
+  nas três cargas. D contra S3 e S0 contra S1 também mantêm sinal e ordem de grandeza.
+- **Malha:** com o passo dobrado, D em B2 cai de 9 % a 14 % em termos relativos. Em B1 cai muito mais (de 16 % a 38 %
+  relativos), porque B1 depende das ondas curtas que a malha grossa perde. O valor de D depende da resolução; o dado
+  não permite ir para uma malha **mais fina** sem regradear os arquivos brutos, então o sentido da mudança para
+  malhas finas não foi medido.
+- **Bordas:** com espelhamento, D **aumenta** de 4 a 13 pp em B2. É coerente com o viés de Moisan, que puxa D para
+  baixo (~−1 % no controle, e o déficit de contato na costura). Mas o espelhamento cria as próprias linhas de
+  simetria, e sua borda não foi validada por controle. O número do desfecho com Moisan é, portanto, provavelmente
+  conservador.
+- **Forma da bruta:** o polinômio muda pouco (MALA 1, ≤ 1,2 pp) ou de 4 % a 6 % em termos relativos (SMA 5, cujo D
+  na bruta passa de +200 %).
+
 ## 6. O que divergiu do plano, e por quê
 
 1. Formas dos mapas variáveis (323–395 linhas na SL5), alinhamento bruta × SL5 em (57, 57) com 1 ponto nativo de
@@ -159,10 +187,11 @@ emendas da Parada 2. Tabelas completas: `controle_taxas.csv`, `controle_vies_D.c
 
 ## 8. O que NÃO foi possível verificar
 
-- **Malha:** o passo é 0,088 mm e nada abaixo de ~0,18 mm de comprimento de onda foi resolvido. Uma malha mais fina
-  exigiria regradear os arquivos brutos. A robustez à malha (Etapa 7) ainda não foi rodada.
+- **Malha mais fina:** o passo é 0,088 mm e nada abaixo de ~0,18 mm de comprimento de onda foi resolvido. Só se
+  testou a malha mais **grossa** (Etapa 7: D em B2 cai de 9 % a 14 % em termos relativos). Uma malha mais fina
+  exigiria regradear os arquivos brutos.
 - **Rebatimento 2D:** só foi estimado em 1D, num perfil por medição.
-- **Outras formas de tratar a borda** (espelhamento, Etapa 7) e a forma da bruta por polinômio: ainda não rodadas.
+- **Robustez só em 2 superfícies** (Etapa 7). O espelhamento não tem controle de falso positivo próprio.
 - **O IC por superfície não inclui a variação entre pontos de medição.**
 - **O patamar do espectro abaixo da menor frequência do recorte**, usado no controle, subestima a potência de onda
   longa em espectros muito vermelhos (sobretudo na bruta).

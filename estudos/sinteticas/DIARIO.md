@@ -655,3 +655,62 @@ p = 3,05·10⁻⁵ (exato). Resultados descritivos, controle, divergências e li
 
 A Etapa 7 (robustez) ainda não foi rodada: o plano deixa abertas a versão do dado, as famílias e o comparador no
 espelhamento; perguntado ao autor.
+
+---
+
+## 2026-11-17 — Etapa 7: robustez
+
+Escopo aprovado pelo autor ("Aprovo o escopo"): SMA 5 e MALA 1; SL5 nas duas bandas para malha 128 e espelhamento
+512; bruta nas duas bandas para o polinômio de 2ª ordem; S0, S1, 39 S2, 39 S3; três cargas; mesmos 20 recortes.
+Sementes `(104, variante, sup, mp, pos, banda, família, k)`.
+
+```bash
+nohup .venv/bin/python -I codigo/robustez.py --n-proc 64 > logs/robustez.log 2>&1   # commit 2dd3016, 15:21–15:57
+.venv/bin/python -I codigo/analise_robustez.py                                     # results/robustez.csv
+```
+
+120 de 120 tarefas; nenhum contato sem convergir; erro do espectro das S3 no máximo 5,3·10⁻⁴. As tarefas com
+espelhamento levaram até 2224 s. O `analise_robustez.py` foi commitado pela sessão que iniciou o estudo
+(`e5e8ec7`), que também fez push da branch a pedido do autor.
+
+| variante | dado | superfície | banda | p/E* | D base | D variante | Δ pareado (mediana) | D_S3 base → variante | S0/S1 base → variante |
+|---|---|---|---|---|---|---|---|---|---|
+| espelho512 | F | MALA 1 | B1 | 0.008 | +97.4 % | +111.7 % | +10.0 pp | +42.3 → +47.8 % | +81 → +78 % |
+| espelho512 | F | MALA 1 | B1 | 0.016 | +83.5 % | +92.4 % | +6.7 pp | +49.0 → +50.1 % | +59 → +57 % |
+| espelho512 | F | MALA 1 | B1 | 0.032 | +70.6 % | +74.1 % | +3.5 pp | +56.1 → +57.1 % | +38 → +35 % |
+| espelho512 | F | MALA 1 | B2 | 0.008 | +61.6 % | +72.0 % | +8.6 pp | +33.7 → +36.2 % | +63 → +63 % |
+| espelho512 | F | MALA 1 | B2 | 0.016 | +41.2 % | +51.1 % | +5.9 pp | +35.4 → +37.9 % | +41 → +37 % |
+| espelho512 | F | MALA 1 | B2 | 0.032 | +39.7 % | +47.6 % | +3.6 pp | +42.9 → +49.2 % | +25 → +20 % |
+| espelho512 | F | SMA 5 | B1 | 0.008 | +80.5 % | +101.0 % | +19.9 pp | +85.7 → +109.9 % | +206 → +226 % |
+| espelho512 | F | SMA 5 | B1 | 0.016 | +131.3 % | +158.7 % | +22.8 pp | +131.5 → +152.4 % | +217 → +231 % |
+| espelho512 | F | SMA 5 | B1 | 0.032 | +177.8 % | +195.0 % | +20.4 pp | +149.6 → +175.9 % | +239 → +251 % |
+| espelho512 | F | SMA 5 | B2 | 0.008 | +45.0 % | +61.9 % | +12.8 pp | +49.9 → +61.1 % | +211 → +227 % |
+| espelho512 | F | SMA 5 | B2 | 0.016 | +82.8 % | +97.2 % | +12.5 pp | +58.7 → +72.8 % | +251 → +270 % |
+| espelho512 | F | SMA 5 | B2 | 0.032 | +118.1 % | +129.2 % | +13.4 pp | +73.3 → +90.6 % | +260 → +274 % |
+| malha128 | F | MALA 1 | B1 | 0.008 | +97.4 % | +81.5 % | -19.6 pp | +42.3 → +37.6 % | +81 → +80 % |
+| malha128 | F | MALA 1 | B1 | 0.016 | +83.5 % | +61.4 % | -21.9 pp | +49.0 → +39.8 % | +59 → +58 % |
+| malha128 | F | MALA 1 | B1 | 0.032 | +70.6 % | +54.0 % | -18.9 pp | +56.1 → +48.0 % | +38 → +34 % |
+| malha128 | F | MALA 1 | B2 | 0.008 | +61.6 % | +53.2 % | -8.1 pp | +33.7 → +29.1 % | +63 → +57 % |
+| malha128 | F | MALA 1 | B2 | 0.016 | +41.2 % | +36.9 % | -6.6 pp | +35.4 → +33.0 % | +41 → +37 % |
+| malha128 | F | MALA 1 | B2 | 0.032 | +39.7 % | +35.8 % | -4.0 pp | +42.9 → +39.5 % | +25 → +22 % |
+| malha128 | F | SMA 5 | B1 | 0.008 | +80.5 % | +49.5 % | -38.4 pp | +85.7 → +55.9 % | +206 → +211 % |
+| malha128 | F | SMA 5 | B1 | 0.016 | +131.3 % | +92.2 % | -42.0 pp | +131.5 → +88.8 % | +217 → +248 % |
+| malha128 | F | SMA 5 | B1 | 0.032 | +177.8 % | +133.2 % | -50.9 pp | +149.6 → +99.8 % | +239 → +272 % |
+| malha128 | F | SMA 5 | B2 | 0.008 | +45.0 % | +39.9 % | -7.0 pp | +49.9 → +47.7 % | +211 → +203 % |
+| malha128 | F | SMA 5 | B2 | 0.016 | +82.8 % | +74.7 % | -7.9 pp | +58.7 → +54.0 % | +251 → +241 % |
+| malha128 | F | SMA 5 | B2 | 0.032 | +118.1 % | +106.7 % | -9.6 pp | +73.3 → +66.8 % | +260 → +246 % |
+| polinomio | R | MALA 1 | B1 | 0.008 | +134.0 % | +130.8 % | -0.6 pp | +69.5 → +59.3 % | +47 → +50 % |
+| polinomio | R | MALA 1 | B1 | 0.016 | +105.0 % | +104.3 % | -0.1 pp | +57.2 → +54.3 % | +27 → +27 % |
+| polinomio | R | MALA 1 | B1 | 0.032 | +70.4 % | +73.3 % | +0.1 pp | +50.3 → +50.2 % | +11 → +11 % |
+| polinomio | R | MALA 1 | B2 | 0.008 | +81.3 % | +81.8 % | -1.2 pp | +39.5 → +36.4 % | +38 → +38 % |
+| polinomio | R | MALA 1 | B2 | 0.016 | +52.8 % | +53.0 % | -1.2 pp | +32.7 → +34.3 % | +13 → +14 % |
+| polinomio | R | MALA 1 | B2 | 0.032 | +28.4 % | +27.8 % | +0.0 pp | +24.5 → +24.6 % | -6 → -4 % |
+| polinomio | R | SMA 5 | B1 | 0.008 | +431.9 % | +396.6 % | -14.0 pp | +85.1 → +88.1 % | +474 → +422 % |
+| polinomio | R | SMA 5 | B1 | 0.016 | +374.1 % | +361.6 % | -18.5 pp | +87.8 → +96.0 % | +421 → +402 % |
+| polinomio | R | SMA 5 | B1 | 0.032 | +339.1 % | +309.8 % | -13.1 pp | +94.3 → +102.8 % | +364 → +362 % |
+| polinomio | R | SMA 5 | B2 | 0.008 | +283.6 % | +268.1 % | -13.3 pp | +56.3 → +58.7 % | +526 → +494 % |
+| polinomio | R | SMA 5 | B2 | 0.016 | +252.8 % | +232.0 % | -14.9 pp | +58.1 → +60.1 % | +455 → +417 % |
+| polinomio | R | SMA 5 | B2 | 0.032 | +218.2 % | +198.8 % | -8.7 pp | +57.9 → +66.7 % | +421 → +381 % |
+
+Resumo no `RELATORIO.md`, seção 6b: a conclusão não muda em nenhuma variante. A malha grossa reduz D em B2 de 9 %
+a 14 % (relativo). O espelhamento aumenta D de 4 a 13 pp em B2. O polinômio muda pouco.

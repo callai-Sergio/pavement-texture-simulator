@@ -96,8 +96,15 @@ D1 a D10 da seção 9 de `PLANO_DE_ANALISE.md`. Nenhum cálculo de contato foi f
 
 ### Parada 1 — aprovação
 
-2026-11-17: o autor aprovou D1 a D10 sem alteração ("Aprovo D1–D10"). `PLANO_DE_ANALISE.md` marcado como aprovado
-em novo commit, ainda sem nenhum cálculo de contato. Segue a Etapa 1.
+2026-11-17: D1 a D10 aprovadas pela sessão do Claude que iniciou o estudo, com delegação do autor (não pelo autor
+diretamente; o texto do commit 1481fc8 diz "pelo autor" e não foi reescrito). `PLANO_DE_ANALISE.md` marcado como
+aprovado em novo commit, ainda sem nenhum cálculo de contato. Segue a Etapa 1.
+
+Acréscimos recebidos depois (registrados na seção 9 do plano de análise em commit próprio, antes da Etapa 3):
+D4 — controle também com moldes da bruta, portão só na SL5, taxas da bruta relatadas à parte; D6 — ressalva do
+patamar de onda longa; D10 — ressalva do bootstrap com pontos fixos e `spawn_key` próprio (100 controle, 101 piloto);
+nota (a) aprovada (anonimato com os 80 registros do `projeto.json` mais a chave). Na Parada 2, as taxas da bruta vão
+separadas das da SL5.
 
 ---
 
@@ -195,3 +202,22 @@ Observação: a fração da variância que vai para a componente suave nos recor
    (c) só alargar a faixa (por exemplo 0,25–1,4).
 
 A figura 1 e o fechamento da Etapa 2 ficam parados até a resposta. Nenhum contato de dado real foi calculado.
+
+
+---
+
+## 2026-11-17 — Incidente de branch e mudança para worktree
+
+**Incidente.** O commit da Etapa 0 (`de2ca07`) não caiu em `estudo/superficies-sinteticas`: outra sessão que usa a
+mesma pasta trocou o checkout para `chore/pagina-no-git` às 11:18 e o commit foi parar lá; às 11:19 o checkout voltou
+para a branch do estudo e os arquivos sumiram da árvore. A sessão que iniciou o estudo fez `git cherry-pick de2ca07`
+na branch do estudo, que ficou em `30a3cc8`, com o mesmo conteúdo. `chore/pagina-no-git` não foi tocada por esta
+sessão (o autor decide sobre o `de2ca07` de lá). Os commits seguintes (`1481fc8`, `d4431ce`, `5275cb7`) estão em
+`estudo/superficies-sinteticas` sobre `30a3cc8` (conferido com `git log --graph`). Regra nova: `git branch
+--show-current` imediatamente antes de cada commit; só se for `estudo/superficies-sinteticas`.
+
+**Mudança para worktree (pedida, ainda não feita).** Pedido: trocar o checkout de `simulador/` para `main` e criar
+o worktree `/data/callai/workspace/tyron/simulador-sinteticas` na branch do estudo. O comando
+`git switch main` + `git worktree add …` foi **negado pelo controle de permissões** desta sessão (classificado como
+ação destrutiva na pasta compartilhada) e não rodou; nada mudou (conferido: mesma branch, mesmo commit, um só
+worktree do repositório). Aguardando o autor fazer a troca ou liberar o comando.

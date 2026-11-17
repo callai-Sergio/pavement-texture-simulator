@@ -3,7 +3,7 @@
 Estudo: contato de pavimentos reais × superfícies sintéticas de mesmo espectro. Documento da Etapa 0 de `PLANO.md`,
 gravado em commit **antes de qualquer cálculo de contato**. Vale o que está em `PLANO.md`; aqui está a lista fechada
 do que será calculado e reportado, mais as escolhas que o plano deixou abertas (seção 9), marcadas **PROPOSTA** até
-o autor aprovar na Parada 1. **Aprovadas pelo autor sem alteração em 17 Nov 2026 (Parada 1), antes de qualquer cálculo de contato.**
+o autor aprovar na Parada 1. **Aprovadas em 17 Nov 2026 (Parada 1), antes de qualquer cálculo de contato, pela sessão do Claude que iniciou o estudo, com delegação do autor; acréscimos em D4, D6 e D10 (marcados "Acréscimo da Parada 1").**
 
 Versão de partida do código: `main` em `53fdcfc` (simulador 1.5). Dados: `Resultados_v3.5` (privado, fora do git).
 
@@ -113,6 +113,10 @@ escrito no plano e relatar as contagens exatas.
 
 **D4. Controle (Etapa 3): versão do dado.** O plano diz "por banda (B1 e B2)". **Proposta:** moldes só da SL5
 (F-B1 e F-B2); a bruta usa o mesmo processamento.
+*Acréscimo da Parada 1:* rodar o controle **também com moldes da bruta** (R-B1 e R-B2), nas mesmas condições de D5 e
+D6. O portão (2–9 %) vale só para F-B1 e F-B2. As taxas da bruta são relatadas à parte; se alguma ficar fora de
+2–9 %, os resultados R daquela banda são marcados no relatório como "sem controle de bordas válido". Motivo: a bruta
+tem muito mais potência de onda longa; o tratamento de bordas funcionar na SL5 não garante que funcione na bruta.
 
 **D5. Controle: moldes.** Um recorte por tipo (7 tipos: AC, DSHV, ISO, MALA, PA, SMA, WB), fixado antes de qualquer
 contato: a superfície de menor número público do tipo (AC 1, DSHV 1, ISO 1, MALA 1, PA 1, SMA 1, WB 1), ponto MP1,
@@ -122,7 +126,8 @@ para os 3 últimos.
 **D6. Controle: geração da superfície 512 × 512.** Espectro radial da S0 do molde em anéis de largura 1/(256·0,088
 mm), interpolado em log-log na grade 512 × 512 (mesmo passo); abaixo da menor frequência do recorte (λ > 22,5 mm),
 patamar no valor do primeiro anel; modo zero nulo. Coeficientes = FFT de ruído branco gaussiano × raiz do espectro
-(campo gaussiano verdadeiro, amplitudes não fixas). Recorte 256 × 256 no canto (0, 0) (o campo é periódico e
+(campo gaussiano verdadeiro, amplitudes não fixas). *Acréscimo da Parada 1:* o relatório diz que o patamar abaixo da
+menor frequência do recorte subestima a potência de onda longa em espectros muito vermelhos. Recorte 256 × 256 no canto (0, 0) (o campo é periódico e
 estacionário; a posição não importa). Não se aplica de novo o passa-baixa (o espectro do molde já é da banda).
 "Sem periodização" (diagnóstico): recorte + plano, sem Moisan, e S2/S3 geradas a partir dele.
 
@@ -144,6 +149,11 @@ espectro em lei de potência, p/E* = 0,008; 0,016; 0,032, tolerância 1·10⁻�
 reamostrar com reposição os 4 recortes dentro de cada um dos 5 pontos. Spearman: 10 000 reamostragens das 16
 superfícies. Semente mestra 20261117. `spawn_key` com inteiros: dado (0 SL5, 1 bruta), superfície (índice na ordem
 dos nomes públicos), ponto (1–5), posição (0, 3, 6, 9), banda (1, 2), família (2, 3), k (0–38).
+*Acréscimos da Parada 1:* (1) o bootstrap estratificado mantém fixos os 5 pontos, então o intervalo por superfície
+não inclui a variação entre pontos de medição; isso é escrito junto do intervalo no relatório. (2) As sementes do
+controle (Etapa 3) e do piloto (Etapa 4) usam `spawn_key` com primeiro elemento próprio — 100 = controle,
+101 = piloto — registrado em `parametros.json`, para não coincidirem com as da rodada completa (primeiro elemento
+= dado, 0 ou 1).
 
 ## 10. Portões
 
@@ -155,7 +165,7 @@ dos nomes públicos), ponto (1–5), posição (0, 3, 6, 9), banda (1, 2), famí
 | 4 | > 99 % dos contatos convergem; κ das S2 em B2 em [1,55; 2,6] (D8); tempo previsto ≤ 8 h ou proposta de redução — **Parada 3** |
 | 4→5 | mediana da razão de forma da bruta ≤ 1,2 |
 | 5 | 640 arquivos (menos descartados), falhas listadas |
-| 6 | teste de anonimato em tudo que vai para o git |
+| 6 | teste de anonimato em tudo que vai para o git (os 80 `arquivo`/`pasta`/`data` do `projeto.json` mais a chave) |
 
 ## 11. Figuras e tabelas
 

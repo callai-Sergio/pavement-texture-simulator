@@ -1,0 +1,34 @@
+{
+ "semente_mestra": 20261117,
+ "spawn_key_prefixos": {
+  "rodada_completa": "primeiro elemento = dado (0 SL5, 1 bruta)",
+  "controle": 100,
+  "piloto": 101,
+  "figuras": 102
+ },
+ "controle": {
+  "commit": "f572b43",
+  "cargas_pE": [
+   0.008,
+   0.016,
+   0.032
+  ],
+  "tol": 1e-05,
+  "max_iter": 3000,
+  "n_sint": 39,
+  "n_rep": 200,
+  "lado": 256,
+  "grande": 512,
+  "passo_mm": 0.088,
+  "moldes": {
+   "AC": "AC 1 MP1 posição 0",
+   "DSHV": "DSHV 1 MP1 posição 0",
+   "ISO": "ISO 1 MP1 posição 0",
+   "MALA": "MALA 1 MP1 posição 0",
+   "PA": "PA 1 MP1 posição 0",
+   "SMA": "SMA 1 MP1 posição 0",
+   "WB": "WB 1 MP1 posição 0"
+  },
+  "spawn_key": "(100, dado, banda, rep, 9) campo; (100, dado, banda, rep, periodizado, familia, k)"
+ }
+}

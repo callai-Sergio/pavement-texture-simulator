@@ -277,3 +277,26 @@ superfície do piloto (D7), escolhida só por ser ilustrativa e sem nenhum conta
 101 = piloto). S3 nesse recorte: erro do espectro 8,6·10⁻⁸ em B1 (Ssk −2,45) e 6,3·10⁻⁷ em B2 (Ssk −2,22), 200
 iterações. Variância na parte suave: 3,8 % em B1 e 4,4 % em B2. Na figura, o S3 reproduz o histograma e o espectro,
 mas os vales viram covas isoladas: o arranjo espacial dos agregados não se preserva, e é isso que o S3 deve testar.
+
+---
+
+## 2026-11-17 — Etapa 3: controle de falso positivo
+
+Código: `codigo/controle.py` (geração, preparo, famílias, contato, uma tarefa = dado × banda × repetição ×
+periodização, um JSON por tarefa em `results/brutos/controle/`, retomada automática) e `codigo/analise_controle.py`
+(taxas, Clopper-Pearson, tabela). Teste: `testes/test_controle.py` (repartição 29/29/29/29/28/28/28 dos tipos;
+espectro do campo gerado = espectro do molde, razão mediana 0,98; variância do recorte 256 = 0,98 da do molde).
+Arquivos fora da lista da seção 4 do plano: `controle.py`, `analise_controle.py`, `etapa2_bordas.py`.
+
+Desenho, conforme D3–D6 e acréscimos: 4 combinações de dado e banda (F-B1, F-B2, R-B1, R-B2) × 200 repetições ×
+{com, sem} periodização = 1600 tarefas; em cada uma, 1 S0 falsa + 39 S2 + 39 S3, 3 cargas. O mesmo campo 512 × 512 e
+o mesmo recorte servem às versões com e sem periodização (pareadas). Sementes: campo
+`SeedSequence(20261117, spawn_key=(100, dado, banda, rep, 9))`; sintéticas `(100, dado, banda, rep, periodizado,
+família, k)`, com dado 0 = F e 1 = R, banda 1 ou 2 e família 2 ou 3. Moldes e parâmetros em `results/parametros.json`.
+Uma repetição numa carga entra na conta só se S0 e as 39 da família convergiram; as que não entram são listadas.
+
+```bash
+.venv/bin/python -I codigo/controle.py --n-proc 2 --so 2                         # teste: ~60 s por tarefa
+nohup .venv/bin/python -I codigo/controle.py --n-proc 64 > logs/controle.log 2>&1 &  # início 11:33, commit f572b43
+.venv/bin/python -I codigo/analise_controle.py
+```

@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from preparo import moisan, passa_baixa, preparar, remover_plano, remover_polinomio2
+from preparo import moisan, passa_baixa, preparar, razao_saltos, remover_plano, remover_polinomio2
 
 
 def _campo(n, semente, suav=4, forma=None):
@@ -38,11 +38,42 @@ def test_passa_baixa_ganho_meio_em_lambda_c():
     assert ganho == pytest.approx(0.5, abs=0.01)
 
 
-def test_moisan_entrada_periodica_suave_nula():
-    u = _campo(128, 2)                                   # periódica (filtro com mode="wrap")
+def test_moisan_bordas_opostas_iguais_suave_nula():
+    """Desvio do plano aprovado (DIARIO, etapa 2): a componente suave só é nula quando v = 0, isto é, quando as
+    bordas opostas são iguais. (O teste original, "entrada periódica → s nula", contradiz a matemática do método.)"""
+    u = _campo(128, 2)
+    u[-1, :] = u[0, :]
+    u[:, -1] = u[:, 0]
     p, s = moisan(u)
     assert np.abs(s).max() < 1e-10
     assert np.abs(p + s - u).max() < 1e-12
+
+
+def test_moisan_igual_a_solucao_independente_do_teorema_1():
+    """Teorema 1 de Moisan (2011): (p, s) minimiza F = Σ_borda (p(x) − p(y))² + Σ_interior (s(x) − s(y))², u = p + s,
+    média de s nula. Resolvido aqui por mínimos quadrados densos, numa grade 6 × 8."""
+    M, N = 6, 8
+    u = np.random.default_rng(0).normal(size=(M, N))
+    idx = lambda i, j: i * N + j
+    linhas, lado = [], []
+    for j in range(N):                                   # p(M−1, j) − p(0, j), com p = u − s
+        r = np.zeros(M * N); r[idx(M - 1, j)], r[idx(0, j)] = -1, 1
+        linhas.append(r); lado.append(-(u[M - 1, j] - u[0, j]))
+    for i in range(M):
+        r = np.zeros(M * N); r[idx(i, N - 1)], r[idx(i, 0)] = -1, 1
+        linhas.append(r); lado.append(-(u[i, N - 1] - u[i, 0]))
+    for i in range(M):
+        for j in range(N):
+            if i + 1 < M:
+                r = np.zeros(M * N); r[idx(i + 1, j)], r[idx(i, j)] = 1, -1
+                linhas.append(r); lado.append(0.0)
+            if j + 1 < N:
+                r = np.zeros(M * N); r[idx(i, j + 1)], r[idx(i, j)] = 1, -1
+                linhas.append(r); lado.append(0.0)
+    linhas.append(np.full(M * N, 10.0)); lado.append(0.0)  # média de s nula
+    s_ref = np.linalg.lstsq(np.array(linhas), np.array(lado), rcond=None)[0].reshape(M, N)
+    _, s = moisan(u)
+    assert np.abs(s - s_ref).max() < 1e-12
 
 
 def test_moisan_soma_devolve_entrada():
@@ -52,21 +83,16 @@ def test_moisan_soma_devolve_entrada():
 
 
 def test_moisan_saltos_de_borda_como_no_interior():
-    """Recorte não periódico de um campo maior: os saltos entre bordas opostas de p têm a mesma distribuição dos
-    saltos entre vizinhos do interior (razão dos desvios entre 0,7 e 1,4); na entrada original são muito maiores."""
+    """Recorte não periódico de um campo maior. Critério alterado antes de qualquer contato com dado real (DIARIO,
+    etapa 2): Moisan minimiza os saltos de borda, então a costura fica mais lisa que o interior; exige-se que a razão
+    (desvio dos saltos de borda / desvio dos saltos entre vizinhos do interior) de p seja ≤ 0,5 · a de u."""
     grande = _campo(1024, 4, suav=6)
     u = grande[100:356, 300:556]
     p, _ = moisan(u)
 
-    def razao(a):
-        borda = np.concatenate([a[0, :] - a[-1, :], a[:, 0] - a[:, -1]])
-        interior = np.concatenate([np.diff(a, axis=0).ravel(), np.diff(a, axis=1).ravel()])
-        return borda.std() / interior.std()
-
-    rp, ru = razao(p), razao(u)
+    rp, ru = razao_saltos(p), razao_saltos(u)
     print("razão dos saltos: periódica", rp, "original", ru)
-    assert 0.7 <= rp <= 1.4
-    assert ru > 5
+    assert rp <= 0.5 * ru
 
 
 def test_preparar_media_zero_e_fracao_suave():

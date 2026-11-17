@@ -221,3 +221,59 @@ o worktree `/data/callai/workspace/tyron/simulador-sinteticas` na branch do estu
 `git switch main` + `git worktree add …` foi **negado pelo controle de permissões** desta sessão (classificado como
 ação destrutiva na pasta compartilhada) e não rodou; nada mudou (conferido: mesma branch, mesmo commit, um só
 worktree do repositório). Aguardando o autor fazer a troca ou liberar o comando.
+
+---
+
+## 2026-11-17 — Etapa 2: decisão sobre Moisan e fechamento
+
+**Decisão** (sessão do Claude que iniciou o estudo, com delegação do autor), aplicada **antes de qualquer contato
+com dado real**. É um **desvio do plano**:
+
+1. Teste "entrada periódica → componente suave nula" substituído por "bordas opostas iguais (v = 0) → s = 0 a
+   1e-10". A conferência contra a solução independente do Teorema 1 vira teste permanente
+   (`test_moisan_igual_a_solucao_independente_do_teorema_1`). Motivo: o teste do plano contradiz a matemática do
+   método (ver a entrada anterior).
+2. Critério dos saltos de borda: em vez de "razão de p entre 0,7 e 1,4", vale **razão de p ≤ 0,5 · razão de u em
+   todos os recortes**, com a distribuição relatada. Moisan fica. Motivo: Moisan minimiza os saltos de borda, então
+   a costura fica mais lisa que o interior por construção. O portão de verdade do tratamento de bordas é o controle
+   da Etapa 3, que passa pelo mesmo processamento.
+3. IAAFT parar sempre nas 200 iterações: aceito. O erro do espectro é relatado.
+4. Acréscimos descritivos, não portões: (a) no piloto e na rodada completa, a fração do contato de S0 que cai a até
+   8 pontos de qualquer borda do recorte, comparada com a mesma fração nas S2 (a faixa ocupa
+   1 − (240/256)² ≈ 12,1 % do recorte); (b) no relatório, Spearman de D contra var(suave)/var(recorte), entre
+   recortes, como exploratório. Se D acompanhar a fração removida, é artefato de borda e tem de ser dito.
+
+**Correção da seção 7 do plano:** a variância que vai para a componente suave **não é pequena** (tabela abaixo:
+mediana de 5 % a 6 % na SL5 e de ~12 % na bruta; máximo de 24–26 % na SL5 e de 40–42 % na bruta).
+
+```bash
+.venv/bin/python -m pytest -q testes/                       # 26 passam
+.venv/bin/python -I codigo/etapa2_bordas.py                 # todos os 1280 recortes, ~1 min, 32 processos
+.venv/bin/python -I codigo/figuras.py                       # figura 1
+```
+
+**Testes: 26 de 26 passam** (portão da Etapa 2 com os critérios alterados).
+
+**Todos os recortes reais** (`results/etapa2_bordas.csv`; 1280 = 2 dados × 2 bandas × 320; nenhum descartado por
+valor não finito):
+
+| | razão de p (mín – mediana – máx) | razão de u (mín – mediana – máx) | p/u máx | casos p > 0,5·u | var(suave)/var(recorte), % (mín – mediana – p90 – máx) |
+|---|---|---|---|---|---|
+| F-B1 | 0,27 – 0,62 – 1,11 | 1,82 – 4,46 – 9,20 | 0,238 | 0 | 0,8 – 5,0 – 10,2 – 24,1 |
+| F-B2 | 0,37 – 0,67 – 1,28 | 3,30 – 7,81 – 16,4 | 0,125 | 0 | 0,9 – 5,6 – 11,2 – 26,5 |
+| R-B1 | 0,27 – 0,62 – 1,14 | 3,04 – 8,30 – 18,8 | 0,178 | 0 | 1,6 – 12,0 – 23,8 – 39,7 |
+| R-B2 | 0,36 – 0,69 – 1,20 | 5,38 – 14,5 – 31,8 | 0,106 | 0 | 1,7 – 12,5 – 24,6 – 41,9 |
+
+O critério alterado passa em todos os recortes. Na bruta, a parte suave leva o dobro da variância da SL5, coerente
+com a potência de onda longa maior (motivo do acréscimo em D4).
+
+**Razão de forma da bruta** (Sq depois do plano / Sq depois do polinômio 2, por recorte): B1 1,000 – 1,025 – 1,222;
+B2 1,000 – 1,027 – 1,230 (mín – mediana – máx). A mediana fica abaixo de 1,2: o portão antes da Etapa 5 passa. O
+valor já está medido aqui; a Etapa 4 vai relatá-lo de novo no piloto.
+
+**Figura 1** (`results/figuras/figura1_familias.{pdf,png}`): SMA 5, MP1, posição 0, SL5, nas duas bandas. É a
+superfície do piloto (D7), escolhida só por ser ilustrativa e sem nenhum contato calculado. Sementes:
+`SeedSequence(20261117, spawn_key=(102, banda))`; o primeiro elemento 102 é próprio das figuras (100 = controle,
+101 = piloto). S3 nesse recorte: erro do espectro 8,6·10⁻⁸ em B1 (Ssk −2,45) e 6,3·10⁻⁷ em B2 (Ssk −2,22), 200
+iterações. Variância na parte suave: 3,8 % em B1 e 4,4 % em B2. Na figura, o S3 reproduz o histograma e o espectro,
+mas os vales viram covas isoladas: o arranjo espacial dos agregados não se preserva, e é isso que o S3 deve testar.

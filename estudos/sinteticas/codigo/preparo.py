@@ -54,6 +54,13 @@ def moisan(u):
     return u - s, s
 
 
+def razao_saltos(a):
+    """Desvio dos saltos entre bordas opostas / desvio dos saltos entre vizinhos do interior."""
+    borda = np.concatenate([a[0, :] - a[-1, :], a[:, 0] - a[:, -1]])
+    interior = np.concatenate([np.diff(a, axis=0).ravel(), np.diff(a, axis=1).ravel()])
+    return float(borda.std() / interior.std())
+
+
 def preparar(recorte, periodizar=True):
     """Plano → Moisan → média zero. Devolve (S0, fração da variância na componente suave)."""
     u = remover_plano(recorte)

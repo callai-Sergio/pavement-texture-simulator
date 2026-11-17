@@ -446,3 +446,76 @@ sementes de campo). O critério foi fixado antes de rodar (portão 3b): taxa for
 e F-B2, cada carga; e o teste principal simulado sob a hipótese nula, com os D do controle em F-B2 e carga 0,016,
 rejeita em ≤ 10 %. As taxas e o viés da bruta são relatados. O critério de ≤ 10 % é escolha desta sessão (o plano
 não cobre esse caso); fica registrado para o autor rever na Parada 3.
+
+---
+
+## 2026-11-17 — Portão 3b (validação da S2b): **FALHOU**
+
+```bash
+.venv/bin/python -I codigo/controle.py --s2b --n-proc 64     # 800 tarefas, 686 s, commit 03d88bc
+.venv/bin/python -I codigo/analise_controle.py --s2b
+```
+
+Conferência: a S0 falsa reproduz exatamente a da rodada anterior (mesmas áreas). Nenhuma exclusão por não convergência.
+
+| dado-banda | p/E* | fora / n | abaixo | acima | taxa | IC 95 % | D mediana | D média ± ep | z médio | Wilcoxon p | teste principal simulado: rejeição | portão |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| F-B1 | 0.008 | 8/200 | 5 | 3 | 4.0 % | 1.7–7.7 % | -0.97 % | -0.64 ± 0.24 % | -0.20 | 0.0012 | 96.7 % | passa |
+| F-B1 | 0.016 | 9/200 | 8 | 1 | 4.5 % | 2.1–8.4 % | -1.18 % | -0.96 ± 0.17 % | -0.40 | 2e-08 | 100.0 % | passa |
+| F-B1 | 0.032 | 8/200 | 7 | 1 | 4.0 % | 1.7–7.7 % | -1.20 % | -1.01 ± 0.12 % | -0.56 | 3.7e-14 | 100.0 % | passa |
+| F-B2 | 0.008 | 15/200 | 14 | 1 | 7.5 % | 4.3–12.1 % | -2.42 % | -2.77 ± 0.36 % | -0.57 | 4e-12 | 100.0 % | passa |
+| F-B2 | 0.016 | 19/200 | 17 | 2 | 9.5 % | 5.8–14.4 % | -2.45 % | -2.55 ± 0.26 % | -0.69 | 2e-17 | 100.0 % | FALHA |
+| F-B2 | 0.032 | 16/200 | 16 | 0 | 8.0 % | 4.6–12.7 % | -2.44 % | -2.31 ± 0.18 % | -0.83 | 1.8e-22 | 100.0 % | passa |
+| R-B1 | 0.008 | 19/200 | 17 | 2 | 9.5 % | 5.8–14.4 % | -2.47 % | -2.69 ± 0.38 % | -0.59 | 8.6e-11 | 100.0 % |  |
+| R-B1 | 0.016 | 14/200 | 14 | 0 | 7.0 % | 3.9–11.5 % | -1.99 % | -2.19 ± 0.27 % | -0.65 | 9.5e-14 | 100.0 % |  |
+| R-B1 | 0.032 | 18/200 | 18 | 0 | 9.0 % | 5.4–13.9 % | -1.93 % | -2.08 ± 0.18 % | -0.86 | 1.4e-20 | 100.0 % |  |
+| R-B2 | 0.008 | 19/200 | 15 | 4 | 9.5 % | 5.8–14.4 % | -3.52 % | -3.76 ± 0.61 % | -0.54 | 2.7e-09 | 100.0 % |  |
+| R-B2 | 0.016 | 22/200 | 21 | 1 | 11.0 % | 7.0–16.2 % | -3.23 % | -3.53 ± 0.45 % | -0.65 | 4.6e-13 | 100.0 % |  |
+| R-B2 | 0.032 | 25/200 | 24 | 1 | 12.5 % | 8.3–17.9 % | -3.26 % | -3.59 ± 0.31 % | -0.86 | 2.6e-21 | 100.0 % |  |
+
+**O viés piorou com a S2b:** −2,45 % em F-B2 na carga do meio (era −1,15 % contra S2); F-B2 0,016 fica com 19 em
+200 (fora de 4–18) e o teste principal simulado rejeita em 100 %. Em F-B1 aparece um viés de ~−1,2 % que não
+existia contra S2.
+
+**Diagnóstico** (`logs/diag_s2b.log`; 20 repetições × 10 S2b, sem contato): a inclinação rms da S2b sai
+**menor** que a da S0: razão 0,992 em F-B1 e 0,981 em F-B2. Já no campo 512 gerador (antes do recorte e do segundo
+Moisan) a razão é 0,996 e 0,989. Como A ∝ 1/h′rms, uma inclinação ~2 % menor dá ~2 % a mais de contato na S2b e,
+portanto, D ≈ −2 %. A perda vem de reconstruir o espectro a partir da média em anéis interpolada em log-log (num
+espectro que cai rápido, como o de B2) e de aplicar Moisan uma segunda vez. Somando ao viés de "estrutura" de ~−1 %
+visto contra S2 (que tem exatamente o espectro da S0), chega-se perto do observado.
+
+**Diagnóstico em andamento** (não é decisão): a mesma validação com cada S2b escalada para ter o h′rms da S0
+(`--norm`, pasta `results/brutos/controle_s2b_norm/`), para mostrar ao autor se isso remove o viés.
+
+### Diagnóstico: S2b com h′rms igualado ao da S0 (`--norm`; 800 tarefas, 676 s)
+
+| dado-banda | p/E* | fora / n | abaixo | acima | taxa | IC 95 % | D mediana | D média ± ep | z médio | Wilcoxon p | teste principal simulado: rejeição | portão |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| F-B1 | 0.008 | 13/200 | 4 | 9 | 6.5 % | 3.5–10.9 % | -0.19 % | +0.12 ± 0.24 % | +0.02 | 0.95 | 10.6 % | passa |
+| F-B1 | 0.016 | 9/200 | 5 | 4 | 4.5 % | 2.1–8.4 % | -0.45 % | -0.21 ± 0.17 % | -0.11 | 0.096 | 57.4 % | passa |
+| F-B1 | 0.032 | 8/200 | 5 | 3 | 4.0 % | 1.7–7.7 % | -0.48 % | -0.28 ± 0.12 % | -0.18 | 0.0079 | 91.6 % | passa |
+| F-B2 | 0.008 | 12/200 | 10 | 2 | 6.0 % | 3.1–10.2 % | -0.34 % | -0.95 ± 0.37 % | -0.21 | 0.018 | 34.3 % | passa |
+| F-B2 | 0.016 | 12/200 | 6 | 6 | 6.0 % | 3.1–10.2 % | -0.70 % | -0.75 ± 0.26 % | -0.22 | 0.0026 | 91.1 % | FALHA |
+| F-B2 | 0.032 | 10/200 | 7 | 3 | 5.0 % | 2.4–9.0 % | -0.75 % | -0.54 ± 0.18 % | -0.23 | 0.0019 | 96.6 % | passa |
+| R-B1 | 0.008 | 16/200 | 13 | 3 | 8.0 % | 4.6–12.7 % | -1.53 % | -1.62 ± 0.39 % | -0.35 | 7.2e-05 | 98.1 % |  |
+| R-B1 | 0.016 | 11/200 | 10 | 1 | 5.5 % | 2.8–9.6 % | -0.92 % | -1.11 ± 0.27 % | -0.34 | 0.00014 | 92.1 % |  |
+| R-B1 | 0.032 | 8/200 | 8 | 0 | 4.0 % | 1.7–7.7 % | -0.90 % | -1.02 ± 0.18 % | -0.47 | 1.6e-07 | 100.0 % |  |
+| R-B2 | 0.008 | 19/200 | 11 | 8 | 9.5 % | 5.8–14.4 % | -0.41 % | -0.82 ± 0.62 % | -0.14 | 0.15 | 14.9 % |  |
+| R-B2 | 0.016 | 22/200 | 16 | 6 | 11.0 % | 7.0–16.2 % | -0.36 % | -0.60 ± 0.46 % | -0.13 | 0.19 | 9.0 % |  |
+| R-B2 | 0.032 | 13/200 | 10 | 3 | 6.5 % | 3.5–10.9 % | -0.41 % | -0.72 ± 0.31 % | -0.21 | 0.015 | 37.8 % |  |
+
+Igualar a inclinação reduz o viés em F-B2 0,016 de −2,45 % para −0,70 %, mas o teste principal simulado ainda
+rejeita em 91 %. Sobra um viés de ~0,5–1 % que qualquer comparador com borda parecida deixa. O desenho do teste
+principal (Wilcoxon sobre 16 medianas de 20 recortes) percebe vieses dessa ordem.
+
+**Viés contra S2 por tipo de molde** (F-B2, carga 0,016; `logs/vies_por_tipo.log`): médias de −0,85 % a −1,72 %,
+todas dentro de ~1 erro-padrão umas das outras. O viés contra S2 é praticamente o mesmo para os 7 espectros. Em
+F-B1 fica entre −0,56 % e +0,19 %.
+
+**Decisão pedida ao autor** (antes do piloto; nenhum contato com dado real). Opções:
+- (B) comparador do desfecho principal de volta para S2 (espectro exato), e Wilcoxon sobre os 16 valores de
+  (mediana de D − b), com b = −1,15 % (viés do controle em F-B2, 0,016) fixado agora. Diferenças |D − b| abaixo de
+  ~1 % são descritas como indistinguíveis de artefato de borda. **Recomendação.**
+- (C) manter D contra S2 e testar contra um efeito mínimo relevante fixado agora (por exemplo, |mediana de D| > 3 %).
+- (A′) S2b com h′rms igualado: ainda tem viés de −0,7 % e precisaria de (B) ou (C) por cima. Não recomendo.
+S2b (com e sem normalização) fica no código como diagnóstico. R-B2 continua "sem controle de bordas válido".

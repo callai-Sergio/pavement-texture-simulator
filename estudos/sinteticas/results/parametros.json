@@ -30,5 +30,43 @@
    "WB": "WB 1 MP1 posição 0"
   },
   "spawn_key": "(100, dado, banda, rep, 9) campo; (100, dado, banda, rep, periodizado, familia, k)"
+ },
+ "piloto": {
+  "commit": "73bb315",
+  "superficie": "SMA 5",
+  "tarefas": 40,
+  "processos": 40,
+  "duracao_s": 348,
+  "spawn_key": "(101, dado, sup, mp, pos, banda, familia, k)"
+ },
+ "completa": {
+  "commit": "cd50189",
+  "tarefas": 640,
+  "processos": 64,
+  "duracao_s": 4544,
+  "inicio": "2026-11-17 13:50",
+  "fim": "2026-11-17 15:06",
+  "spawn_key": "(dado, sup, mp, pos, banda, familia, k); dado 0 SL5, 1 bruta; banda 1, 2; familia 2 S2, 3 S3",
+  "cargas_pE": [
+   0.008,
+   0.016,
+   0.032
+  ],
+  "tol": 1e-05,
+  "max_iter": 3000,
+  "n_sint": 39,
+  "E": 1.0,
+  "nu": 0.5
+ },
+ "estatistica": {
+  "b_principal": -0.011542,
+  "n_boot": 10000,
+  "bootstrap_spawn_key": "(103, dado, banda, carga×1000, sup) e (103, 9, dado, banda, carga×1000)",
+  "figuras_spawn_key": 102
+ },
+ "controle_s2b": {
+  "commit": "03d88bc",
+  "diagnostico_norm_commit": "e2e37ba",
+  "resultado": "portão 3b falhou"
  }
 }

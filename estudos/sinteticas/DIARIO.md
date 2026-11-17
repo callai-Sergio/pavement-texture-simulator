@@ -623,3 +623,35 @@ costura se redistribui para o interior, e a área total muda só ~1 %, como o co
 2026-11-17: o autor aprovou a Etapa 5 ("Aprovo a Etapa 5"). A troca para o worktree próprio não tinha sido feita;
 com a aprovação do autor, a rodada completa roda nesta pasta (`simulador/`, branch `estudo/superficies-sinteticas`),
 e a sessão que iniciou o estudo foi avisada.
+
+---
+
+## 2026-11-17 — Etapa 5: rodada completa
+
+```bash
+nohup .venv/bin/python -I codigo/rodar.py --completa --n-proc 64 > logs/completa.log 2>&1   # commit cd50189
+```
+
+Das 13:50 às 15:06 (4544 s, 64 processos, servidor com carga de outros usuários). **640 de 640 arquivos**, nenhum
+recorte descartado, nenhum erro no log. 3 de 307 200 contatos não convergiram (3 S3 de bruta, SMA 4, MP2,
+posição 9, B1, carga 0,008), e essa comparação contra S3 ficou fora da estatística. Os mapas das sintéticas não
+foram guardados. Metadados em `results/parametros.json`.
+
+## 2026-11-17 — Etapa 6: estatística, figuras e relatório
+
+```bash
+.venv/bin/python -I codigo/estatistica.py          # recortes.csv, agregado_por_superficie.csv, desfecho_principal.json, exploratorio.csv
+.venv/bin/python -I codigo/figuras.py --etapa6     # figuras 2–5 (+ frac_05Sq.csv)
+.venv/bin/python -m pytest -q testes/              # 31 passam, inclusive o teste de anonimato
+```
+
+Antes de rodar na rodada completa, o código da estatística foi testado no piloto com a saída descartada, para não
+olhar o desfecho do piloto. O bootstrap usa `spawn_key` com primeiro elemento 103 (registrado em
+`parametros.json`). Verificações extras (`logs/verificacoes_etapa6.log`): `frac_invalidos` = 0 em todas as
+medições, o que descarta platôs artificiais por preenchimento de buracos.
+
+**Desfecho principal:** mediana de D = +54,9 % (D − b = +56,0 %), 16 de 16 superfícies positivas, W = 0,
+p = 3,05·10⁻⁵ (exato). Resultados descritivos, controle, divergências e limites estão em `results/RELATORIO.md`.
+
+A Etapa 7 (robustez) ainda não foi rodada: o plano deixa abertas a versão do dado, as famílias e o comparador no
+espelhamento; perguntado ao autor.

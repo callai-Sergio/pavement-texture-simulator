@@ -129,3 +129,69 @@ portão; registrado.
 Tempo de um contato 256 × 256 (campo de teste, λ 8–64 malhas, tol 1e-5, um processo, cargas em sequência):
 0,19 s (44 iterações), 0,14 s (44), 0,25 s (63) para p/E* = 0,008; 0,016; 0,032. Superfícies reais devem levar mais
 iterações; a Etapa 4 mede.
+
+---
+
+## 2026-11-17 — Etapa 2 (parcial): preparo e famílias — **PORTÃO FALHOU, aguardando decisão do autor**
+
+Código: `codigo/preparo.py` (plano, polinômio 2, passa-baixa ISO 16610-61, Moisan, `preparar`, `razao_forma`),
+`codigo/familias.py` (S1, S2, S3 IAAFT 2D), `codigo/grandezas.py` (momentos, h′rms, espectro radial em 32 faixas,
+manchas com bordas periódicas ligadas, Jaccard, grandezas do contato), `codigo/dados.py` (medições com nomes públicos,
+recortes conforme D1, B2 no mapa inteiro antes de recortar).
+
+```bash
+.venv/bin/python -m pytest -q -s testes/test_preparo.py testes/test_familias.py testes/test_grandezas.py
+```
+
+Resultado: **15 passam, 2 falham** (os dois de Moisan).
+
+Passam: plano (inclinada volta à original a 1e-10, Sq igual); polinômio 2; passa-baixa (ganho em λc = 0,49996);
+Moisan soma = entrada; S1 (espectro a 1e-12, Ssk trocado); S2 (parte imaginária < 1e-10, amplitudes a 1e-10, média
+nula, sementes); Ssk médio de 200 S2 a partir de uma entrada com Ssk = −3,9: −0,004 ± 0,007; S3 gaussiana (alturas
+idênticas, erro do espectro 2,5·10⁻⁶); S3 assimétrica (Ssk −3,4: erro do espectro 2,2·10⁻⁴); grandezas.
+
+Nota S3: o IAAFT **não chegou à ordem estável em nenhum caso**; sempre terminou nas 200 iterações (o erro do espectro
+já é pequeno). O custo do S3 é então sempre o de 200 iterações.
+
+### Falha 1: "entrada já periódica → componente suave nula (1e-10)"
+
+Com um campo periódico (filtro gaussiano com `mode="wrap"`), a componente suave deu até 0,013 (≈ 20 % do desvio do
+campo; variância 0,16 % da do campo). **A implementação está certa**: conferida contra a solução independente do
+Teorema 1 de Moisan (mínimos quadrados de F(p, s) = Σ_borda (p(x) − p(y))² + Σ_interior (s(x) − s(y))², numa grade
+6 × 8): diferença 3·10⁻¹⁵. E, com bordas opostas iguais (v = 0), s = 0 exatamente.
+
+O motivo é matemático: a imagem de borda v depende de u(última linha) − u(primeira linha), que numa imagem periódica
+é uma diferença de vizinhos comum, não zero. A componente suave só é nula quando as bordas opostas são **iguais**.
+Moisan minimiza os saltos de borda de p, e não os iguala aos do interior. Por isso, numa entrada periódica, a razão
+dos saltos de p cai para 0,08–0,29.
+
+### Falha 2: "salto entre bordas opostas de p com a mesma distribuição do interior (razão 0,7–1,4)"
+
+Recorte 256 × 256 de um campo gaussiano 1024 × 1024: razão 0,63 (na entrada original, 9,8). Varrendo a suavidade do
+campo (σ do filtro de 0,5 a 10 pontos), a razão de p fica entre 0,55 e 0,73. Nos recortes reais (16 superfícies,
+MP1, 4 recortes = 64 por banda):
+
+| | razão de p (mín – mediana – máx) | razão de u (mediana) | var(suave)/var(recorte) (mediana – máx) |
+|---|---|---|---|
+| F-B1 | 0,27 – 0,62 – 1,10 | 4,5 | 5,7 % – 18,6 % |
+| F-B2 | 0,37 – 0,69 – 1,28 | 7,9 | 6,3 % – 18,8 % |
+
+Ou seja: Moisan tira o degrau das bordas (a razão cai de 4,5–7,9 para ~0,6–0,7), mas deixa a costura **mais lisa**
+que o interior. Isso é da construção do método (ele minimiza os saltos de borda), não um erro.
+
+Observação: a fração da variância que vai para a componente suave nos recortes reais (mediana ~6 %, máximo ~19 %)
+é maior do que "pequena", como o plano supunha (seção 7). A Etapa 4 mediria isso; o número já está aqui.
+
+### Decisão pedida ao autor
+
+1. Substituir o teste 1 pela propriedade matemática certa (bordas opostas iguais → s = 0 a 1e-10) e manter a
+   conferência contra a solução independente do Teorema 1 como teste. **Recomendação: sim.**
+2. Teste 2. Opções:
+   (a) manter Moisan e trocar o critério por "a razão de p é muito menor que a de u", com o controle da Etapa 3
+       como portão de verdade do tratamento de bordas (ele mede o efeito sobre A/A0, que é o que importa);
+       **recomendação**;
+   (b) trocar o tratamento de bordas (por exemplo o espelhamento 512 × 512 da Etapa 7, ou uma janela), o que é
+       mudança de método;
+   (c) só alargar a faixa (por exemplo 0,25–1,4).
+
+A figura 1 e o fechamento da Etapa 2 ficam parados até a resposta. Nenhum contato de dado real foi calculado.

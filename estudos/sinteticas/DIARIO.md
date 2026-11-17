@@ -617,3 +617,9 @@ Os valores batem com os do piloto (F-B2 0,016: 8,0 % no controle × 7,6 % no pil
 8,4 % × 8,3 %). O déficit de contato na costura é **da periodização, na mesma medida para a superfície real e para
 a gaussiana**. Isso sustenta usar o viés b do controle para corrigir o desfecho (decisão B). O contato perdido na
 costura se redistribui para o interior, e a área total muda só ~1 %, como o controle mostrou.
+
+### Parada 3 — aprovação
+
+2026-11-17: o autor aprovou a Etapa 5 ("Aprovo a Etapa 5"). A troca para o worktree próprio não tinha sido feita;
+com a aprovação do autor, a rodada completa roda nesta pasta (`simulador/`, branch `estudo/superficies-sinteticas`),
+e a sessão que iniciou o estudo foi avisada.

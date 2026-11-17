@@ -527,3 +527,93 @@ S2. O teste é Wilcoxon sobre os 16 valores de (mediana de D − b), com **b = �
 com periodização, em F-B2 e p/E* = 0,016, com 200 repetições e commit f572b43. O valor foi fixado em
 `PLANO_DE_ANALISE.md` antes de qualquer contato com dado real. S2b sai do piloto e da rodada completa (fica só
 como diagnóstico do controle; o código continua em `familias.py`). Segue a Etapa 4.
+
+---
+
+## 2026-11-17 — Etapa 4: piloto (SMA 5, D7)
+
+```bash
+nohup .venv/bin/python -I codigo/rodar.py --piloto --n-proc 40 > logs/piloto.log 2>&1   # commit 73bb315, 348 s
+.venv/bin/python -I codigo/analise_piloto.py
+.venv/bin/python -I codigo/controle_borda.py          # diagnóstico: faixa de borda nas S0 falsas do controle
+```
+
+40 tarefas = 2 dados × 5 pontos × 4 recortes; em cada, 2 bandas × (S0, S1, 39 S2, 39 S3) × 3 cargas = 19 200
+contatos. Sementes `SeedSequence(20261117, spawn_key=(101, dado, sup, mp, pos, banda, família, k))`. O piloto
+**não** calcula D nem postos (`analise_piloto.py` não olha o desfecho, de propósito). Servidor com carga média
+de 32 a 42 de outros usuários durante a rodada.
+
+```
+tarefas 40 | commits ['73bb315']
+tempo por tarefa (s): mín 263, mediana 308, média 309, máx 348
+previsão da rodada completa (640 tarefas, 64 processos): 0.9 h (média × tarefas / processos); pior caso com o máximo: 1.0 h
+contatos: 19200 | convergiram 19200 (100.000 %) | não convergiram 0
+  iterações S0: 33 – 81 – 197
+  iterações S1: 23 – 42 – 96
+  iterações S2: 17 – 41 – 124
+  iterações S3: 17 – 52 – 166
+F-B1: κ das S2 (mín – mediana – máx) por carga: 0.008: 2.748 – 3.176 – 4.128; 0.016: 2.768 – 3.072 – 4.014; 0.032: 2.695 – 2.957 – 3.778
+   erro do espectro S3: 4.829e-09 – 2.745e-08 – 2.602e-05
+   var(suave)/var(recorte): 0.008122 – 0.04574 – 0.1383
+   razão de saltos p/u: 0.1041 – 0.1439 – 0.189
+   fração do contato a ≤ 8 pontos da borda, p/E* 0.008: S0 0.01933 – 0.08241 – 0.1384 | média das S2 0.1072 – 0.1204 – 0.1335 (área da faixa = 12,1 %)
+   fração do contato a ≤ 8 pontos da borda, p/E* 0.016: S0 0.0403 – 0.08252 – 0.1704 | média das S2 0.1073 – 0.1207 – 0.1302 (área da faixa = 12,1 %)
+   fração do contato a ≤ 8 pontos da borda, p/E* 0.032: S0 0.0467 – 0.09435 – 0.1552 | média das S2 0.1098 – 0.121 – 0.1279 (área da faixa = 12,1 %)
+F-B2: κ das S2 (mín – mediana – máx) por carga: 0.008: 2.152 – 2.588 – 3.124; 0.016: 2.116 – 2.506 – 2.931; 0.032: 2.135 – 2.407 – 2.745
+   portão κ (D8, carga 0,008, mediana das S2): 2.588 → passa
+   erro do espectro S3: 5.6e-08 – 9.633e-07 – 0.000105
+   var(suave)/var(recorte): 0.008606 – 0.05121 – 0.1272
+   razão de saltos p/u: 0.07104 – 0.08873 – 0.1123
+   fração do contato a ≤ 8 pontos da borda, p/E* 0.008: S0 0.01761 – 0.07124 – 0.1372 | média das S2 0.1069 – 0.1232 – 0.1363 (área da faixa = 12,1 %)
+   fração do contato a ≤ 8 pontos da borda, p/E* 0.016: S0 0.04055 – 0.07613 – 0.167 | média das S2 0.1062 – 0.1202 – 0.1317 (área da faixa = 12,1 %)
+   fração do contato a ≤ 8 pontos da borda, p/E* 0.032: S0 0.03643 – 0.09504 – 0.1444 | média das S2 0.1075 – 0.1208 – 0.1309 (área da faixa = 12,1 %)
+R-B1: κ das S2 (mín – mediana – máx) por carga: 0.008: 2.202 – 2.878 – 4.09; 0.016: 2.253 – 2.794 – 3.88; 0.032: 2.334 – 2.719 – 3.7
+   erro do espectro S3: 2.425e-09 – 1.137e-08 – 1.648e-05
+   var(suave)/var(recorte): 0.03854 – 0.1394 – 0.2312
+   razão de saltos p/u: 0.04272 – 0.0672 – 0.09104
+   razão de forma (plano/polinômio 2): 1.004 – 1.037 – 1.168
+   fração do contato a ≤ 8 pontos da borda, p/E* 0.008: S0 0.002402 – 0.0356 – 0.1113 | média das S2 0.06293 – 0.1325 – 0.1726 (área da faixa = 12,1 %)
+   fração do contato a ≤ 8 pontos da borda, p/E* 0.016: S0 0.02796 – 0.05121 – 0.1244 | média das S2 0.08016 – 0.1287 – 0.1687 (área da faixa = 12,1 %)
+   fração do contato a ≤ 8 pontos da borda, p/E* 0.032: S0 0.04745 – 0.07154 – 0.1288 | média das S2 0.09454 – 0.1249 – 0.1581 (área da faixa = 12,1 %)
+R-B2: κ das S2 (mín – mediana – máx) por carga: 0.008: 1.742 – 2.446 – 3.159; 0.016: 1.839 – 2.376 – 2.904; 0.032: 1.949 – 2.291 – 2.704
+   portão κ (D8, carga 0,008, mediana das S2): 2.446 → passa
+   erro do espectro S3: 1.871e-08 – 1.571e-07 – 1.768e-05
+   var(suave)/var(recorte): 0.04162 – 0.1432 – 0.2415
+   razão de saltos p/u: 0.02879 – 0.0435 – 0.05606
+   razão de forma (plano/polinômio 2): 1.004 – 1.039 – 1.174
+   fração do contato a ≤ 8 pontos da borda, p/E* 0.008: S0 0.002372 – 0.03794 – 0.1301 | média das S2 0.07822 – 0.1302 – 0.1543 (área da faixa = 12,1 %)
+   fração do contato a ≤ 8 pontos da borda, p/E* 0.016: S0 0.02602 – 0.05198 – 0.1308 | média das S2 0.08879 – 0.1271 – 0.1486 (área da faixa = 12,1 %)
+   fração do contato a ≤ 8 pontos da borda, p/E* 0.032: S0 0.04766 – 0.07475 – 0.1298 | média das S2 0.09763 – 0.1247 – 0.1416 (área da faixa = 12,1 %)
+```
+
+**Portões da Etapa 4**
+- Convergência > 99 %: **passa** (19 200 de 19 200, 100 %; iterações de S0 entre 33 e 197).
+- κ das S2 em B2 (D8, carga 0,008, mediana): F-B2 **2,588**, R-B2 **2,446**, ambos em [1,55; 2,6]: **passa**
+  (F-B2 fica perto do limite superior, como no teste autoafim da Etapa 1). Em B1 os κ ficam acima de 2,6 (mediana
+  2,9–3,2): B1 tem ondas de até 2 pontos por comprimento, e manchas de uma célula inflam κ. B1 não é portão.
+- Tempo previsto para a rodada completa: **0,9 h** (média de 309 s por tarefa × 640 / 64 processos; pior caso
+  1,0 h). Bem abaixo de 8 h; nenhuma redução necessária. Com o servidor mais cheio pode dobrar.
+- Razão de forma da bruta: mediana 1,04 (máx 1,17) ≤ 1,2: **passa**.
+- Erro do espectro das S3: máximo 1,05·10⁻⁴ (F-B2); mediana entre 10⁻⁸ e 10⁻⁶.
+
+**Faixa de borda (acréscimo descritivo).** A S0 real tem bem menos contato perto da costura que as S2 (em F-B2,
+0,016: mediana 7,6 % contra 12,0 %; a faixa tem 12,1 % da área). Para saber se isso é da costura ou da superfície,
+medi o mesmo nas S0 falsas do controle (gaussianas, mesmo processamento; `results/controle_borda.csv`):
+
+    F-B1 p/E* 0.008: S0 falsa 0.0000 – 0.0684 – 0.1780 | S2 0.1209
+    F-B1 p/E* 0.016: S0 falsa 0.0069 – 0.0844 – 0.1598 | S2 0.1194
+    F-B1 p/E* 0.032: S0 falsa 0.0187 – 0.0961 – 0.1492 | S2 0.1198
+    F-B2 p/E* 0.008: S0 falsa 0.0000 – 0.0648 – 0.1764 | S2 0.1199
+    F-B2 p/E* 0.016: S0 falsa 0.0081 – 0.0802 – 0.1528 | S2 0.1200
+    F-B2 p/E* 0.032: S0 falsa 0.0234 – 0.0979 – 0.1532 | S2 0.1202
+    R-B1 p/E* 0.008: S0 falsa 0.0000 – 0.0425 – 0.2552 | S2 0.1167
+    R-B1 p/E* 0.016: S0 falsa 0.0010 – 0.0639 – 0.2371 | S2 0.1205
+    R-B1 p/E* 0.032: S0 falsa 0.0041 – 0.0825 – 0.2080 | S2 0.1198
+    R-B2 p/E* 0.008: S0 falsa 0.0000 – 0.0358 – 0.3041 | S2 0.1212
+    R-B2 p/E* 0.016: S0 falsa 0.0000 – 0.0542 – 0.2428 | S2 0.1227
+    R-B2 p/E* 0.032: S0 falsa 0.0000 – 0.0777 – 0.1995 | S2 0.1228
+
+Os valores batem com os do piloto (F-B2 0,016: 8,0 % no controle × 7,6 % no piloto; R-B2: 5,4 % × 5,2 %; F-B1:
+8,4 % × 8,3 %). O déficit de contato na costura é **da periodização, na mesma medida para a superfície real e para
+a gaussiana**. Isso sustenta usar o viés b do controle para corrigir o desfecho (decisão B). O contato perdido na
+costura se redistribui para o interior, e a área total muda só ~1 %, como o controle mostrou.

@@ -404,6 +404,7 @@ Calculando o próprio D nas 200 repetições com periodização, aparece um vié
 | R-B2 | 0.032 | -0.88 % | -0.78 ± 0.31 % | 4.32 % | -0.21 | 0.0076 | 3.55 % | +0.08 (p 0.28) |
 
 | dado-banda | p/E* | D vs S3 mediana | Wilcoxon p | D vs S2 sem periodização, mediana |
+|---|---|---|---|---|
 | F-B1 | 0.008 | +0.68 % | 0.23 | +2.98 % |
 | F-B1 | 0.016 | +0.58 % | 0.21 | +2.88 % |
 | F-B1 | 0.032 | +0.78 % | 0.11 | +2.75 % |

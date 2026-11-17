@@ -1,4 +1,6 @@
-build/
+# build/: só a página montada vai para o Git (o app e o legado ficam fora)
+build/*
+!build/index.html
 __pycache__/
 .pytest_cache/
 *.pyc

@@ -126,3 +126,15 @@ def test_nenhum_nome_real_em_lugar_nenhum(pacote, tmp_path):
         texto_sem_b64 = re.sub(r'"(b64|z_b64)":"[^"]*"', "", texto)
         for p in proibidos | (so_publico if f in (saida, PACOTE) else set()):
             assert not re.search(rf"(?<![A-Za-z0-9]){re.escape(p)}(?![A-Za-z0-9])", texto_sem_b64), (f.name, p)
+
+
+def test_pagina_versionada_esta_em_dia_com_o_codigo(tmp_path):
+    """build/index.html vai para o Git: tem de ser exatamente a página que o código atual gera a partir do pacote
+    público (senão alguém altera src/ e esquece de remontar). Para corrigir: python tools/gerar.py."""
+    versionada = RAIZ / "build" / "index.html"
+    r = subprocess.run(["git", "ls-files", "--error-unmatch", "build/index.html"], cwd=RAIZ, capture_output=True, text=True)
+    if r.returncode != 0 or not PACOTE.exists():
+        pytest.skip("página ainda não versionada")
+    saida = tmp_path / "index.html"
+    assert gerar.main([str(PACOTE), "-o", str(saida)]) == 0
+    assert saida.read_bytes() == versionada.read_bytes(), "build/index.html desatualizada: rode tools/gerar.py e faça commit"

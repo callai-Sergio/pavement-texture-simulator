@@ -66,3 +66,19 @@ def test_s3_assimetrica_relatada():
     assert np.array_equal(np.sort(s.ravel()), np.sort(z.ravel()))
     assert it <= 200
     assert erro_espectro(s, np.abs(np.fft.fft2(z))) == pytest.approx(err)
+
+
+def test_s2b_forma_media_espectro_e_sementes():
+    from familias import espectro_aneis, s2b
+    dx = 0.088
+    grande = ndimage.gaussian_filter(np.random.default_rng(5).normal(size=(1024, 1024)), 4, mode="wrap")
+    from preparo import preparar
+    z0, _ = preparar(grande[:256, :256])
+    esp = espectro_aneis(z0, dx)
+    x, frac = s2b(z0, dx, np.random.default_rng(1), esp)
+    assert x.shape == z0.shape and abs(x.mean()) < 1e-12 and 0 < frac < 1
+    assert np.array_equal(x, s2b(z0, dx, np.random.default_rng(1), esp)[0])
+    assert not np.allclose(x, s2b(z0, dx, np.random.default_rng(2), esp)[0])
+    var = np.mean([s2b(z0, dx, np.random.default_rng(10 + i), esp)[0].var() for i in range(30)])
+    print("S2b: variância média / variância da S0:", var / z0.var())
+    assert abs(var / z0.var() - 1) < 0.15

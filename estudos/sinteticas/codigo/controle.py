@@ -28,11 +28,12 @@ import numpy as np
 
 from contato import resolver_cargas
 from dados import LADO, PASSO_MM, medicoes, recortes
-from familias import s2, s3
+from familias import campo_gaussiano, espectro_aneis, s2, s2b, s3
 from preparo import preparar
 
 AQUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SAIDA = os.path.join(AQUI, "results", "brutos", "controle")
+SAIDA_S2B = os.path.join(AQUI, "results", "brutos", "controle_s2b")
 SEMENTE_MESTRA = 20261117
 CHAVE_CONTROLE = 100
 CARGAS = [0.008, 0.016, 0.032]
@@ -59,31 +60,6 @@ def molde_s0(tipo, dado, banda):
     q = dict(recortes(m, dado, banda))[0]
     z0, _ = preparar(q)
     return m.nome, z0
-
-
-def espectro_aneis(z, dx):
-    """C(q) = dx²/n·|Ẑ|² médio em anéis de largura Δq = 2π/(n_lado·dx). Devolve (q dos anéis, C)."""
-    n = z.shape[0]
-    f = np.fft.fftfreq(n, dx)
-    q = 2 * np.pi * np.hypot(f[None, :], f[:, None])
-    dq = 2 * np.pi / (n * dx)
-    anel = np.rint(q / dq).astype(int).ravel()
-    C = (dx * dx / z.size) * np.abs(np.fft.fft2(z)).ravel() ** 2
-    soma = np.bincount(anel, C)
-    cont = np.bincount(anel)
-    ok = (cont > 0) & (np.arange(cont.size) > 0)
-    return (np.arange(cont.size) * dq)[ok], soma[ok] / cont[ok]
-
-
-def campo_gaussiano(qa, Ca, n, dx, rng):
-    """Campo periódico n × n com espectro C(q) interpolado em log-log; patamar abaixo do 1º anel; modo zero nulo."""
-    f = np.fft.fftfreq(n, dx)
-    q = 2 * np.pi * np.hypot(f[None, :], f[:, None])
-    lq = np.log(np.where(q > 0, q, qa[0]))
-    C = np.exp(np.interp(lq, np.log(qa), np.log(np.maximum(Ca, 1e-300))))    # extremos: valor do anel da ponta
-    C[0, 0] = 0.0
-    W = np.fft.fft2(rng.standard_normal((n, n)))
-    return np.fft.ifft2(W * np.sqrt(C) / dx).real
 
 
 def semente(*chave):
@@ -133,6 +109,34 @@ def rodar_tarefa(args):
     return caminho, out["segundos"]
 
 
+def rodar_tarefa_s2b(args):
+    """Validação da S2b (portão 3b): a mesma S0 falsa (mesma semente de campo) contra 39 S2b."""
+    dado, banda, rep, qa, Ca, commit = args
+    caminho = os.path.join(SAIDA_S2B, id_tarefa(dado, banda, rep, True) + ".json")
+    if os.path.exists(caminho):
+        return caminho, 0.0
+    t0 = time.time()
+    d, b = DADOS[dado], BANDAS[banda]
+    campo = campo_gaussiano(np.array(qa), np.array(Ca), GRANDE, PASSO_MM, semente(d, b, rep, 9))
+    z0, frac = preparar(campo[:LADO, :LADO])
+    A0, it0, cv0 = areas(z0)
+    esp = espectro_aneis(z0, PASSO_MM)
+    out = dict(id=id_tarefa(dado, banda, rep, True), dado=dado, banda=banda, rep=rep, periodizado=True,
+               tipo=tipo_da_repeticao(rep), commit=commit, cargas=CARGAS, frac_suave=frac,
+               S0=dict(A=A0, it=it0, cv=cv0), S2b=dict(A=[], it=[], cv=[], frac_suave=[]))
+    for k in range(N_SINT):
+        z, fk = s2b(z0, PASSO_MM, semente(d, b, rep, 1, 4, k), esp)
+        A, it, cv = areas(z)
+        for chave, v in (("A", A), ("it", it), ("cv", cv), ("frac_suave", fk)):
+            out["S2b"][chave].append(v)
+    out["segundos"] = time.time() - t0
+    tmp = caminho + ".tmp"
+    with open(tmp, "w") as fh:
+        json.dump(out, fh)
+    os.replace(tmp, caminho)
+    return caminho, out["segundos"]
+
+
 def commit_atual():
     import subprocess
     r = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=AQUI, capture_output=True, text=True)
@@ -158,8 +162,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--n-proc", type=int, default=64)
     ap.add_argument("--so", type=int, default=0, help="rodar só as N primeiras tarefas (teste)")
+    ap.add_argument("--s2b", action="store_true", help="validação da S2b (portão 3b), só com periodização")
     a = ap.parse_args()
     os.makedirs(SAIDA, exist_ok=True)
+    os.makedirs(SAIDA_S2B, exist_ok=True)
     commit = commit_atual()
     espectros, moldes = {}, {}
     for dado in DADOS:
@@ -168,8 +174,26 @@ def main():
                 nome, z0 = molde_s0(tipo, dado, banda)
                 espectros[(dado, banda, tipo)] = espectro_aneis(z0, PASSO_MM)
                 moldes[tipo] = f"{nome} MP1 posição 0"
-    gravar_parametros(moldes, commit)
+    if not a.s2b:
+        gravar_parametros(moldes, commit)
     tarefas = []
+    if a.s2b:
+        for rep in range(N_REP):
+            for dado in DADOS:
+                for banda in BANDAS:
+                    qa, Ca = espectros[(dado, banda, tipo_da_repeticao(rep))]
+                    tarefas.append((dado, banda, rep, qa.tolist(), Ca.tolist(), commit))
+        if a.so:
+            tarefas = tarefas[:a.so]
+        print(f"S2b | commit {commit} | tarefas {len(tarefas)} | processos {a.n_proc}", flush=True)
+        t0 = time.time()
+        with Pool(a.n_proc) as pool:
+            for n, (caminho, seg) in enumerate(pool.imap_unordered(rodar_tarefa_s2b, tarefas), 1):
+                if seg > 0:
+                    print(f"{time.strftime('%H:%M:%S')} {n}/{len(tarefas)} {os.path.basename(caminho)} {seg:.0f} s "
+                          f"(decorrido {time.time() - t0:.0f} s)", flush=True)
+        print("fim", time.strftime("%H:%M:%S"), flush=True)
+        return
     for rep in range(N_REP):
         for dado in DADOS:
             for banda in BANDAS:

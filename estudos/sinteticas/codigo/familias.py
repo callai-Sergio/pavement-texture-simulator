@@ -1,6 +1,9 @@
-"""Famílias de superfícies (PLANO.md 3.4): S1 invertida, S2 fases aleatórias, S3 IAAFT 2D."""
+"""Famílias de superfícies (PLANO.md 3.4): S1 invertida, S2 fases aleatórias, S3 IAAFT 2D, e S2b (emenda da
+Parada 2): gaussiana com o espectro da S0 que passa pelo mesmo recorte e pela mesma periodização do real."""
 import numpy as np
 from scipy import fft as sfft
+
+from preparo import preparar
 
 
 def s1(z):
@@ -45,3 +48,39 @@ def s3(z, rng, max_iter=200):
             break
         postos_ant = postos
     return s, it, erro_espectro(s, A0), estavel
+
+
+# ---------------------------------------------------------------- S2b (emenda da Parada 2) e campo do controle (D6)
+
+def espectro_aneis(z, dx):
+    """C(q) = dx²/n·|Ẑ|² médio em anéis de largura Δq = 2π/(n_lado·dx). Devolve (q dos anéis, C)."""
+    n = z.shape[0]
+    f = np.fft.fftfreq(n, dx)
+    q = 2 * np.pi * np.hypot(f[None, :], f[:, None])
+    dq = 2 * np.pi / (n * dx)
+    anel = np.rint(q / dq).astype(int).ravel()
+    C = (dx * dx / z.size) * np.abs(np.fft.fft2(z)).ravel() ** 2
+    soma = np.bincount(anel, C)
+    cont = np.bincount(anel)
+    ok = (cont > 0) & (np.arange(cont.size) > 0)
+    return (np.arange(cont.size) * dq)[ok], soma[ok] / cont[ok]
+
+
+def campo_gaussiano(qa, Ca, n, dx, rng):
+    """Campo periódico n × n com espectro C(q) interpolado em log-log; patamar abaixo do 1º anel; modo zero nulo."""
+    f = np.fft.fftfreq(n, dx)
+    q = 2 * np.pi * np.hypot(f[None, :], f[:, None])
+    lq = np.log(np.where(q > 0, q, qa[0]))
+    C = np.exp(np.interp(lq, np.log(qa), np.log(np.maximum(Ca, 1e-300))))    # extremos: valor do anel da ponta
+    C[0, 0] = 0.0
+    W = np.fft.fft2(rng.standard_normal((n, n)))
+    return np.fft.ifft2(W * np.sqrt(C) / dx).real
+
+
+def s2b(z0, dx, rng, espectro=None):
+    """Campo gaussiano 2n × 2n com o espectro radial de z0, recorte n × n no canto, plano + Moisan.
+    `espectro` = (qa, Ca) já calculado de z0, para não refazer a cada sintética. Devolve (superfície, frac_suave)."""
+    n = z0.shape[0]
+    qa, Ca = espectro if espectro is not None else espectro_aneis(z0, dx)
+    campo = campo_gaussiano(qa, Ca, 2 * n, dx, rng)
+    return preparar(campo[:n, :n])

@@ -93,3 +93,8 @@ plano; entram para cumprir a regra 6 (reprodutível). Logs em `logs/` (fora do g
 ### Decisões pedidas ao autor (Parada 1)
 
 D1 a D10 da seção 9 de `PLANO_DE_ANALISE.md`. Nenhum cálculo de contato foi feito.
+
+### Parada 1 — aprovação
+
+2026-11-17: o autor aprovou D1 a D10 sem alteração ("Aprovo D1–D10"). `PLANO_DE_ANALISE.md` marcado como aprovado
+em novo commit, ainda sem nenhum cálculo de contato. Segue a Etapa 1.

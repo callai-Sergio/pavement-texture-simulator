@@ -3,7 +3,7 @@
 Estudo: contato de pavimentos reais × superfícies sintéticas de mesmo espectro. Documento da Etapa 0 de `PLANO.md`,
 gravado em commit **antes de qualquer cálculo de contato**. Vale o que está em `PLANO.md`; aqui está a lista fechada
 do que será calculado e reportado, mais as escolhas que o plano deixou abertas (seção 9), marcadas **PROPOSTA** até
-o autor aprovar na Parada 1. Depois da aprovação, esta seção é atualizada em novo commit, ainda antes de rodar.
+o autor aprovar na Parada 1. **Aprovadas pelo autor sem alteração em 17 Nov 2026 (Parada 1), antes de qualquer cálculo de contato.**
 
 Versão de partida do código: `main` em `53fdcfc` (simulador 1.5). Dados: `Resultados_v3.5` (privado, fora do git).
 
@@ -97,7 +97,7 @@ combinações de dado e banda e nas três cargas, como descritivo.
 - O passa-baixa B2 tem 7,95 pontos por λc (0,7/0,088), não "8 ou mais".
 - A SL5 e a bruta diferem de 1 passo nativo (0,011 mm = 1/8 de ponto da prévia) no alinhamento (seção 9, D1).
 
-## 9. Escolhas que o plano deixa abertas — PROPOSTA, aguarda aprovação na Parada 1
+## 9. Escolhas que o plano deixa abertas — APROVADAS (Parada 1, 17 Nov 2026)
 
 **D1. Posição dos recortes.** Linhas: início em `(ny − 256)//2` da SL5 (ny varia de 323 a 395). Colunas: as 10
 posições ocupam 2560 de 2803 colunas (uma medição tem 2815); propõe-se centralizar: início `(nx − 2560)//2 + 256·k`,

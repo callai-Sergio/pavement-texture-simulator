@@ -432,3 +432,17 @@ Calculando o próprio D nas 200 repetições com periodização, aparece um vié
   diferença real. Um "p < 0,05" só vale se o efeito real for bem maior que ~1 %, e o teste não separa as duas coisas.
 
 Decisão pedida ao autor na Parada 2 (ver a mensagem da Parada 2).
+
+### Parada 2 — decisão
+
+2026-11-17: o autor escolheu a opção **(A)** ("Adotar S2b (A)"). O comparador do desfecho principal passa a ser
+S2b: 39 campos gaussianos 512 × 512 com o espectro radial da S0, recortados 256 × 256 e periodizados exatamente como
+o recorte real. A parte de borda é a mesma dos dois lados, então o viés deve se cancelar. D contra S2 continua como
+descritivo. É uma emenda ao registro prévio, feita **antes de qualquer contato com dado real**
+(`PLANO_DE_ANALISE.md`, seções 1, 5, 7, 9 e 10).
+
+Antes do piloto, a S2b é validada no mesmo controle, com as mesmas 200 S0 falsas de cada dado e banda (mesmas
+sementes de campo). O critério foi fixado antes de rodar (portão 3b): taxa fora da faixa das S2b em [2 %; 9 %] em F-B1
+e F-B2, cada carga; e o teste principal simulado sob a hipótese nula, com os D do controle em F-B2 e carga 0,016,
+rejeita em ≤ 10 %. As taxas e o viés da bruta são relatados. O critério de ≤ 10 % é escolha desta sessão (o plano
+não cobre esse caso); fica registrado para o autor rever na Parada 3.

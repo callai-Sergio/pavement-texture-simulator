@@ -3,6 +3,10 @@
 A single, self-contained web page (no server, no internet, no install) that lets you play with real
 measured pavement surfaces in 3D. Open `build/index.html` in a browser.
 
+The built page is kept in the repository (`build/index.html`, current version 1.5), so it can be downloaded directly;
+a test checks that it matches what the sources generate. After changing `src/`, rebuild it with `tools/gerar.py`
+and commit it together with the change.
+
 Tabs:
 
 | Tab | What it shows |

@@ -10,11 +10,12 @@
 | 6 | Comparação lado a lado, testes de página e de publicação | pronta |
 | 7 | Fase quantitativa: pêndulo viscoelástico e água sob a borracha (filme fino), cada um com caso de validação | pronta (ver [MODELOS.md](MODELOS.md)) |
 | 8 | Versão para celular: layout estreito (até 390 px) e toque na vista 3D (girar, pinça, mover, toque duplo) | pronta |
-| 9 | Identidade visual (design system Sérgio Callai) e app Android (APK com a página dentro, `android/build_apk.sh`) | pronta; APK ainda não testado num aparelho |
+| 9 | Identidade visual (design system Sérgio Callai) e app Android (APK com a página dentro, `android/build_apk.sh`) | pronta; o APK 1.1 funcionou no celular do autor; o 1.5 ainda não foi aberto num aparelho |
 | 10 | Pêndulo molhado (três zonas de Moore) e aquaplanagem de pneu (Gallaway 1979) na aba Água | pronta |
 | 11 | Pneu na pista molhada na aba Borracha: carga na água (V/Vp)², contato que sobra, seco × molhado | pronta |
-| 12 | Rodada de melhorias de código (branch `feat/faixas-normativas`, tag de retorno `v-antes-faixas`): aquaplanagem com banda e validade, espectro C(q) dos 80 pontos, atrito de Persson e selamento, pêndulo com Zener nas faixas normativas, área × resolução e camada finita, outflow virtual, curva IFI, Monte Carlo, janela de escala global, séries com CSV | pronta na branch; sem merge |
+| 12 | Rodada de melhorias de código (branch `feat/faixas-normativas`, tag de retorno `v-antes-faixas`): aquaplanagem com banda e validade, espectro C(q) dos 80 pontos, atrito de Persson e selamento, pêndulo com Zener nas faixas normativas, área × resolução e camada finita, outflow virtual, curva IFI, Monte Carlo, janela de escala global, séries com CSV | pronta; na main desde 2026-11-16 (versão 1.5, tag `v1.5`) |
 | — | White paper: [WHITE_PAPER.md](WHITE_PAPER.md) (dados, modelos, verificação, limites) | pronto |
+| — | Conferir no texto das normas: borracha da sapata (EN 13036-4 / ASTM E303), dimensões do outflow meter (ASTM E2380), constantes A e B do pêndulo no IFI (ASTM E1960) | a fazer |
 | — | Confirmar o SRT (abaixo) e publicar a página (o endereço entra na citação do README) | a decidir |
 
 ## Antes de publicar

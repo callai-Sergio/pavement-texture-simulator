@@ -222,3 +222,44 @@ def test_janela_de_escala_identidade_ganhos_e_transmissao():
     assert js["corteS"] == pytest.approx(0.5, abs=0.01) and js["corteL"] == pytest.approx(0.5, abs=0.01)
     assert js["tr"][:3] == pytest.approx([0.25, 0.25, 1.0], abs=1e-9)            # espectro: quadrado do ganho
     assert js["tr"][3] == pytest.approx(js["dentro"] ** 2, abs=0.02)
+
+
+_trapz = getattr(np, "trapezoid", None) or np.trapz
+
+
+def rk_family_numpy(h: np.ndarray, n: int = 10001) -> dict:
+    """ISO 13565-2 como no TextureLab (rk_family), reescrito em NumPy: secante de 40 %, reta, triângulos."""
+    mr = np.linspace(0.0, 100.0, n)
+    c = np.quantile(h, 1.0 - mr / 100.0)
+    w = int(round(40.0 / (mr[1] - mr[0])))
+    i0 = int(np.argmax(c[w:] - c[:-w]))
+    k, q = np.polyfit(mr[i0:i0 + w + 1], c[i0:i0 + w + 1], 1)
+    zt, zb = q, k * 100.0 + q
+    mr1, mr2 = float(np.interp(-zt, -c, mr)), float(np.interp(-zb, -c, mr))
+    m1, m2 = mr <= mr1, mr >= mr2
+    a1 = _trapz(np.clip(c[m1] - zt, 0, None), mr[m1]) if m1.sum() > 1 else 0.0
+    a2 = _trapz(np.clip(zb - c[m2], 0, None), mr[m2]) if m2.sum() > 1 else 0.0
+    return {"k": zt - zb, "pk": 2 * a1 / mr1 if mr1 > 0 else 0.0, "vk": 2 * a2 / (100 - mr2) if mr2 < 100 else 0.0}
+
+
+def g_factor_numpy(seg: np.ndarray) -> float:
+    """DIN ISO 10844:2024 Anexo B, como no TextureLab (g_factor)."""
+    z = np.sort(seg - seg.mean())[::-1]
+    d = np.arange(z.size) * 100.0 / (z.size - 1)
+    return float(np.interp(-(z[0] + z[-1]) / 2.0, -z, d))
+
+
+@pytest.mark.parametrize("forma", ["gauss", "vales", "picos"])
+def test_familia_sk_e_g_factor_iguais_ao_textureLab(forma):
+    rng = np.random.default_rng(7)
+    g = rng.normal(size=20000)
+    h = {"gauss": g, "vales": -np.exp(0.8 * g), "picos": np.exp(0.8 * g)}[forma]
+    seg = h[:568]
+    js = node("console.log(JSON.stringify({ sk: f.familiaSk(Float64Array.from(e.h)), g: f.gFactor(Float64Array.from(e.seg)) }));",
+              {"h": h.tolist(), "seg": (seg - seg.mean()).tolist()})
+    ref = rk_family_numpy(h)
+    for k in ("k", "pk", "vk"):
+        assert js["sk"][k] == pytest.approx(ref[k], rel=2e-3, abs=1e-9), (forma, k)
+    assert js["g"] == pytest.approx(g_factor_numpy(seg), abs=1e-9)
+    if forma == "vales":
+        assert js["g"] > 60          # pavimento com vales fundos: g alto (como os 83 % do SMA 1)

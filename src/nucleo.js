@@ -67,11 +67,15 @@ const SINTETICAS = {};
 const TIPOS_SINTETICOS = ["S2", "S3"];
 function superficie(indice) { return typeof indice === "string" ? SINTETICAS[indice] : DADOS.superficies[indice]; }
 
-// Parâmetros do gêmeo, comparáveis aos oficiais do pavimento A: o recorte sozinho (SL5, linhas de 100 mm) dá valores
-// diferentes do pipeline (o MPD do recorte sai bem menor que o oficial), então o MPD é o oficial de A vezes a razão entre
-// os dois recortes (o gêmeo e a componente periódica de A, mesmo preparo). MPD do recorte = cadeia A (passa-baixa de
-// 2,4 mm) com um segmento por linha. Sq é o de A (mesmo espectro). Ssk e Sku: os de A no IAAFT (mesmas alturas); os do
-// próprio gêmeo na gaussiana (≈ 0 e ≈ 3 em qualquer escala). O resto fica vazio.
+// Parâmetros do gêmeo, comparáveis aos oficiais do pavimento A. Regra:
+//  - só do espectro (Sq da SL5 e da SF, Hurst): iguais aos de A, porque o gêmeo tem o mesmo espectro;
+//  - da distribuição de alturas (Ssk, Sku, Sk, Spk, Svk, Rsk e g-factor dos perfis):
+//      IAAFT → iguais aos de A (mesmas alturas);
+//      gaussiana → calculados no próprio gêmeo, como o TextureLab faz, com as alturas escaladas para o Sq oficial de A
+//      (os adimensionais não dependem da escala);
+//  - MPD: o oficial de A vezes a razão entre o MPD do gêmeo e o da componente periódica de A (mesmo preparo), porque
+//    o recorte sozinho (SL5, linhas de 100 mm) dá cerca de metade do MPD oficial. MPD do recorte = cadeia A
+//    (passa-baixa de 2,4 mm) com um segmento por linha.
 function mpdDoRecorte(z, nx, ny, passo) {
   const msd = [];
   for (let j = 0; j < ny; j++) {
@@ -81,14 +85,32 @@ function mpdDoRecorte(z, nx, ny, passo) {
   return msd.length ? msd.reduce((a, b) => a + b, 0) / msd.length : NaN;
 }
 
+// Perfis do recorte (cada linha = um segmento de 100 mm, rampa tirada, sem passa-baixa): médias de Rsk e g-factor.
+function perfisDoRecorte(z, nx, ny) {
+  let rsk = 0, g = 0;
+  for (let j = 0; j < ny; j++) {
+    const x = Float64Array.from(z.subarray(j * nx, (j + 1) * nx));
+    let st = 0, sy = 0, stt = 0, sty = 0;
+    for (let i = 0; i < nx; i++) { st += i; sy += x[i]; stt += i * i; sty += i * x[i]; }
+    const b = (nx * sty - st * sy) / (nx * stt - st * st), a = (sy - b * st) / nx;
+    for (let i = 0; i < nx; i++) x[i] -= a + b * i;
+    rsk += estatisticas(x, 0).sk; g += gFactor(x);
+  }
+  return { rsk: rsk / ny, g: g / ny };
+}
+
 function parametrosDoGemeo(base, tipo, zB, zA) {
-  const par = {}, o = base.parametros, { nx, ny, passo_mm } = base;
+  const par = {}, o = base.parametros, { nx, ny, passo_mm } = base, num_ = (v) => (v !== null && v !== undefined && isFinite(v) ? v : null);
   for (const k in o) par[k] = null;
   const mA = mpdDoRecorte(zA, nx, ny, passo_mm), mB = mpdDoRecorte(zB, nx, ny, passo_mm);
-  par.MPD = o.MPD !== null && isFinite(o.MPD) && mA > 0 && isFinite(mB) ? o.MPD * mB / mA : null;
-  par.SL5_Sq = o.SL5_Sq;
-  if (tipo === "S3") { par.SL5_Ssk = o.SL5_Ssk; par.SL5_Sku = o.SL5_Sku; }
-  else { const e = estatisticas2D(zB, nx, ny, 0); par.SL5_Ssk = e.sk; par.SL5_Sku = e.ku; }
+  par.MPD = num_(o.MPD) !== null && mA > 0 && isFinite(mB) ? o.MPD * mB / mA : null;
+  for (const k of ["SL5_Sq", "SF_Sq", "H_macro"]) if (k in o) par[k] = num_(o[k]);                 // mesmo espectro
+  const alturas = ["SL5_Ssk", "SL5_Sku", "SL5_Sk", "SL5_Spk", "SL5_Svk", "perfil_Rsk_media", "g_factor_media"];
+  if (tipo === "S3") { for (const k of alturas) if (k in o) par[k] = num_(o[k]); return par; }        // mesmas alturas
+  const e = estatisticas2D(zB, nx, ny, 0), esc = num_(o.SL5_Sq) !== null && e.q > 0 ? o.SL5_Sq / e.q : 1;
+  const sk = familiaSk(Float64Array.from(zB, (v) => v * esc)), pf = perfisDoRecorte(zB, nx, ny);
+  Object.assign(par, { SL5_Ssk: e.sk, SL5_Sku: e.ku, SL5_Sk: sk.k, SL5_Spk: sk.pk, SL5_Svk: sk.vk, perfil_Rsk_media: pf.rsk, g_factor_media: pf.g });
+  for (const k in par) if (!(k in o)) delete par[k];
   return par;
 }
 

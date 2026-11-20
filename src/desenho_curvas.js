@@ -2,7 +2,7 @@
 // Usa preparar2D() e coresDoTema() de desenho_borracha.js.
 "use strict";
 
-// d: { series: [{ nome, cor, pontos: [[x, y]], tracejado, banda: [[x, ymin, ymax]], ponto: [x, y] }], logX, logY,
+// d: { series: [{ nome, cor, corLegenda, alfa, fino, pontos: [[x, y]], tracejado, banda: [[x, ymin, ymax]], ponto: [x, y] }], logX, logY,
 //      x: rótulo, y: rótulo, verticais: [{ x, texto }], horizontais: [{ y, texto }], yMin, yMax, nota }
 function desenharCurvas(cv, d) {
   const q = preparar2D(cv);
@@ -52,13 +52,13 @@ function desenharCurvas(cv, d) {
       for (let i = s.banda.length - 1; i >= 0; i--) ctx.lineTo(X(s.banda[i][0]), Y(d.logY ? Math.max(s.banda[i][1], Math.pow(10, y0)) : s.banda[i][1]));
       ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
     }
-    ctx.strokeStyle = s.cor; ctx.lineWidth = s.fino ? 1.2 : 1.9; ctx.setLineDash(s.tracejado ? [5, 4] : []); ctx.beginPath();
+    ctx.strokeStyle = s.cor; ctx.globalAlpha = s.alfa === undefined ? 1 : s.alfa; ctx.lineWidth = s.fino ? 1.2 : 1.9; ctx.setLineDash(s.tracejado ? [5, 4] : []); ctx.beginPath();
     let pena = false;
     for (const [x, y] of s.pontos) {
       if (!isFinite(y) || (d.logY && y <= 0) || (d.logX && x <= 0)) { pena = false; continue; }
       ctx[pena ? "lineTo" : "moveTo"](X(x), Y(y)); pena = true;
     }
-    ctx.stroke(); ctx.setLineDash([]);
+    ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
     if (s.ponto && isFinite(s.ponto[1])) { ctx.fillStyle = s.cor; ctx.beginPath(); ctx.arc(X(s.ponto[0]), Y(s.ponto[1]), 4.5, 0, 2 * Math.PI); ctx.fill(); }
   }
   ctx.strokeStyle = K.texto; ctx.fillStyle = K.texto; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.textBaseline = "top";
@@ -71,7 +71,7 @@ function desenharCurvas(cv, d) {
   for (const h of d.horizontais || []) { ctx.beginPath(); ctx.moveTo(mE, Y(h.y)); ctx.lineTo(W - mD, Y(h.y)); ctx.stroke(); ctx.fillText(h.texto || "", W - mD - 3, Y(h.y) - 2); }
   ctx.setLineDash([]); ctx.restore();
   ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
-  const leg = [[d.y || "", K.texto], ...d.series.filter((s) => s.nome).map((s) => [(s.tracejado ? "- - " : "") + s.nome, s.cor])];
+  const leg = [[d.y || "", K.texto], ...d.series.filter((s) => s.nome).map((s) => [(s.tracejado ? "- - " : "") + s.nome, s.corLegenda || s.cor])];
   for (let px = 10.5; px >= 7.5; px -= 0.5) {
     ctx.font = px + "px Montserrat, system-ui, sans-serif";
     if (leg.reduce((s, [txt]) => s + ctx.measureText(txt).width + 10, 4) <= W - 2) break;

@@ -1,5 +1,5 @@
 // app.js – página: seletor de pavimento, comparação lado a lado, abas, idiomas e painel comum.
-// Endereço: ?lang=pt|en|de &aba=superficie|agua|borracha|filtros|pendulo &sup=<índice> &comparar=<índice>
+// Endereço: ?lang=pt|en|de &aba=superficie|agua|borracha|filtros|pendulo &sup=<índice> &comparar=<índice>|S2|S3 (gêmeo sintético de sup)
 //           (cada aba lê os seus próprios parâmetros: ver o cabeçalho de aba_*.js)
 "use strict";
 
@@ -35,7 +35,14 @@ function atualizarTextos() {
   for (const f of document.querySelectorAll(".quadro figcaption:not([data-todos])")) {
     if (comparando) f.dataset.de = nomeDaSuperficie(sup); else delete f.dataset.de;
   }
-  el("trocar").hidden = !comparando;
+  el("trocar").hidden = !comparando || !!estado.B.sup.sintetica;
+  { const g = el("grupo-sintetica"), sint = comparando && estado.B.sup.sintetica, nota = el("nota-sintetica");
+    g.label = t("sint_grupo");
+    for (const o of g.children) o.textContent = t("sint_opcao_" + o.value);
+    nota.hidden = !sint && !estado.gerando;
+    if (estado.gerando) nota.textContent = t("sint_gerando_" + estado.gerando.tipo, { a: nomeDaSuperficie(DADOS.superficies[estado.gerando.a]) });
+    else if (sint) nota.textContent = t("sint_nota_" + sint, { a: nomeDaSuperficie(sup), b: nomeDaSuperficie(estado.B.sup), it: estado.B.sup.iteracoes,
+      erro: num(estado.B.sup.erroEspectro * 100, 1), s: num(estado.B.sup.ms / 1000, 1) }); }
   el("trocar").title = t("trocar");
   el("trocar").setAttribute("aria-label", t("trocar"));
 
@@ -65,14 +72,29 @@ function mostrarAba(id) {
   renderizar();
 }
 
-// Troca A (e/ou B). 'b' = índice do pavimento de comparação, ou null para desligar.
+// Escolha atual de "Comparar com": índice, "S2"/"S3" (gêmeo sintético de A) ou null.
+function escolhaB() {
+  if (estado.gerando) return estado.gerando.tipo;
+  return estado.B ? estado.B.sup.sintetica || estado.B.indice : null;
+}
+
+// Troca A (e/ou B). 'b' = índice do pavimento de comparação, "S2"/"S3" (gêmeo sintético de A), ou null para desligar.
 function mostrarSuperficies(a, b, extras) {
   pararAnimacoes();
+  estado.gerando = null;
+  if (TIPOS_SINTETICOS.includes(b)) {
+    if (SINTETICAS[b + ":" + a]) b = b + ":" + a;
+    else {                                             // gera em segundo plano; até lá, A sozinho com o aviso
+      const pedido = (estado.gerando = { a, tipo: b });
+      pedirSintetica(a, b).then(() => { if (estado.gerando === pedido) mostrarSuperficies(a, pedido.tipo, extras); });
+      b = null;
+    }
+  }
   if (!estado.A || estado.A.indice !== a) estado.A = criarContexto(a);
   if (b === null || b === undefined || b === a) estado.B = null;
   else if (!estado.B || estado.B.indice !== b) estado.B = criarContexto(b);
   el("sel-superficie").value = a;
-  el("sel-comparar").value = estado.B ? estado.B.indice : "";
+  el("sel-comparar").value = estado.gerando ? estado.gerando.tipo : estado.B ? estado.B.sup.sintetica || estado.B.indice : "";
   ajustarVistaDupla();
   for (const ctx of contextos()) {
     const v = ctx === estado.B ? visoes.B : visoes.A;
@@ -88,7 +110,7 @@ function definirJanela(min, max) {
   estado.janela = { min, max };
   if (typeof perfilPendulo === "function") perfilPendulo.cache = {};
   if (typeof dispersao === "object") dispersao.chave = "";
-  const a = estado.A.indice, b = estado.B ? estado.B.indice : null;
+  const a = estado.A.indice, b = escolhaB();
   estado.A = null; estado.B = null;
   mostrarSuperficies(a, b);
 }
@@ -122,9 +144,12 @@ function iniciar() {
     sel.add(new Option(nomeDaSuperficie(s) + " · " + s.mp, i));
     comp.add(new Option(nomeDaSuperficie(s) + " · " + s.mp, i));
   });
-  sel.addEventListener("change", () => mostrarSuperficies(Number(sel.value), estado.B ? estado.B.indice : null));
-  comp.addEventListener("change", () => mostrarSuperficies(estado.A.indice, comp.value === "" ? null : Number(comp.value)));
-  el("trocar").addEventListener("click", () => { if (estado.B) mostrarSuperficies(estado.B.indice, estado.A.indice); });
+  const grupo = Object.assign(document.createElement("optgroup"), { id: "grupo-sintetica" });
+  for (const tipo of TIPOS_SINTETICOS) grupo.appendChild(new Option(tipo, tipo));
+  comp.appendChild(grupo);
+  sel.addEventListener("change", () => mostrarSuperficies(Number(sel.value), escolhaB()));
+  comp.addEventListener("change", () => mostrarSuperficies(estado.A.indice, comp.value === "" ? null : TIPOS_SINTETICOS.includes(comp.value) ? comp.value : Number(comp.value)));
+  el("trocar").addEventListener("click", () => { if (estado.B && !estado.B.sup.sintetica) mostrarSuperficies(estado.B.indice, estado.A.indice); });
 
   for (const a of ABAS) {
     const b = document.createElement("button");
@@ -174,7 +199,7 @@ function iniciar() {
     return Number.isFinite(v) ? Math.min(Math.max(v, 0), n - 1) : null;
   };
   atualizarAbasVisiveis();
-  mostrarSuperficies(indice("sup") || 0, indice("comparar"), { agua: args.has("nivel") ? Number(args.get("nivel")) : undefined });
+  mostrarSuperficies(indice("sup") || 0, TIPOS_SINTETICOS.includes(args.get("comparar")) ? args.get("comparar") : indice("comparar"), { agua: args.has("nivel") ? Number(args.get("nivel")) : undefined });
   if (visoes.A) visoes.A.desenhar();
   document.body.dataset.estado = visoes.A ? "ok" : "sem-webgl";
   // Os gráficos (canvas) só usam a fonte da marca depois de carregada: redesenha uma vez quando ela chegar.

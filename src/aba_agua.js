@@ -231,7 +231,7 @@ function textosSobBorracha() {
   el("agua-modo").value = a.modo;
   el("agua-direcao").value = a.direcao;
   el("agua-pressao").value = bo.pressao;
-  el("agua-pressao-valor").textContent = num(bo.pressao, 2) + " MPa";
+  el("agua-pressao-valor").textContent = pressaoPneu(bo.pressao);
   el("agua-sob-borracha").textContent = t("agua_sob_borracha_info", {
     e: num(bo.E, bo.E < 10 ? 1 : 0), m: t(bo.modelo === "solido" ? "borracha_modelo_solido" : "borracha_modelo_winkler"),
   });
@@ -284,7 +284,7 @@ function renderizarAqua(ctx, principal) {
 function textosAqua() {
   const q = estado.aqua;
   el("aqua-pneu").value = q.pneu;
-  el("aqua-pressao").value = q.pressao_bar; el("aqua-pressao-valor").textContent = num(q.pressao_bar, 1) + " bar";
+  el("aqua-pressao").value = q.pressao_bar; el("aqua-pressao-valor").textContent = num(q.pressao_bar, 1) + " bar (" + num(q.pressao_bar * 14.50377, 0) + " psi)";
   el("aqua-sulco").value = q.sulco_mm; el("aqua-sulco-valor").textContent = num(q.sulco_mm, 1) + " mm";
   el("aqua-lamina").value = q.lamina_mm; el("aqua-lamina-valor").textContent = num(q.lamina_mm, 1) + " mm";
   el("aqua-fonte").value = q.fonte;

@@ -18,7 +18,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 MODELO = RAIZ / "src"
 # Ordem de inclusão na página: modelos puros (também rodam no Node), núcleo, abas (na ordem das abas) e a página.
 SCRIPTS = ["i18n.js", "i18n_filtros.js", "i18n_pendulo.js", "gl.js", "agua.js", "borracha.js", "contato.js", "pneu.js",
-           "filtros.js", "parametros_sapata.js", "pendulo.js", "escoamento.js", "aquaplanagem.js", "agua_pneu.js", "psd.js", "atrito_psd.js", "ifi.js", "incerteza.js", "desenho_borracha.js", "desenho_filtros.js",
+           "filtros.js", "parametros_sapata.js", "pendulo.js", "escoamento.js", "aquaplanagem.js", "agua_pneu.js", "psd.js", "sinteticas.js", "atrito_psd.js", "ifi.js", "incerteza.js", "desenho_borracha.js", "desenho_filtros.js",
            "desenho_pendulo.js", "desenho_aqua.js", "desenho_curvas.js",
            "nucleo.js", "aba_superficie.js", "aba_agua.js", "aba_borracha.js", "aba_filtros.js", "aba_pendulo.js", "aba_atrito.js", "aba_series.js", "app.js"]
 

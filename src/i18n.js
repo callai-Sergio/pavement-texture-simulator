@@ -141,6 +141,24 @@ const TEXTOS = {
   titulo: { pt: "– simulação visual", en: "– visual simulation", de: "– visuelle Simulation" },
   pavimento: { pt: "Pavimento", en: "Pavement", de: "Fahrbahnbelag" },
   comparar: { pt: "Comparar com", en: "Compare with", de: "Vergleichen mit" },
+  sint_grupo: { pt: "Mesmo espectro do pavimento escolhido", en: "Same spectrum as the chosen pavement", de: "Gleiches Spektrum wie der gewählte Belag" },
+  sint_opcao_S2: { pt: "Gêmeo sintético: gaussiano", en: "Synthetic twin: Gaussian", de: "Synthetischer Zwilling: gaußsch" },
+  sint_opcao_S3: { pt: "Gêmeo sintético: IAAFT (mesmas alturas)", en: "Synthetic twin: IAAFT (same heights)", de: "Synthetischer Zwilling: IAAFT (gleiche Höhen)" },
+  sint_curto_S2: { pt: "sint. gaussiana", en: "synth. Gaussian", de: "synth. Gauß" },
+  sint_curto_S3: { pt: "sint. IAAFT", en: "synth. IAAFT", de: "synth. IAAFT" },
+  sint_gerando_S2: { pt: "Gerando o gêmeo sintético gaussiano de {a}…", en: "Generating the Gaussian synthetic twin of {a}…", de: "Erzeuge den gaußschen synthetischen Zwilling von {a} …" },
+  sint_gerando_S3: { pt: "Gerando o gêmeo sintético IAAFT de {a} (alguns segundos)…", en: "Generating the IAAFT synthetic twin of {a} (a few seconds)…",
+    de: "Erzeuge den IAAFT-Zwilling von {a} (einige Sekunden) …" },
+  sint_nota_S2: {
+    pt: "{b} foi gerada aqui a partir do recorte de {a}: o mesmo espectro de potência (da componente periódica de Moisan) com fases aleatórias. É gaussiana: a assimetria (Ssk ≈ 0) e a forma dos picos e vales se perdem. O MPD dela é o oficial de {a} vezes a razão entre os MPD dos dois recortes; o Sq é o de {a}; Ssk e Sku são os dela (≈ 0 e ≈ 3, gaussiana); os perfis da aba Filtros são linhas do recorte (passo 0,176 mm). No estudo com as 16 superfícies (p/E* = 0,016), a real teve em mediana ~55 % mais área de contato que a gaussiana de mesmo espectro.",
+    en: "{b} was generated here from the patch of {a}: the same power spectrum (of the Moisan periodic component) with random phases. It is Gaussian: the skewness (Ssk ≈ 0) and the shape of the peaks and valleys are lost. Its MPD is the official one of {a} times the ratio of the two patches' MPD; Sq is that of {a}; Ssk and Sku are its own (≈ 0 and ≈ 3, Gaussian); the profiles in the Filters tab are rows of the patch (0.176 mm spacing). In the study of all 16 surfaces (p/E* = 0.016), the real surface had a median of ~55 % more contact area than the Gaussian one with the same spectrum.",
+    de: "{b} wurde hier aus dem Ausschnitt von {a} erzeugt: dasselbe Leistungsspektrum (der periodischen Komponente nach Moisan) mit zufälligen Phasen. Sie ist gaußsch: die Schiefe (Ssk ≈ 0) und die Form der Spitzen und Täler gehen verloren. Ihr MPD ist der offizielle von {a} mal dem Verhältnis der MPD beider Ausschnitte; Sq ist der von {a}; Ssk und Sku sind ihre eigenen (≈ 0 und ≈ 3, gaußsch); die Profile im Reiter Filter sind Zeilen des Ausschnitts (Abstand 0,176 mm). In der Studie mit allen 16 Oberflächen (p/E* = 0,016) hatte die reale Oberfläche im Median ~55 % mehr Kontaktfläche als die gaußsche mit gleichem Spektrum.",
+  },
+  sint_nota_S3: {
+    pt: "{b} foi gerada aqui a partir do recorte de {a} por IAAFT ({it} iterações, {s} s): exatamente as mesmas alturas e quase o mesmo espectro ({erro} % de desvio no |FFT|); mudam a forma e a posição dos picos. O MPD dela é o oficial de {a} vezes a razão entre os MPD dos dois recortes; Sq, Ssk e Sku são os de {a} (mesmas alturas); os perfis da aba Filtros são linhas do recorte (passo 0,176 mm). No estudo com as 16 superfícies (p/E* = 0,016), a real teve em mediana ~45 % mais área de contato que a IAAFT.",
+    en: "{b} was generated here from the patch of {a} by IAAFT ({it} iterations, {s} s): exactly the same heights and almost the same spectrum ({erro} % deviation in |FFT|); the shape and position of the peaks change. Its MPD is the official one of {a} times the ratio of the two patches' MPD; Sq, Ssk and Sku are those of {a} (same heights); the profiles in the Filters tab are rows of the patch (0.176 mm spacing). In the study of all 16 surfaces (p/E* = 0.016), the real surface had a median of ~45 % more contact area than the IAAFT one.",
+    de: "{b} wurde hier aus dem Ausschnitt von {a} per IAAFT erzeugt ({it} Iterationen, {s} s): genau dieselben Höhen und fast dasselbe Spektrum ({erro} % Abweichung in |FFT|); Form und Lage der Spitzen ändern sich. Ihr MPD ist der offizielle von {a} mal dem Verhältnis der MPD beider Ausschnitte; Sq, Ssk und Sku sind die von {a} (gleiche Höhen); die Profile im Reiter Filter sind Zeilen des Ausschnitts (Abstand 0,176 mm). In der Studie mit allen 16 Oberflächen (p/E* = 0,016) hatte die reale Oberfläche im Median ~45 % mehr Kontaktfläche als die IAAFT-Oberfläche.",
+  },
   trocar: {
     pt: "Trocar os dois pavimentos (os gráficos mostram o primeiro)", en: "Swap the two pavements (the plots show the first one)",
     de: "Die beiden Beläge tauschen (die Diagramme zeigen den ersten)",
@@ -342,6 +360,11 @@ function t(chave, valores) {
 function num(v, casas) {
   if (v === null || v === undefined || !isFinite(v)) return "–";
   return v.toLocaleString(idiomaAtual, { minimumFractionDigits: casas, maximumFractionDigits: casas });
+}
+
+// Pressão de pneu em MPa com o equivalente em psi (1 MPa = 145,038 psi), ex.: "0,25 MPa (36 psi)".
+function pressaoPneu(MPa) {
+  return num(MPa, 2) + " MPa (" + num(MPa * 145.0377, 0) + " psi)";
 }
 
 function idiomaInicial() {

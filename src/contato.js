@@ -222,4 +222,4 @@ function interpolarGrade(pequena, ny2, nx2, ny, nx, saida) {
   return saida;
 }
 
-if (typeof module !== "undefined") module.exports = { criarFFT2D, criarContato, fatorCamada, reamostrarMedia, interpolarGrade };
+if (typeof module !== "undefined") module.exports = { criarFFT2D, criarContato, fatorCamada, reamostrarMedia, interpolarGrade, planoFFT, fft1 };

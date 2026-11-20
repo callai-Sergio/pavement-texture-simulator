@@ -15,7 +15,7 @@ function linhaLinear(a, b, n) { return Array.from({ length: n }, (_, i) => a + (
 function gradeSerie(indice) {
   const cache = gradeSerie.cache || (gradeSerie.cache = {}), chave = indice + "|" + estado.janela.min + "|" + estado.janela.max;
   if (cache[chave]) return cache[chave];
-  const s = DADOS.superficies[indice], z = Float64Array.from(reamostrarMedia(alturasComJanela(s), s.ny, s.nx, NY_C, NX_C));
+  const s = superficie(indice), z = Float64Array.from(reamostrarMedia(alturasComJanela(s), s.ny, s.nx, NY_C, NX_C));
   return (cache[chave] = { z, prep: prepararContato(Float64Array.from(z).sort()) });
 }
 function contatoMolas(indice, pressao, E) {
@@ -26,7 +26,7 @@ function contatoMolas(indice, pressao, E) {
 // Definição de cada série: eixo x, unidade, valores e a função y(índice do pavimento, x).
 function definicaoDaSerie(id) {
   const bo = estado.borracha, q = estado.aqua, pe = estado.pendulo;
-  const txd = (i) => texturaPeloMPD(DADOS.superficies[i].parametros.MPD);
+  const txd = (i) => texturaPeloMPD(superficie(i).parametros.MPD);
   switch (id) {
     case "contato_e": return { x: t("borracha_e"), ux: "MPa", y: t("series_y_contato"), uy: "%", logX: true, casas: 1, todos: true,
       xs: linhaGeometrica(1, 30, SERIES_PONTOS), f: (i, v) => contatoMolas(i, bo.pressao, v), fixo: t("series_fixo_p", { p: num(bo.pressao, 2) }) };
@@ -61,7 +61,7 @@ function rodarSerie() {
 
 // CSV com ponto decimal e vírgula como separador; primeira linha = cabeçalho, comentários com "#".
 function csvDaSerie(r) {
-  const nome = (i) => nomeDaSuperficie(DADOS.superficies[i]), def = r.def, L = [];
+  const nome = (i) => nomeDaSuperficie(superficie(i)), def = r.def, L = [];
   L.push("# TextureLab – " + t("aba_series") + ": " + (def.mc ? t("series_mc_contato") : def.y + " × " + def.x));
   L.push("# " + def.fixo + (janelaAtiva() ? "; " + t("janela_ativa", { a: estado.janela.min, b: estado.janela.max || "inf" }) : ""));
   if (def.mc) {
@@ -93,7 +93,7 @@ registrarAba({
         if (!destaque) series.push({ cor: K.borda, fino: true, pontos: r.linhas.map((l) => [l[0], l[c + 1]]) });
       });
       r.indices.forEach((i, c) => {
-        if (i === A || i === B) series.push({ nome: nomeDaSuperficie(DADOS.superficies[i]), cor: i === A ? K.destaque : K.pressao, pontos: r.linhas.map((l) => [l[0], l[c + 1]]) });
+        if (i === A || i === B) series.push({ nome: nomeDaSuperficie(superficie(i)), cor: i === A ? K.destaque : K.pressao, pontos: r.linhas.map((l) => [l[0], l[c + 1]]) });
       });
       desenharCurvas(el("tela-series"), { series, logX: !!def.logX, x: def.x + " (" + def.ux + ")", y: def.y + " (" + def.uy + ")", yMin: def.uy === "%" ? 0 : undefined });
     }
@@ -104,7 +104,7 @@ registrarAba({
     el("leg-min").textContent = num(estado.A.faixa[0], 2); el("leg-max").textContent = num(estado.A.faixa[1], 2);
     tb.innerHTML = "";
     if (!r) return;
-    const def = r.def, nome = (i) => nomeDaSuperficie(DADOS.superficies[i]);
+    const def = r.def, nome = (i) => nomeDaSuperficie(superficie(i));
     el("series-fixo").textContent = def.fixo + (def.mc ? "" : " " + t(def.todos ? "series_todos" : "series_so_mostrados"));
     const cab = tb.createTHead().insertRow(), th = (txt) => { const c = document.createElement("th"); c.textContent = txt; cab.appendChild(c); };
     if (def.mc) {

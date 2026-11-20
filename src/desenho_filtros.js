@@ -27,12 +27,34 @@ function barraVertical(ctx, K, x, Y, mm) {                     // barra de escal
   ctx.fillText(mm + " mm", 0, 0); ctx.restore();
 }
 
-// d: { passo, limpo, lp, msd: segmentosMSD(...), textos: { msd, limpo, lp, picos, x } }
-function desenharCadeiaA(cv, d) {
+// Um quadro por superfície, empilhados no mesmo canvas (comparação lado a lado): itens = [{ nome, cor, d }].
+// Cada desenho recebe a sua faixa do canvas como 'regiao'; o nome vai no canto direito, na cor da superfície.
+function desenharPorSuperficie(cv, itens, desenhar) {
   const q = preparar2D(cv);
+  if (!q || !itens.length) return;
+  if (itens.length === 1) { desenhar(cv, itens[0].d, q); return; }
+  const { ctx, W, H } = q, K = coresDoTema(), h = H / itens.length;
+  itens.forEach((it, i) => {
+    ctx.save();
+    ctx.translate(0, i * h);
+    ctx.beginPath(); ctx.rect(0, 0, W, h); ctx.clip();
+    desenhar(cv, it.d, { ctx, W, H: h });
+    ctx.font = "600 10.5px Montserrat, system-ui, sans-serif"; ctx.textAlign = "right"; ctx.textBaseline = "alphabetic";
+    const largura = ctx.measureText(it.nome).width;
+    ctx.fillStyle = K.cartao; ctx.globalAlpha = 0.85; ctx.fillRect(W - 12 - largura, h - 38, largura + 8, 15); ctx.globalAlpha = 1;
+    ctx.fillStyle = it.cor; ctx.fillText(it.nome, W - 8, h - 26);
+    ctx.restore();
+  });
+  ctx.strokeStyle = K.borda; ctx.lineWidth = 1;
+  for (let i = 1; i < itens.length; i++) { ctx.beginPath(); ctx.moveTo(0, i * h + 0.5); ctx.lineTo(W, i * h + 0.5); ctx.stroke(); }
+}
+
+// d: { passo, limpo, lp, msd: segmentosMSD(...), faixa: [lo, hi] (opcional, comum às superfícies), textos: { msd, limpo, lp, picos, x } }
+function desenharCadeiaA(cv, d, regiao) {
+  const q = regiao || preparar2D(cv);
   if (!q) return;
   const { ctx, W, H } = q, K = coresDoTema(), n = d.lp.length, mE = 30, mD = 10, mT = 34, mB = 22;
-  const total = (n - 1) * d.passo, [lo, hi] = faixaDe([d.limpo, d.lp]);
+  const total = (n - 1) * d.passo, [lo, hi] = d.faixa || faixaDe([d.limpo, d.lp]);
   const X = (mm) => mE + mm / total * (W - mE - mD), Y = (v) => mT + (hi - v) / (hi - lo) * (H - mT - mB);
   // segmentos ao fundo
   d.msd.segmentos.forEach((s, k) => {
@@ -68,8 +90,8 @@ function desenharCadeiaA(cv, d) {
 }
 
 // d: { passo, x, suave, media, banda, S, zoom_mm, textos: { bruto, suave, media, banda, x } }
-function desenharPerfilSL(cv, d) {
-  const q = preparar2D(cv);
+function desenharPerfilSL(cv, d, regiao) {
+  const q = regiao || preparar2D(cv);
   if (!q) return;
   const { ctx, W, H } = q, K = coresDoTema(), n = d.x.length, total = (n - 1) * d.passo, mE = 30, mD = 10, mB = 22;
   const meio = total / 2, z = Math.min(d.zoom_mm, total), x0 = meio - z / 2, i0 = Math.max(0, Math.floor(x0 / d.passo)), i1 = Math.min(n - 1, Math.ceil((x0 + z) / d.passo));
@@ -107,17 +129,18 @@ function desenharPerfilSL(cv, d) {
   ctx.textAlign = "right"; ctx.fillText(d.textos.x, W - 8, H - mB + 5); ctx.textBaseline = "alphabetic";
 }
 
-// d: { antes: [{lambda_mm, nivel_dB}], depois: [...], S, L, textos: { antes, depois, transmissao, x, y } }
-function desenharEspectro(cv, d) {
-  const q = preparar2D(cv);
+// d: { antes: [{lambda_mm, nivel_dB}], depois: [...], S, L, yMin, yMax (opcionais), textos: { antes, depois, transmissao, x, y } }
+function desenharEspectro(cv, d, regiao) {
+  const q = regiao || preparar2D(cv);
   if (!q) return;
   const { ctx, W, H } = q, K = coresDoTema(), mE = 34, mD = 30, mT = 26, mB = 22, nb = d.antes.length;
   const niveis = d.antes.concat(d.depois).map((b) => b.nivel_dB).filter(isFinite);
-  const yMax = Math.ceil(Math.max(...niveis) / 10) * 10, yMin = Math.max(yMax - 70, Math.floor(Math.min(...niveis) / 10) * 10);
+  const yMax = d.yMax !== undefined ? d.yMax : Math.ceil(Math.max(...niveis) / 10) * 10, yMin = d.yMin !== undefined ? d.yMin : Math.max(yMax - 70, Math.floor(Math.min(...niveis) / 10) * 10);
   const lw = (W - mE - mD) / nb, X = (k) => mE + (nb - 1 - k) * lw;                // λ longo à esquerda
   const Y = (db) => mT + (yMax - Math.max(db, yMin)) / (yMax - yMin) * (H - mT - mB);
   ctx.strokeStyle = K.borda; ctx.lineWidth = 1; ctx.fillStyle = K.suave; ctx.textAlign = "right"; ctx.textBaseline = "middle";
-  for (let v = yMin; v <= yMax; v += 10) {
+  const passoDB = (H - mT - mB) / ((yMax - yMin) / 10) < 16 ? 20 : 10;   // quadro baixo (comparação): marcas de 20 dB
+  for (let v = yMax; v >= yMin; v -= passoDB) {
     ctx.beginPath(); ctx.moveTo(mE, Y(v)); ctx.lineTo(W - mD, Y(v)); ctx.stroke();
     ctx.fillText(String(v), mE - 4, Y(v));
   }

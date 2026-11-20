@@ -176,7 +176,7 @@ registrarAba({
     const bo = estado.borracha, tb = el("tabela-borracha");
     el("borracha-preset").value = bo.preset;
     el("borracha-pressao").value = bo.pressao;
-    el("borracha-pressao-valor").textContent = num(bo.pressao, 2) + " MPa";
+    el("borracha-pressao-valor").textContent = pressaoPneu(bo.pressao);
     el("borracha-kn").value = bo.carga;
     el("borracha-kn-valor").textContent = num(bo.carga, 1) + " kN";
     el("borracha-e").value = Math.log10(bo.E);

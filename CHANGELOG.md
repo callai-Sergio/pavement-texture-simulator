@@ -7,6 +7,19 @@ O número da versão é o `versionName` do app; o `versionCode` sobe a cada APK 
 Nenhum modelo está validado contra medição de campo (nível C do white paper). Os dois modelos de atrito comparados
 com o SRT medido (pêndulo e Persson) **não** o preveem.
 
+## Em desenvolvimento
+
+**Novo**
+- **Gêmeo sintético** em "Comparar com": a página gera, a partir do recorte do pavimento escolhido, uma superfície
+  com o mesmo espectro de potência, gaussiana (fases aleatórias) ou IAAFT (também as mesmas alturas), como no estudo
+  `estudos/sinteticas`. Componente periódica de Moisan, semente fixa, gerado num Worker; todas as abas comparam a
+  real com o gêmeo. MPD do gêmeo = oficial de A × razão entre os MPD dos dois recortes.
+- **Aba Filtros na comparação:** cadeia A, perfil com os filtros S/L e terços de oitava mostram as duas superfícies
+  (um quadro sobre o outro, mesma escala vertical na cadeia A e nos terços).
+- **Espectro de potência dos cinco pontos de medição** (TextureLab 1D, MP1–MP5) na aba Filtros, das duas superfícies;
+  o MP de onde veio o recorte fica mais forte.
+- Pressão do pneu também em psi (abas Borracha e Água) e em psi ao lado de bar na aquaplanagem.
+
 ## 1.5 — 2026-11-16 (tag `v1.5`, versionCode 6)
 
 Rodada de melhorias de código (PR #8 e PR #9). Estado anterior na tag `v-antes-faixas`.

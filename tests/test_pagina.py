@@ -316,3 +316,14 @@ def test_series_monte_carlo_com_dois_parametros_incertos(pagina):
     for l in dados[1:]:
         med, p5, p95, cmin, cmax = (float(v) for v in l.split(",")[1:])
         assert cmin <= p5 <= med <= p95 <= cmax                                  # função monótona em P e E: os cantos contêm a banda
+
+
+def test_gemeo_sintetico_e_psi(pagina):
+    """'Comparar com' → gêmeo sintético: a página abre sem erro, com o aviso (gerando ou já gerado) e o seletor certo;
+    a pressão do pneu aparece também em psi."""
+    dom = abrir(pagina, "lang=en&aba=filtros&sup=8&comparar=S2", tempo_ms=20000)
+    nota = re.search(r'<p class="sub nota-sintetica" id="nota-sintetica"(?![^>]*hidden)[^>]*>([^<]*)', dom)
+    assert nota and ("Generating the Gaussian" in nota.group(1) or "was generated here from the patch of PA 1" in nota.group(1))
+    assert re.search(r'<optgroup[^>]*id="grupo-sintetica"[^>]*label="Same spectrum', dom)
+    borr = abrir(pagina, "lang=en&aba=borracha&sup=8")
+    assert re.search(r'id="borracha-pressao-valor"[^>]*>\d\.\d\d MPa \(\d+ psi\)<', borr)

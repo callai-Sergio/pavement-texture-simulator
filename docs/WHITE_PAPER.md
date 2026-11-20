@@ -167,6 +167,7 @@ TextureLab e passa quando ela é definida.
 | Aquaplanagem (Gallaway) | texto do relatório original; a equação nas unidades originais numa grade de 144 casos; forma em SI; números de conferência (3,09 e 0,9143) | 10⁻⁹ relativo |
 | Lâmina pela chuva, PAVDRN lâmina fina, Horne | as equações nas unidades originais (81 casos); forma métrica da literatura | 10⁻⁹ relativo; 0,6 km/h |
 | Ajuste SRT × modelo | regressão e "deixando um de fora" em NumPy | exato |
+| Gêmeo sintético (FFT de tamanho qualquer, Moisan, fases aleatórias, IAAFT) | numpy.fft em malhas de 7 a 568 pontos; s harmônica no interior; mesmo \|FFT\| e mesmas alturas | 10⁻⁸ relativo; 10⁻⁸; 10⁻⁴ (S2), erro espectral < 10 % e alturas exatas (S3) |
 
 Além das referências, cada modelo tem **testes de tendência física**: mais pressão dá mais contato, borracha mais
 rígida dá menos contato, mais amortecimento dá mais atrito, mais lâmina d'água baixa a velocidade de aquaplanagem,
@@ -679,6 +680,41 @@ há um botão de copiar e o texto fica visível num quadro.
 **Verificação.** Na página: o CSV tem os 16 pavimentos e 12 pontos; mais água antecipa a aquaplanagem em todos; mais
 pressão dá mais contato; na série de Monte Carlo os cantos contêm a banda.
 
+### 4.14 Gêmeo sintético (seletor "Comparar com")
+
+**O que faz.** Gera, a partir do recorte do pavimento escolhido, uma superfície com o mesmo espectro de potência e a
+mostra como segundo pavimento: todas as abas comparam a real com o gêmeo. É a mesma construção do estudo
+`estudos/sinteticas` (branch `estudo/superficies-sinteticas`), feita aqui no recorte inteiro e na página.
+
+**Como.** (1) Falhas trocadas pela média e plano de mínimos quadrados removido. (2) Componente periódica de Moisan
+(2011): tira os saltos de borda, que no espectro virariam uma cruz. (3) |FFT| guardado. (4) **Gaussiana (S2):** fases
+de um ruído branco com semente fixa; o espectro é exatamente o do recorte e a distribuição de alturas fica gaussiana
+(Ssk ≈ 0, Sku ≈ 3). **IAAFT (S3, Schreiber & Schmitz 1996):** alterna "impor o espectro" e "impor as alturas" (por
+postos) até os postos pararem de mudar ou 12 iterações; termina com exatamente as mesmas alturas do recorte e o
+espectro a poucos por cento (o desvio rms do |FFT| é mostrado na página). A FFT é de tamanho qualquer (Bluestein sobre
+radix 2), porque o recorte tem 568 × ~182 pontos. O cálculo roda num Web Worker (cerca de 1 s a gaussiana, 5 a 9 s a
+IAAFT) e fica guardado enquanto a página está aberta.
+
+**Parâmetros do gêmeo.** O recorte sozinho (SL5, linhas de 100 mm) não reproduz os parâmetros oficiais: o MPD do
+recorte sai perto da metade do oficial. Por isso o MPD do gêmeo é o **oficial de A vezes a razão** entre o MPD do gêmeo
+e o da componente periódica de A, ambos pela cadeia A (passa-baixa de 2,4 mm, um segmento por linha). O Sq é o de A
+(mesmo espectro). Ssk e Sku são os de A na IAAFT (mesmas alturas) e os do próprio gêmeo na gaussiana. Os demais
+parâmetros ficam vazios, o gêmeo não tem SRT, e os "perfis" da aba Filtros são linhas do recorte (passo 0,176 mm, sem
+os comprimentos de onda abaixo de ~0,35 mm do perfil nativo).
+
+**O que mostra.** No SMA 1, com o pneu de carro na aba Borracha, o contato real é 19,7 % da pegada e o do gêmeo
+gaussiano 16,4 %. No estudo com as 16 superfícies (recortes de 22,5 mm, banda B2, p/E* = 0,016) a real teve, em
+mediana, ~55 % mais área de contato que a gaussiana e ~45 % mais que a IAAFT: a forma dos picos (não só o espectro)
+manda no contato.
+
+**Limites.** Um gêmeo por semente; a página não mostra a dispersão entre sementes (o estudo usou 39 de cada). O MPD
+do gêmeo é uma estimativa por razão, não uma medição.
+
+**Verificação.** `tests/test_sinteticas.py`: FFT de tamanho qualquer igual à do NumPy e ida e volta exata;
+componente periódica com bordas que fecham e parte suave harmônica; S2 com o mesmo |FFT|, saída real, assimetria
+perdida, semente reprodutível; S3 com as mesmas alturas, erro espectral pequeno e igual ao relatado, assimetria
+mantida e correlação baixa com o original. Na página: abre com `&comparar=S2` sem erro e com o aviso.
+
 ## 5. Resumo do que é medido, verificado, suposto e ilustrativo
 
 | Tipo | Itens |
@@ -689,6 +725,7 @@ pressão dá mais contato; na série de Monte Carlo os cantos contêm a banda.
 | **Constantes e normas** | geometria e carga do pêndulo (EN 13036-4), viscosidade da água, ETD = 0,2 + 0,8·MPD (ISO 13473-1), filtros (ISO 16610), sulco legal de 1,6 mm |
 | **Ideia não validada (*)** | camada de borracha de espessura finita no contato (derivação conferida nos limites) |
 | **Suposto (ajustável na página)** | constantes A e B do pêndulo na curva IFI, dimensões do outflow meter virtual, espessura da camada de borracha, pressão nominal σ0 e extrapolação de C(q) no atrito por espectro, E da borracha do pneu, dependência da borracha da sapata com a frequência (f_reb e E∞/E0 do Zener), pressão e carga dos pneus de exemplo, filme d'água inicial h0, altura da microtextura h_crit, intensidade da chuva, comprimento de drenagem e declividade |
+| **Sintético (gerado na página)** | gêmeo gaussiano e IAAFT do recorte (mesmo espectro), com MPD estimado por razão |
 | **Ilustrativo** | desenho do pneu na água (fração molhada), cores e exagero vertical do 3D, animações |
 | **Comparado com campo** | pêndulo × SRT e atrito por espectro × SRT: **não preveem** (seções 4.5, 4.6 e 4.10) |
 | **Não comparado com campo** | curva IFI (F60 e F(S)), tempo de outflow virtual, atrito por espectro (seco e selado), área de contato real, escoamento sob a borracha, velocidade de aquaplanagem, contato na pista molhada, tempo de chuva |
@@ -752,6 +789,8 @@ Cada modelo é uma função pura em `src/` (por exemplo, `contato.js`, `escoamen
   *Scientific Reports*, 15, 22594.
 - EN 13036-4. Road and airfield surface characteristics – Test methods – Part 4: Method for measurement of
   slip/skid resistance of a surface: The pendulum test.
+- Moisan, L. (2011). Periodic plus smooth image decomposition. *Journal of Mathematical Imaging and Vision*, 39, 161–179.
+- Schreiber, T., Schmitz, A. (1996). Improved surrogate data for nonlinearity tests. *Physical Review Letters*, 77, 635–638.
 - Gallaway, B. M. et al. (1979). *Pavement and geometric design criteria for minimizing hydroplaning.* Federal
   Highway Administration, FHWA-RD-79-30 (síntese das Fases I e II; relatórios completos FHWA-RD-75-11 e
   FHWA-RD-79-31).

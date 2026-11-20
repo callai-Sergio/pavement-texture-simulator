@@ -135,6 +135,7 @@ th { text-align: right; font-weight: 700; font-size: 12px; color: var(--suave); 
 .legenda .barra.pressao { background: linear-gradient(to right, #ffe66b, #f58c2b, #d1291f, #5c0a2e); }
 #borracha-carga, #pendulo-soltar { margin: 2px 0 10px; }
 .campo output.largo { flex-basis: 6.2em; white-space: nowrap; }
+.campo output.largo:is(#borracha-pressao-valor, #agua-pressao-valor, #aqua-pressao-valor) { flex-basis: 8.6em; }
 .campo.linha:has(output.largo) > span { flex: 0 0 auto; white-space: nowrap; }
 .campo.marcar { margin: 10px 0 4px; color: var(--texto); cursor: pointer; }
 .campo.marcar input { width: 18px; height: 18px; margin: 0; accent-color: var(--destaque); }
@@ -302,16 +303,16 @@ footer a { color: inherit; }
     </div>
     <div class="faixa quatro" data-aba="filtros">
       <figure class="quadro">
-        <figcaption data-t="filtros_cadeia_titulo"></figcaption>
+        <figcaption data-t="filtros_cadeia_titulo" data-todos></figcaption>
         <canvas id="tela-cadeia"></canvas>
       </figure>
       <figure class="quadro">
-        <figcaption data-t="filtros_perfil_titulo"></figcaption>
+        <figcaption data-t="filtros_perfil_titulo" data-todos></figcaption>
         <canvas id="tela-perfil"></canvas>
         <label class="corte-pos"><span data-t="filtros_zoom"></span><select id="filtros-zoom"></select></label>
       </figure>
       <figure class="quadro">
-        <figcaption data-t="filtros_espectro_titulo"></figcaption>
+        <figcaption data-t="filtros_espectro_titulo" data-todos></figcaption>
         <canvas id="tela-espectro"></canvas>
       </figure>
       <figure class="quadro">
@@ -364,6 +365,7 @@ footer a { color: inherit; }
   <aside class="painel">
     <h2 id="nome-superficie"></h2>
     <p class="sub" id="info-medicao"></p>
+    <p class="sub nota-sintetica" id="nota-sintetica" hidden></p>
 
     <div data-aba="agua">
       <h3 data-t="aba_agua"></h3>
@@ -886,6 +888,24 @@ const TEXTOS = {
   titulo: { pt: "– simulação visual", en: "– visual simulation", de: "– visuelle Simulation" },
   pavimento: { pt: "Pavimento", en: "Pavement", de: "Fahrbahnbelag" },
   comparar: { pt: "Comparar com", en: "Compare with", de: "Vergleichen mit" },
+  sint_grupo: { pt: "Mesmo espectro do pavimento escolhido", en: "Same spectrum as the chosen pavement", de: "Gleiches Spektrum wie der gewählte Belag" },
+  sint_opcao_S2: { pt: "Gêmeo sintético: gaussiano", en: "Synthetic twin: Gaussian", de: "Synthetischer Zwilling: gaußsch" },
+  sint_opcao_S3: { pt: "Gêmeo sintético: IAAFT (mesmas alturas)", en: "Synthetic twin: IAAFT (same heights)", de: "Synthetischer Zwilling: IAAFT (gleiche Höhen)" },
+  sint_curto_S2: { pt: "sint. gaussiana", en: "synth. Gaussian", de: "synth. Gauß" },
+  sint_curto_S3: { pt: "sint. IAAFT", en: "synth. IAAFT", de: "synth. IAAFT" },
+  sint_gerando_S2: { pt: "Gerando o gêmeo sintético gaussiano de {a}…", en: "Generating the Gaussian synthetic twin of {a}…", de: "Erzeuge den gaußschen synthetischen Zwilling von {a} …" },
+  sint_gerando_S3: { pt: "Gerando o gêmeo sintético IAAFT de {a} (alguns segundos)…", en: "Generating the IAAFT synthetic twin of {a} (a few seconds)…",
+    de: "Erzeuge den IAAFT-Zwilling von {a} (einige Sekunden) …" },
+  sint_nota_S2: {
+    pt: "{b} foi gerada aqui a partir do recorte de {a}: o mesmo espectro de potência (da componente periódica de Moisan) com fases aleatórias. É gaussiana: a assimetria (Ssk ≈ 0) e a forma dos picos e vales se perdem. O MPD dela é o oficial de {a} vezes a razão entre os MPD dos dois recortes; o Sq é o de {a}; Ssk e Sku são os dela (≈ 0 e ≈ 3, gaussiana); os perfis da aba Filtros são linhas do recorte (passo 0,176 mm). No estudo com as 16 superfícies (p/E* = 0,016), a real teve em mediana ~55 % mais área de contato que a gaussiana de mesmo espectro.",
+    en: "{b} was generated here from the patch of {a}: the same power spectrum (of the Moisan periodic component) with random phases. It is Gaussian: the skewness (Ssk ≈ 0) and the shape of the peaks and valleys are lost. Its MPD is the official one of {a} times the ratio of the two patches' MPD; Sq is that of {a}; Ssk and Sku are its own (≈ 0 and ≈ 3, Gaussian); the profiles in the Filters tab are rows of the patch (0.176 mm spacing). In the study of all 16 surfaces (p/E* = 0.016), the real surface had a median of ~55 % more contact area than the Gaussian one with the same spectrum.",
+    de: "{b} wurde hier aus dem Ausschnitt von {a} erzeugt: dasselbe Leistungsspektrum (der periodischen Komponente nach Moisan) mit zufälligen Phasen. Sie ist gaußsch: die Schiefe (Ssk ≈ 0) und die Form der Spitzen und Täler gehen verloren. Ihr MPD ist der offizielle von {a} mal dem Verhältnis der MPD beider Ausschnitte; Sq ist der von {a}; Ssk und Sku sind ihre eigenen (≈ 0 und ≈ 3, gaußsch); die Profile im Reiter Filter sind Zeilen des Ausschnitts (Abstand 0,176 mm). In der Studie mit allen 16 Oberflächen (p/E* = 0,016) hatte die reale Oberfläche im Median ~55 % mehr Kontaktfläche als die gaußsche mit gleichem Spektrum.",
+  },
+  sint_nota_S3: {
+    pt: "{b} foi gerada aqui a partir do recorte de {a} por IAAFT ({it} iterações, {s} s): exatamente as mesmas alturas e quase o mesmo espectro ({erro} % de desvio no |FFT|); mudam a forma e a posição dos picos. O MPD dela é o oficial de {a} vezes a razão entre os MPD dos dois recortes; Sq, Ssk e Sku são os de {a} (mesmas alturas); os perfis da aba Filtros são linhas do recorte (passo 0,176 mm). No estudo com as 16 superfícies (p/E* = 0,016), a real teve em mediana ~45 % mais área de contato que a IAAFT.",
+    en: "{b} was generated here from the patch of {a} by IAAFT ({it} iterations, {s} s): exactly the same heights and almost the same spectrum ({erro} % deviation in |FFT|); the shape and position of the peaks change. Its MPD is the official one of {a} times the ratio of the two patches' MPD; Sq, Ssk and Sku are those of {a} (same heights); the profiles in the Filters tab are rows of the patch (0.176 mm spacing). In the study of all 16 surfaces (p/E* = 0.016), the real surface had a median of ~45 % more contact area than the IAAFT one.",
+    de: "{b} wurde hier aus dem Ausschnitt von {a} per IAAFT erzeugt ({it} Iterationen, {s} s): genau dieselben Höhen und fast dasselbe Spektrum ({erro} % Abweichung in |FFT|); Form und Lage der Spitzen ändern sich. Ihr MPD ist der offizielle von {a} mal dem Verhältnis der MPD beider Ausschnitte; Sq, Ssk und Sku sind die von {a} (gleiche Höhen); die Profile im Reiter Filter sind Zeilen des Ausschnitts (Abstand 0,176 mm). In der Studie mit allen 16 Oberflächen (p/E* = 0,016) hatte die reale Oberfläche im Median ~45 % mehr Kontaktfläche als die IAAFT-Oberfläche.",
+  },
   trocar: {
     pt: "Trocar os dois pavimentos (os gráficos mostram o primeiro)", en: "Swap the two pavements (the plots show the first one)",
     de: "Die beiden Beläge tauschen (die Diagramme zeigen den ersten)",
@@ -1089,6 +1109,11 @@ function num(v, casas) {
   return v.toLocaleString(idiomaAtual, { minimumFractionDigits: casas, maximumFractionDigits: casas });
 }
 
+// Pressão de pneu em MPa com o equivalente em psi (1 MPa = 145,038 psi), ex.: "0,25 MPa (36 psi)".
+function pressaoPneu(MPa) {
+  return num(MPa, 2) + " MPa (" + num(MPa * 145.0377, 0) + " psi)";
+}
+
 function idiomaInicial() {
   let l = new URLSearchParams(location.search).get("lang");
   if (!l) { try { l = localStorage.getItem("texturelab-sim-lang"); } catch (e) { /* sem armazenamento */ } }
@@ -1199,7 +1224,7 @@ Object.assign(TEXTOS, {
   },
   filtros_psd_titulo: { pt: "Espectro de potência (log–log)", en: "Power spectrum (log–log)", de: "Leistungsspektrum (log–log)" },
   filtros_psd_janela: { pt: "com a janela", en: "with the window", de: "mit Fenster" },
-  filtros_psd_ponto: { pt: "TextureLab 1D, sem filtro", en: "TextureLab 1D, unfiltered", de: "TextureLab 1D, ungefiltert" },
+  filtros_psd_ponto: { pt: "TextureLab 1D, MP1–5", en: "TextureLab 1D, MP1–5", de: "TextureLab 1D, MP1–5" },
   aba_series: { pt: "Séries", en: "Series", de: "Serien" },
   series_explica: {
     pt: "Modo avançado: varre um parâmetro nos pavimentos e mostra o gráfico, a tabela e o CSV. Os outros valores são os escolhidos nas abas de cada modelo (a janela de escala também vale aqui). Com mais de um parâmetro incerto, use a série de Monte Carlo em vez de varrer um por vez.",
@@ -2007,7 +2032,7 @@ function interpolarGrade(pequena, ny2, nx2, ny, nx, saida) {
   return saida;
 }
 
-if (typeof module !== "undefined") module.exports = { criarFFT2D, criarContato, fatorCamada, reamostrarMedia, interpolarGrade };
+if (typeof module !== "undefined") module.exports = { criarFFT2D, criarContato, fatorCamada, reamostrarMedia, interpolarGrade, planoFFT, fft1 };
 
 // pneu.js – geometria da pegada do pneu (funções puras): de onde vem a área de apoio nominal.
 //
@@ -2931,6 +2956,175 @@ if (typeof module !== "undefined") {
   module.exports = { psd2D, psdRadial, hurstDoPSD, anisotropiaDoPSD, resumirPSD, removerPlano, proximaPotencia2 };
 }
 
+// sinteticas.js – superfícies sintéticas com o mesmo espectro de um recorte real (o "gêmeo sintético"), como no
+// estudo estudos/sinteticas: S2 = fases aleatórias (superfície gaussiana com exatamente o mesmo espectro);
+// S3 = IAAFT (Schreiber & Schmitz 1996): mesmo espectro (aprox.) e exatamente as mesmas alturas.
+// Passos: falhas → média; plano de mínimos quadrados removido; componente periódica de Moisan (J. Math. Imaging Vis.
+// 39, 2011), para as bordas do recorte não criarem a cruz no espectro; |FFT| guardado; fases de um ruído branco
+// (semente fixa, a mesma superfície a cada vez); IAAFT alterna espectro e alturas até estabilizar.
+// Funções puras (também rodam no Node). Usa planoFFT/fft1 de contato.js e removerPlano de psd.js.
+"use strict";
+
+// FFT 1D de tamanho qualquer, no lugar, sobre (off, off + salto, …). Sem escala na inversa (como fft1).
+// Potência de 2: radix 2 direto. Senão Bluestein: x_j·k = (j² + k² − (k − j)²)/2 vira uma convolução, feita com
+// FFT radix 2 de tamanho m ≥ 2n − 1.
+function criarFFTQualquer(n) {
+  if ((n & (n - 1)) === 0) {
+    const P = planoFFT(n), br = new Float64Array(n), bi = new Float64Array(n);
+    return (re, im, off, salto, inversa) => fft1(P, re, im, off, salto, inversa, br, bi);
+  }
+  let m = 1;
+  while (m < 2 * n - 1) m <<= 1;
+  const P = planoFFT(m), wr = new Float64Array(n), wi = new Float64Array(n);
+  for (let k = 0; k < n; k++) { const a = Math.PI * ((k * k) % (2 * n)) / n; wr[k] = Math.cos(a); wi[k] = Math.sin(a); }   // e^{+iπk²/n}
+  const Br = new Float64Array(m), Bi = new Float64Array(m), tr = new Float64Array(m), ti = new Float64Array(m);
+  for (let k = 0; k < n; k++) { Br[k] = wr[k]; Bi[k] = wi[k]; if (k) { Br[m - k] = wr[k]; Bi[m - k] = wi[k]; } }
+  fft1(P, Br, Bi, 0, 1, false, tr, ti);                 // b simétrico ⇒ FFT(b̄) = conj(FFT(b)): serve às duas direções
+  const ar = new Float64Array(m), ai = new Float64Array(m);
+  return function (re, im, off, salto, inversa) {
+    const s = inversa ? 1 : -1;                          // direta: a_j = x_j e^{−iπj²/n}, b = e^{+iπl²/n}
+    ar.fill(0); ai.fill(0);
+    for (let j = 0; j < n; j++) {
+      const xr = re[off + j * salto], xi = im[off + j * salto], cr = wr[j], ci = s * wi[j];
+      ar[j] = xr * cr - xi * ci; ai[j] = xr * ci + xi * cr;
+    }
+    fft1(P, ar, ai, 0, 1, false, tr, ti);
+    for (let k = 0; k < m; k++) {
+      const bi = -s * Bi[k], xr = ar[k] * Br[k] - ai[k] * bi, xi = ar[k] * bi + ai[k] * Br[k];
+      ar[k] = xr; ai[k] = xi;
+    }
+    fft1(P, ar, ai, 0, 1, true, tr, ti);
+    for (let k = 0; k < n; k++) {
+      const yr = ar[k] / m, yi = ai[k] / m, cr = wr[k], ci = s * wi[k];
+      re[off + k * salto] = yr * cr - yi * ci; im[off + k * salto] = yr * ci + yi * cr;
+    }
+  };
+}
+
+// FFT 2D de tamanho qualquer (ny × nx, linha = largura). A inversa divide por nx·ny.
+function criarFFT2DQualquer(ny, nx) {
+  const fx = criarFFTQualquer(nx), fy = criarFFTQualquer(ny);
+  return function (re, im, inversa) {
+    for (let r = 0; r < ny; r++) fx(re, im, r * nx, 1, inversa);
+    for (let c = 0; c < nx; c++) fy(re, im, c, nx, inversa);
+    if (inversa) { const e = 1 / (nx * ny); for (let i = 0; i < re.length; i++) { re[i] *= e; im[i] *= e; } }
+  };
+}
+
+// Componente periódica de Moisan: u = p + s, com s suave e p sem os saltos de borda (o recorte "fecha" nas bordas).
+function componentePeriodica(u, nx, ny, fft2) {
+  const n = nx * ny, re = new Float64Array(n), im = new Float64Array(n);
+  for (let i = 0; i < nx; i++) { const d = u[(ny - 1) * nx + i] - u[i]; re[i] += d; re[(ny - 1) * nx + i] -= d; }
+  for (let j = 0; j < ny; j++) { const d = u[j * nx + nx - 1] - u[j * nx]; re[j * nx] += d; re[j * nx + nx - 1] -= d; }
+  fft2(re, im, false);
+  for (let ky = 0; ky < ny; ky++) {
+    const cy = 2 * Math.cos(2 * Math.PI * ky / ny);
+    for (let kx = 0; kx < nx; kx++) {
+      const k = ky * nx + kx, den = cy + 2 * Math.cos(2 * Math.PI * kx / nx) - 4;
+      if (k === 0) { re[k] = 0; im[k] = 0; } else { re[k] /= den; im[k] /= den; }
+    }
+  }
+  fft2(re, im, true);
+  const p = new Float64Array(n);
+  for (let i = 0; i < n; i++) p[i] = u[i] - re[i];
+  return p;
+}
+
+// Gerador pseudoaleatório com semente (mulberry32) e normal pela transformação de Box-Muller.
+function aleatorio(semente) {
+  let a = semente >>> 0;
+  return function () {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Reordena 'alvo' (ordenado) segundo os postos de x: x passa a ter as alturas de 'alvo' na ordem dos seus valores.
+// O posto vem de busca binária numa cópia ordenada (bem mais rápido que ordenar índices com comparador);
+// empates (raros depois da FFT) vão para o posto livre seguinte. 'posto' (Uint32Array) recebe o posto de cada ponto.
+function trocarPorPostos(x, alvo, posto, aux, usado) {
+  const n = x.length;
+  aux.set(x); aux.sort(); usado.fill(0);
+  for (let i = 0; i < n; i++) {
+    const v = x[i];
+    let lo = 0, hi = n;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (aux[m] < v) lo = m + 1; else hi = m; }
+    while (lo < n - 1 && usado[lo]) lo++;
+    usado[lo] = 1; posto[i] = lo;
+  }
+  for (let i = 0; i < n; i++) x[i] = alvo[posto[i]];
+}
+
+// Gêmeo sintético de z (mm, ny × nx). tipo: "S2" (fases aleatórias) ou "S3" (IAAFT). Devolve
+// { z: Float32Array (média zero), referencia: componente periódica do original (Float64Array), iteracoes, erroEspectro }.
+// erroEspectro = desvio relativo rms de |FFT| contra o original (0 em S2, pequeno em S3).
+function gemeoSintetico(zIn, nx, ny, tipo, semente, maxIteracoes) {
+  const n = nx * ny, z = new Float64Array(n);
+  let soma = 0, bons = 0;
+  for (let i = 0; i < n; i++) if (isFinite(zIn[i])) { soma += zIn[i]; bons++; }
+  const media = bons ? soma / bons : 0;
+  for (let i = 0; i < n; i++) z[i] = isFinite(zIn[i]) ? zIn[i] : media;
+  removerPlano(z, nx, ny);
+  const fft2 = criarFFT2DQualquer(ny, nx), p = componentePeriodica(z, nx, ny, fft2);
+  let mp = 0;
+  for (let i = 0; i < n; i++) mp += p[i];
+  mp /= n;
+  for (let i = 0; i < n; i++) p[i] -= mp;
+  const re = Float64Array.from(p), im = new Float64Array(n);
+  fft2(re, im, false);
+  const amp = new Float64Array(n);
+  for (let i = 0; i < n; i++) amp[i] = Math.hypot(re[i], im[i]);
+  amp[0] = 0;
+  // Fases de um ruído branco real: a FFT dele é hermitiana, e com |FFT| simétrico a inversa sai real.
+  const r = aleatorio(semente || 1);
+  for (let i = 0; i < n; i += 2) {
+    const u1 = Math.max(r(), 1e-300), u2 = r(), raio = Math.sqrt(-2 * Math.log(u1));
+    re[i] = raio * Math.cos(2 * Math.PI * u2);
+    if (i + 1 < n) re[i + 1] = raio * Math.sin(2 * Math.PI * u2);
+  }
+  im.fill(0);
+  fft2(re, im, false);
+  const impor = () => {                                  // troca |FFT| pelo do original, mantém a fase
+    for (let i = 0; i < n; i++) {
+      const m = Math.hypot(re[i], im[i]);
+      if (m > 0) { re[i] *= amp[i] / m; im[i] *= amp[i] / m; } else { re[i] = amp[i]; im[i] = 0; }
+    }
+    fft2(re, im, true);
+  };
+  impor();
+  const x = Float64Array.from(re);
+  let iteracoes = 0;
+  if (tipo === "S3") {
+    const alvo = Float64Array.from(p).sort(), ordem = new Uint32Array(n), aux = new Float64Array(n), usado = new Uint8Array(n), max = maxIteracoes || 12;
+    let anterior = null;
+    while (iteracoes < max) {
+      trocarPorPostos(x, alvo, ordem, aux, usado);                    // mesmas alturas
+      iteracoes++;
+      if (anterior && ordem.every((v, i) => v === anterior[i])) break;   // postos não mudam mais: convergiu
+      anterior = Uint32Array.from(ordem);
+      re.set(x); im.fill(0);
+      fft2(re, im, false);
+      impor();                                            // mesmo espectro
+      x.set(re);
+    }
+    trocarPorPostos(x, alvo, ordem, aux, usado);                      // termina com as alturas exatas do original
+  }
+  if (tipo !== "S3") return { z: Float32Array.from(x), referencia: p, iteracoes, erroEspectro: 0 };   // S2: espectro exato
+  re.set(x); im.fill(0);                                  // S3: quanto o espectro final se afasta do original
+  fft2(re, im, false);
+  let e2 = 0, a2 = 0;
+  for (let i = 1; i < n; i++) { const d = Math.hypot(re[i], im[i]) - amp[i]; e2 += d * d; a2 += amp[i] * amp[i]; }
+  return { z: Float32Array.from(x), referencia: p, iteracoes, erroEspectro: a2 > 0 ? Math.sqrt(e2 / a2) : 0 };
+}
+
+if (typeof module !== "undefined") {
+  var { planoFFT, fft1 } = require("./contato.js");     // no navegador vêm de contato.js e psd.js
+  var { removerPlano } = require("./psd.js");
+  module.exports = { criarFFTQualquer, criarFFT2DQualquer, componentePeriodica, gemeoSintetico, aleatorio };
+}
+
 // atrito_psd.js – atrito de histerese da borracha pela teoria de Persson (2001) a partir do espectro de potência C(q)
 // (funções puras; também rodam no Node). NÃO VALIDADO CONTRA MEDIÇÃO; NÃO PREVÊ O SRT.
 //
@@ -3283,12 +3477,34 @@ function barraVertical(ctx, K, x, Y, mm) {                     // barra de escal
   ctx.fillText(mm + " mm", 0, 0); ctx.restore();
 }
 
-// d: { passo, limpo, lp, msd: segmentosMSD(...), textos: { msd, limpo, lp, picos, x } }
-function desenharCadeiaA(cv, d) {
+// Um quadro por superfície, empilhados no mesmo canvas (comparação lado a lado): itens = [{ nome, cor, d }].
+// Cada desenho recebe a sua faixa do canvas como 'regiao'; o nome vai no canto direito, na cor da superfície.
+function desenharPorSuperficie(cv, itens, desenhar) {
   const q = preparar2D(cv);
+  if (!q || !itens.length) return;
+  if (itens.length === 1) { desenhar(cv, itens[0].d, q); return; }
+  const { ctx, W, H } = q, K = coresDoTema(), h = H / itens.length;
+  itens.forEach((it, i) => {
+    ctx.save();
+    ctx.translate(0, i * h);
+    ctx.beginPath(); ctx.rect(0, 0, W, h); ctx.clip();
+    desenhar(cv, it.d, { ctx, W, H: h });
+    ctx.font = "600 10.5px Montserrat, system-ui, sans-serif"; ctx.textAlign = "right"; ctx.textBaseline = "alphabetic";
+    const largura = ctx.measureText(it.nome).width;
+    ctx.fillStyle = K.cartao; ctx.globalAlpha = 0.85; ctx.fillRect(W - 12 - largura, h - 38, largura + 8, 15); ctx.globalAlpha = 1;
+    ctx.fillStyle = it.cor; ctx.fillText(it.nome, W - 8, h - 26);
+    ctx.restore();
+  });
+  ctx.strokeStyle = K.borda; ctx.lineWidth = 1;
+  for (let i = 1; i < itens.length; i++) { ctx.beginPath(); ctx.moveTo(0, i * h + 0.5); ctx.lineTo(W, i * h + 0.5); ctx.stroke(); }
+}
+
+// d: { passo, limpo, lp, msd: segmentosMSD(...), faixa: [lo, hi] (opcional, comum às superfícies), textos: { msd, limpo, lp, picos, x } }
+function desenharCadeiaA(cv, d, regiao) {
+  const q = regiao || preparar2D(cv);
   if (!q) return;
   const { ctx, W, H } = q, K = coresDoTema(), n = d.lp.length, mE = 30, mD = 10, mT = 34, mB = 22;
-  const total = (n - 1) * d.passo, [lo, hi] = faixaDe([d.limpo, d.lp]);
+  const total = (n - 1) * d.passo, [lo, hi] = d.faixa || faixaDe([d.limpo, d.lp]);
   const X = (mm) => mE + mm / total * (W - mE - mD), Y = (v) => mT + (hi - v) / (hi - lo) * (H - mT - mB);
   // segmentos ao fundo
   d.msd.segmentos.forEach((s, k) => {
@@ -3324,8 +3540,8 @@ function desenharCadeiaA(cv, d) {
 }
 
 // d: { passo, x, suave, media, banda, S, zoom_mm, textos: { bruto, suave, media, banda, x } }
-function desenharPerfilSL(cv, d) {
-  const q = preparar2D(cv);
+function desenharPerfilSL(cv, d, regiao) {
+  const q = regiao || preparar2D(cv);
   if (!q) return;
   const { ctx, W, H } = q, K = coresDoTema(), n = d.x.length, total = (n - 1) * d.passo, mE = 30, mD = 10, mB = 22;
   const meio = total / 2, z = Math.min(d.zoom_mm, total), x0 = meio - z / 2, i0 = Math.max(0, Math.floor(x0 / d.passo)), i1 = Math.min(n - 1, Math.ceil((x0 + z) / d.passo));
@@ -3363,17 +3579,18 @@ function desenharPerfilSL(cv, d) {
   ctx.textAlign = "right"; ctx.fillText(d.textos.x, W - 8, H - mB + 5); ctx.textBaseline = "alphabetic";
 }
 
-// d: { antes: [{lambda_mm, nivel_dB}], depois: [...], S, L, textos: { antes, depois, transmissao, x, y } }
-function desenharEspectro(cv, d) {
-  const q = preparar2D(cv);
+// d: { antes: [{lambda_mm, nivel_dB}], depois: [...], S, L, yMin, yMax (opcionais), textos: { antes, depois, transmissao, x, y } }
+function desenharEspectro(cv, d, regiao) {
+  const q = regiao || preparar2D(cv);
   if (!q) return;
   const { ctx, W, H } = q, K = coresDoTema(), mE = 34, mD = 30, mT = 26, mB = 22, nb = d.antes.length;
   const niveis = d.antes.concat(d.depois).map((b) => b.nivel_dB).filter(isFinite);
-  const yMax = Math.ceil(Math.max(...niveis) / 10) * 10, yMin = Math.max(yMax - 70, Math.floor(Math.min(...niveis) / 10) * 10);
+  const yMax = d.yMax !== undefined ? d.yMax : Math.ceil(Math.max(...niveis) / 10) * 10, yMin = d.yMin !== undefined ? d.yMin : Math.max(yMax - 70, Math.floor(Math.min(...niveis) / 10) * 10);
   const lw = (W - mE - mD) / nb, X = (k) => mE + (nb - 1 - k) * lw;                // λ longo à esquerda
   const Y = (db) => mT + (yMax - Math.max(db, yMin)) / (yMax - yMin) * (H - mT - mB);
   ctx.strokeStyle = K.borda; ctx.lineWidth = 1; ctx.fillStyle = K.suave; ctx.textAlign = "right"; ctx.textBaseline = "middle";
-  for (let v = yMin; v <= yMax; v += 10) {
+  const passoDB = (H - mT - mB) / ((yMax - yMin) / 10) < 16 ? 20 : 10;   // quadro baixo (comparação): marcas de 20 dB
+  for (let v = yMax; v >= yMin; v -= passoDB) {
     ctx.beginPath(); ctx.moveTo(mE, Y(v)); ctx.lineTo(W - mD, Y(v)); ctx.stroke();
     ctx.fillText(String(v), mE - 4, Y(v));
   }
@@ -3718,7 +3935,7 @@ function desenharCurvaAqua(cv, d) {
 // Usa preparar2D() e coresDoTema() de desenho_borracha.js.
 "use strict";
 
-// d: { series: [{ nome, cor, pontos: [[x, y]], tracejado, banda: [[x, ymin, ymax]], ponto: [x, y] }], logX, logY,
+// d: { series: [{ nome, cor, corLegenda, alfa, fino, pontos: [[x, y]], tracejado, banda: [[x, ymin, ymax]], ponto: [x, y] }], logX, logY,
 //      x: rótulo, y: rótulo, verticais: [{ x, texto }], horizontais: [{ y, texto }], yMin, yMax, nota }
 function desenharCurvas(cv, d) {
   const q = preparar2D(cv);
@@ -3768,13 +3985,13 @@ function desenharCurvas(cv, d) {
       for (let i = s.banda.length - 1; i >= 0; i--) ctx.lineTo(X(s.banda[i][0]), Y(d.logY ? Math.max(s.banda[i][1], Math.pow(10, y0)) : s.banda[i][1]));
       ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
     }
-    ctx.strokeStyle = s.cor; ctx.lineWidth = s.fino ? 1.2 : 1.9; ctx.setLineDash(s.tracejado ? [5, 4] : []); ctx.beginPath();
+    ctx.strokeStyle = s.cor; ctx.globalAlpha = s.alfa === undefined ? 1 : s.alfa; ctx.lineWidth = s.fino ? 1.2 : 1.9; ctx.setLineDash(s.tracejado ? [5, 4] : []); ctx.beginPath();
     let pena = false;
     for (const [x, y] of s.pontos) {
       if (!isFinite(y) || (d.logY && y <= 0) || (d.logX && x <= 0)) { pena = false; continue; }
       ctx[pena ? "lineTo" : "moveTo"](X(x), Y(y)); pena = true;
     }
-    ctx.stroke(); ctx.setLineDash([]);
+    ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
     if (s.ponto && isFinite(s.ponto[1])) { ctx.fillStyle = s.cor; ctx.beginPath(); ctx.arc(X(s.ponto[0]), Y(s.ponto[1]), 4.5, 0, 2 * Math.PI); ctx.fill(); }
   }
   ctx.strokeStyle = K.texto; ctx.fillStyle = K.texto; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.textBaseline = "top";
@@ -3787,7 +4004,7 @@ function desenharCurvas(cv, d) {
   for (const h of d.horizontais || []) { ctx.beginPath(); ctx.moveTo(mE, Y(h.y)); ctx.lineTo(W - mD, Y(h.y)); ctx.stroke(); ctx.fillText(h.texto || "", W - mD - 3, Y(h.y) - 2); }
   ctx.setLineDash([]); ctx.restore();
   ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
-  const leg = [[d.y || "", K.texto], ...d.series.filter((s) => s.nome).map((s) => [(s.tracejado ? "- - " : "") + s.nome, s.cor])];
+  const leg = [[d.y || "", K.texto], ...d.series.filter((s) => s.nome).map((s) => [(s.tracejado ? "- - " : "") + s.nome, s.corLegenda || s.cor])];
   for (let px = 10.5; px >= 7.5; px -= 0.5) {
     ctx.font = px + "px Montserrat, system-ui, sans-serif";
     if (leg.reduce((s, [txt]) => s + ctx.measureText(txt).width + 10, 4) <= W - 2) break;
@@ -3832,6 +4049,7 @@ function corDivergente(u, saida, i) {
 
 // Alturas em mm (Float32Array, ny × nx) a partir do int16 em base64 (little-endian).
 function decodificarAlturas(sup) {
+  if (sup.zSint) return Float32Array.from(sup.zSint);       // gêmeo sintético: alturas geradas na página
   const bin = atob(sup.z_b64), n = sup.nx * sup.ny, z = new Float32Array(n);
   const k = sup.escala_um / 1000;
   for (let i = 0; i < n; i++) {
@@ -3852,10 +4070,71 @@ function alturasComJanela(sup, bruto) {
 }
 
 function criarContexto(indice) {
-  const sup = DADOS.superficies[indice], zBruto = decodificarAlturas(sup), z = alturasComJanela(sup, zBruto), ordenado = Float32Array.from(z).sort();
+  const sup = superficie(indice), zBruto = decodificarAlturas(sup), z = alturasComJanela(sup, zBruto), ordenado = Float32Array.from(z).sort();
   const ctx = { indice, sup, z, zBruto, ordenado, faixa: null };
   ctx.faixa = [quantil(ctx, 0.01), quantil(ctx, 0.99)];      // vales extremos saturam em vez de achatar as cores
   return ctx;
+}
+
+// ---------------------------------------------------------------- gêmeos sintéticos
+// "Comparar com" → gêmeo sintético do pavimento A: mesmo espectro do recorte, fases aleatórias (S2) ou IAAFT (S3,
+// também as mesmas alturas). Índice "S2:<a>" / "S3:<a>"; gerado num Worker (o S3 leva alguns segundos) e guardado.
+const SINTETICAS = {};
+const TIPOS_SINTETICOS = ["S2", "S3"];
+function superficie(indice) { return typeof indice === "string" ? SINTETICAS[indice] : DADOS.superficies[indice]; }
+
+// Parâmetros do gêmeo, comparáveis aos oficiais do pavimento A: o recorte sozinho (SL5, linhas de 100 mm) dá valores
+// diferentes do pipeline (o MPD do recorte sai bem menor que o oficial), então o MPD é o oficial de A vezes a razão entre
+// os dois recortes (o gêmeo e a componente periódica de A, mesmo preparo). MPD do recorte = cadeia A (passa-baixa de
+// 2,4 mm) com um segmento por linha. Sq é o de A (mesmo espectro). Ssk e Sku: os de A no IAAFT (mesmas alturas); os do
+// próprio gêmeo na gaussiana (≈ 0 e ≈ 3 em qualquer escala). O resto fica vazio.
+function mpdDoRecorte(z, nx, ny, passo) {
+  const msd = [];
+  for (let j = 0; j < ny; j++) {
+    const lp = passaBaixaISO13473(Float64Array.from(z.subarray(j * nx, (j + 1) * nx)), passo, 2.4);
+    for (const s of segmentosMSD(lp, passo, (nx - 1) * passo).segmentos) if (isFinite(s.msd)) msd.push(s.msd);
+  }
+  return msd.length ? msd.reduce((a, b) => a + b, 0) / msd.length : NaN;
+}
+
+function parametrosDoGemeo(base, tipo, zB, zA) {
+  const par = {}, o = base.parametros, { nx, ny, passo_mm } = base;
+  for (const k in o) par[k] = null;
+  const mA = mpdDoRecorte(zA, nx, ny, passo_mm), mB = mpdDoRecorte(zB, nx, ny, passo_mm);
+  par.MPD = o.MPD !== null && isFinite(o.MPD) && mA > 0 && isFinite(mB) ? o.MPD * mB / mA : null;
+  par.SL5_Sq = o.SL5_Sq;
+  if (tipo === "S3") { par.SL5_Ssk = o.SL5_Ssk; par.SL5_Sku = o.SL5_Sku; }
+  else { const e = estatisticas2D(zB, nx, ny, 0); par.SL5_Ssk = e.sk; par.SL5_Sku = e.ku; }
+  return par;
+}
+
+function montarSintetica(a, tipo, r) {
+  const base = DADOS.superficies[a], sup = {
+    sintetica: tipo, base, tipo: base.tipo, nx: base.nx, ny: base.ny, passo_mm: base.passo_mm, mp: base.mp, frac_invalidos: 0,
+    zSint: r.z, perfis: {}, srt: null, psd_medicoes: [], iteracoes: r.iteracoes, erroEspectro: r.erroEspectro, ms: r.ms,
+  };
+  sup.parametros = parametrosDoGemeo(base, tipo, r.z, r.referencia);
+  return (SINTETICAS[tipo + ":" + a] = sup);
+}
+
+// Gera no Worker (código das funções puras de contato.js, psd.js e sinteticas.js); sem Worker, gera aqui mesmo.
+let trabalhador = null;
+function pedirSintetica(a, tipo) {
+  const base = DADOS.superficies[a], z = decodificarAlturas(base), args = [z, base.nx, base.ny, tipo, 1 + a];
+  const t0 = Date.now(), fim = (r) => montarSintetica(a, tipo, { ...r, ms: Date.now() - t0 });
+  try {
+    if (!trabalhador) {
+      const fonte = [planoFFT, fft1, removerPlano, criarFFTQualquer, criarFFT2DQualquer, componentePeriodica, aleatorio, trocarPorPostos, gemeoSintetico]
+        .map(String).join("\n") + "\nonmessage = (e) => { const r = gemeoSintetico(...e.data.args); postMessage({ id: e.data.id, z: r.z, referencia: r.referencia, iteracoes: r.iteracoes, erroEspectro: r.erroEspectro }, [r.z.buffer, r.referencia.buffer]); };";
+      trabalhador = new Worker(URL.createObjectURL(new Blob(['"use strict";\n' + fonte], { type: "text/javascript" })));
+      trabalhador.pendentes = {};
+      trabalhador.onmessage = (e) => { const p = trabalhador.pendentes[e.data.id]; delete trabalhador.pendentes[e.data.id]; if (p) p(e.data); };
+    }
+    const id = tipo + ":" + a;
+    return new Promise((ok) => { trabalhador.pendentes[id] = (r) => ok(fim(r)); trabalhador.postMessage({ id, args }); });
+  } catch (e) {
+    return new Promise((ok) => setTimeout(() => ok(fim(gemeoSintetico(...args))), 30));
+  }
 }
 
 // Quantil p (0–1) das alturas do recorte.
@@ -3866,6 +4145,7 @@ function quantil(ctx, p) {
 
 // Pacote anonimizado traz "nome" (ex.: "SMA 2"); o pacote bruto do TextureLab só traz trecho e revestimento.
 function nomeDaSuperficie(s) {
+  if (s.sintetica) return nomeDaSuperficie(s.base) + " · " + t("sint_curto_" + s.sintetica);
   return s.nome || (s.trecho + " · " + s.revestimento);
 }
 
@@ -4291,7 +4571,7 @@ function textosSobBorracha() {
   el("agua-modo").value = a.modo;
   el("agua-direcao").value = a.direcao;
   el("agua-pressao").value = bo.pressao;
-  el("agua-pressao-valor").textContent = num(bo.pressao, 2) + " MPa";
+  el("agua-pressao-valor").textContent = pressaoPneu(bo.pressao);
   el("agua-sob-borracha").textContent = t("agua_sob_borracha_info", {
     e: num(bo.E, bo.E < 10 ? 1 : 0), m: t(bo.modelo === "solido" ? "borracha_modelo_solido" : "borracha_modelo_winkler"),
   });
@@ -4344,7 +4624,7 @@ function renderizarAqua(ctx, principal) {
 function textosAqua() {
   const q = estado.aqua;
   el("aqua-pneu").value = q.pneu;
-  el("aqua-pressao").value = q.pressao_bar; el("aqua-pressao-valor").textContent = num(q.pressao_bar, 1) + " bar";
+  el("aqua-pressao").value = q.pressao_bar; el("aqua-pressao-valor").textContent = num(q.pressao_bar, 1) + " bar (" + num(q.pressao_bar * 14.50377, 0) + " psi)";
   el("aqua-sulco").value = q.sulco_mm; el("aqua-sulco-valor").textContent = num(q.sulco_mm, 1) + " mm";
   el("aqua-lamina").value = q.lamina_mm; el("aqua-lamina-valor").textContent = num(q.lamina_mm, 1) + " mm";
   el("aqua-fonte").value = q.fonte;
@@ -4555,7 +4835,7 @@ registrarAba({
     const bo = estado.borracha, tb = el("tabela-borracha");
     el("borracha-preset").value = bo.preset;
     el("borracha-pressao").value = bo.pressao;
-    el("borracha-pressao-valor").textContent = num(bo.pressao, 2) + " MPa";
+    el("borracha-pressao-valor").textContent = pressaoPneu(bo.pressao);
     el("borracha-kn").value = bo.carga;
     el("borracha-kn-valor").textContent = num(bo.carga, 1) + " kN";
     el("borracha-e").value = Math.log10(bo.E);
@@ -4730,6 +5010,11 @@ estado.filtros = { faixa: 2, lp: 2.4, S: 0.05, L: 5, mostrar: "banda", zoom: 100
 
 function perfisDe(ctx) {
   if (ctx.perfis) return ctx.perfis;
+  if (ctx.sup.sintetica) {                 // gêmeo sintético: os "perfis" são linhas do próprio recorte (passo da malha)
+    const s = ctx.sup, js = [0.1, 0.3, 0.5, 0.7, 0.9].map((f) => Math.round(f * (s.ny - 1)));
+    const linhaZ = (j) => Float64Array.from(ctx.zBruto.subarray(j * s.nx, (j + 1) * s.nx));
+    return (ctx.perfis = { A: { passo: s.passo_mm, y: js.map((j) => j * s.passo_mm), limpo: js.map(linhaZ) }, nativo: { passo: s.passo_mm, x: linhaZ(js[2]) } });
+  }
   const p = ctx.sup.perfis || {}, A = p.cadeia_A, N = p.nativo;
   ctx.perfis = {
     A: A ? { passo: A.passo_mm, y: A.y_mm, limpo: decodificarPerfil(A.limpo) } : null,
@@ -4789,7 +5074,7 @@ registrarAba({
   id: "filtros",
   legenda: "legenda-filtros",
   renderizar(ctx, principal) {
-    const f = estado.filtros, c = calcularFiltros(ctx), p = perfisDe(ctx), n = ctx.z.length, rgb = new Float32Array(n * 3);
+    const f = estado.filtros, c = calcularFiltros(ctx), n = ctx.z.length, rgb = new Float32Array(n * 3);
     const campo = f.mostrar === "tirado_l" ? c.tiradoL : f.mostrar === "tirado_s" ? c.tiradoS : c.banda;
     let lim = 0;                                                    // escala simétrica pelo quantil 99 % do |valor|
     { const a = Float32Array.from(campo, Math.abs).sort(); lim = a[Math.floor(0.99 * (a.length - 1))] || 1e-6; }
@@ -4802,33 +5087,47 @@ registrarAba({
     // 'tirado' é mostrado sobre a própria forma (exagerada) para se ver; a banda é a superfície que fica.
     mostrarNaVisao(ctx, f.mostrar === "banda" ? campo : Float32Array.from(campo, (v) => v * (f.mostrar === "tirado_s" ? 5 : 1)), rgb);
     if (!principal) return;
-    if (p.A) {
-      const k = Math.min(f.faixa - 1, p.A.limpo.length - 1);
-      desenharCadeiaA(el("tela-cadeia"), {
-        passo: p.A.passo, limpo: p.A.limpo[k], lp: c.lp[k], msd: c.msd[k],
-        textos: { msd: t("filtros_msd_rotulo"), x: "mm", legenda: t("filtros_cadeia_legenda", { y: num(p.A.y[k], 1), lp: num(f.lp, 1) }) },
-      });
-    }
-    if (p.nativo) {
-      desenharPerfilSL(el("tela-perfil"), {
-        passo: p.nativo.passo, x: p.nativo.x, suave: c.sl.suave, media: c.sl.media, banda: c.sl.banda, S: f.S, zoom_mm: f.zoom,
-        textos: { bruto: t("filtros_bruto"), suave: t("filtros_suave", { s: num(f.S, 3) }), media: t("filtros_media", { l: num(f.L, f.L < 1 ? 2 : 1) }),
-          banda: t("filtros_banda_rotulo"), x: "mm" },
-      });
-      const K = coresDoTema(), series = [];
+    const K = coresDoTema(), cores = (cx) => (cx === estado.A ? K.destaque : K.pressao);
+    const comPerfis = contextos().map((cx) => ({ cx, cc: calcularFiltros(cx), pp: perfisDe(cx) }));
+    const comA = comPerfis.filter((o) => o.pp.A), comN = comPerfis.filter((o) => o.pp.nativo);
+    const faixaA = faixaDe(comA.flatMap(({ cc, pp }) => { const k = Math.min(f.faixa - 1, pp.A.limpo.length - 1); return [pp.A.limpo[k], cc.lp[k]]; }));
+    desenharPorSuperficie(el("tela-cadeia"), comA.map(({ cx, cc, pp }) => {
+      const k = Math.min(f.faixa - 1, pp.A.limpo.length - 1);
+      return { nome: nomeDaSuperficie(cx.sup), cor: cores(cx), d: {
+        passo: pp.A.passo, limpo: pp.A.limpo[k], lp: cc.lp[k], msd: cc.msd[k], faixa: comA.length > 1 ? faixaA : null,
+        textos: { msd: t("filtros_msd_rotulo"), x: "mm", legenda: t("filtros_cadeia_legenda", { y: num(pp.A.y[k], 1), lp: num(f.lp, 1) }) },
+      } };
+    }), desenharCadeiaA);
+    desenharPorSuperficie(el("tela-perfil"), comN.map(({ cx, cc, pp }) => ({ nome: nomeDaSuperficie(cx.sup), cor: cores(cx), d: {
+      passo: pp.nativo.passo, x: pp.nativo.x, suave: cc.sl.suave, media: cc.sl.media, banda: cc.sl.banda, S: f.S, zoom_mm: f.zoom,
+      textos: { bruto: t("filtros_bruto"), suave: t("filtros_suave", { s: num(f.S, 3) }), media: t("filtros_media", { l: num(f.L, f.L < 1 ? 2 : 1) }),
+        banda: t("filtros_banda_rotulo"), x: "mm" },
+    } })), desenharPerfilSL);
+    const niveis = comN.flatMap(({ cc }) => cc.espAntes.concat(cc.espDepois).map((b) => b.nivel_dB)).filter(isFinite);
+    const yMax = Math.ceil(Math.max(...niveis) / 10) * 10, yMin = Math.max(yMax - 70, Math.floor(Math.min(...niveis) / 10) * 10);
+    desenharPorSuperficie(el("tela-espectro"), comN.map(({ cx, cc }) => ({ nome: nomeDaSuperficie(cx.sup), cor: cores(cx), d: {
+      antes: cc.espAntes, depois: cc.espDepois, S: f.S, L: f.L, yMax: comN.length > 1 ? yMax : undefined, yMin: comN.length > 1 ? yMin : undefined,
+      textos: { antes: t("filtros_esp_antes"), depois: t("filtros_esp_depois"), transmissao: t("filtros_esp_transmissao"), x: "λ (mm)" },
+    } })), desenharEspectro);
+    {
+      // Recorte (2D) de cada superfície por cima; ao fundo, o espectro 1D do TextureLab de TODOS os pontos de medição
+      // (MP1–MP5), finos e claros, com o MP de onde veio o recorte mais forte.
+      const series = [], fundo = [];
       contextos().forEach((cx, i) => {
-        const cc = calcularFiltros(cx), cor = i ? K.pressao : K.destaque, m = (cx.sup.psd_medicoes || []).find((x) => x.mp === cx.sup.mp);
+        const cc = calcularFiltros(cx), cor = cores(cx);
         series.push({ nome: nomeDaSuperficie(cx.sup), cor, pontos: cc.psdBruto.q.map((q, k) => [q, cc.psdBruto.C[k]]) });
         if (cc.psdJanela) series.push({ nome: i ? "" : t("filtros_psd_janela"), cor, tracejado: true, pontos: cc.psdJanela.q.map((q, k) => [q, cc.psdJanela.C[k]]) });
-        if (m && m.q1d && !i) { const e2 = espectro2DDe1D(m.q1d, m.C1d); series.push({ nome: t("filtros_psd_ponto"), cor: K.suave, fino: true, pontos: e2.q.map((q, k) => [q, e2.C[k]]) }); }
+        for (const m of cx.sup.psd_medicoes || []) {
+          if (!m.q1d) continue;
+          const e2 = espectro2DDe1D(m.q1d, m.C1d);
+          fundo.push({ nome: fundo.length ? "" : t("filtros_psd_ponto"), corLegenda: K.suave, cor, fino: true, alfa: m.mp === cx.sup.mp ? 0.9 : 0.35,
+            pontos: e2.q.map((q, k) => [q, e2.C[k]]) });
+        }
       });
+      series.unshift(...fundo);
       const j = estado.janela;
       desenharCurvas(el("tela-psd"), { series, logX: true, logY: true, x: t("atrito_eixo_q"), y: "C(q) (mm⁴)",
         verticais: [...(j.min > 0 ? [{ x: 2 * Math.PI / j.min, texto: "λ min" }] : []), ...(j.max > 0 ? [{ x: 2 * Math.PI / j.max, texto: "λ max" }] : [])] });
-      desenharEspectro(el("tela-espectro"), {
-        antes: c.espAntes, depois: c.espDepois, S: f.S, L: f.L,
-        textos: { antes: t("filtros_esp_antes"), depois: t("filtros_esp_depois"), transmissao: t("filtros_esp_transmissao"), x: "λ (mm)" },
-      });
     }
   },
   textos() {
@@ -4942,7 +5241,7 @@ function opcoesPendulo() {
 // Janela da sapata: FAIXAS_3D linhas paralelas do recorte 3D (0,176 mm, sob a mesma sapata rígida) ou o perfil
 // nativo único (0,044 mm). Nos dois casos os 100 mm são espelhados até cobrir o percurso de 126 mm.
 function perfilPendulo(indice) {
-  const s = DADOS.superficies[indice], N = s.perfis && s.perfis.nativo, janela = estado.pendulo.janela;
+  const s = superficie(indice), N = s.perfis && s.perfis.nativo, janela = estado.pendulo.janela;
   const cache = perfilPendulo.cache || (perfilPendulo.cache = {}), chave = janela + indice + "|" + estado.janela.min + "|" + estado.janela.max;
   if (cache[chave]) return cache[chave];
   if (janela === "nativo") {
@@ -5348,7 +5647,7 @@ function linhaLinear(a, b, n) { return Array.from({ length: n }, (_, i) => a + (
 function gradeSerie(indice) {
   const cache = gradeSerie.cache || (gradeSerie.cache = {}), chave = indice + "|" + estado.janela.min + "|" + estado.janela.max;
   if (cache[chave]) return cache[chave];
-  const s = DADOS.superficies[indice], z = Float64Array.from(reamostrarMedia(alturasComJanela(s), s.ny, s.nx, NY_C, NX_C));
+  const s = superficie(indice), z = Float64Array.from(reamostrarMedia(alturasComJanela(s), s.ny, s.nx, NY_C, NX_C));
   return (cache[chave] = { z, prep: prepararContato(Float64Array.from(z).sort()) });
 }
 function contatoMolas(indice, pressao, E) {
@@ -5359,7 +5658,7 @@ function contatoMolas(indice, pressao, E) {
 // Definição de cada série: eixo x, unidade, valores e a função y(índice do pavimento, x).
 function definicaoDaSerie(id) {
   const bo = estado.borracha, q = estado.aqua, pe = estado.pendulo;
-  const txd = (i) => texturaPeloMPD(DADOS.superficies[i].parametros.MPD);
+  const txd = (i) => texturaPeloMPD(superficie(i).parametros.MPD);
   switch (id) {
     case "contato_e": return { x: t("borracha_e"), ux: "MPa", y: t("series_y_contato"), uy: "%", logX: true, casas: 1, todos: true,
       xs: linhaGeometrica(1, 30, SERIES_PONTOS), f: (i, v) => contatoMolas(i, bo.pressao, v), fixo: t("series_fixo_p", { p: num(bo.pressao, 2) }) };
@@ -5394,7 +5693,7 @@ function rodarSerie() {
 
 // CSV com ponto decimal e vírgula como separador; primeira linha = cabeçalho, comentários com "#".
 function csvDaSerie(r) {
-  const nome = (i) => nomeDaSuperficie(DADOS.superficies[i]), def = r.def, L = [];
+  const nome = (i) => nomeDaSuperficie(superficie(i)), def = r.def, L = [];
   L.push("# TextureLab – " + t("aba_series") + ": " + (def.mc ? t("series_mc_contato") : def.y + " × " + def.x));
   L.push("# " + def.fixo + (janelaAtiva() ? "; " + t("janela_ativa", { a: estado.janela.min, b: estado.janela.max || "inf" }) : ""));
   if (def.mc) {
@@ -5426,7 +5725,7 @@ registrarAba({
         if (!destaque) series.push({ cor: K.borda, fino: true, pontos: r.linhas.map((l) => [l[0], l[c + 1]]) });
       });
       r.indices.forEach((i, c) => {
-        if (i === A || i === B) series.push({ nome: nomeDaSuperficie(DADOS.superficies[i]), cor: i === A ? K.destaque : K.pressao, pontos: r.linhas.map((l) => [l[0], l[c + 1]]) });
+        if (i === A || i === B) series.push({ nome: nomeDaSuperficie(superficie(i)), cor: i === A ? K.destaque : K.pressao, pontos: r.linhas.map((l) => [l[0], l[c + 1]]) });
       });
       desenharCurvas(el("tela-series"), { series, logX: !!def.logX, x: def.x + " (" + def.ux + ")", y: def.y + " (" + def.uy + ")", yMin: def.uy === "%" ? 0 : undefined });
     }
@@ -5437,7 +5736,7 @@ registrarAba({
     el("leg-min").textContent = num(estado.A.faixa[0], 2); el("leg-max").textContent = num(estado.A.faixa[1], 2);
     tb.innerHTML = "";
     if (!r) return;
-    const def = r.def, nome = (i) => nomeDaSuperficie(DADOS.superficies[i]);
+    const def = r.def, nome = (i) => nomeDaSuperficie(superficie(i));
     el("series-fixo").textContent = def.fixo + (def.mc ? "" : " " + t(def.todos ? "series_todos" : "series_so_mostrados"));
     const cab = tb.createTHead().insertRow(), th = (txt) => { const c = document.createElement("th"); c.textContent = txt; cab.appendChild(c); };
     if (def.mc) {
@@ -5478,7 +5777,7 @@ registrarAba({
 });
 
 // app.js – página: seletor de pavimento, comparação lado a lado, abas, idiomas e painel comum.
-// Endereço: ?lang=pt|en|de &aba=superficie|agua|borracha|filtros|pendulo &sup=<índice> &comparar=<índice>
+// Endereço: ?lang=pt|en|de &aba=superficie|agua|borracha|filtros|pendulo &sup=<índice> &comparar=<índice>|S2|S3 (gêmeo sintético de sup)
 //           (cada aba lê os seus próprios parâmetros: ver o cabeçalho de aba_*.js)
 "use strict";
 
@@ -5514,7 +5813,14 @@ function atualizarTextos() {
   for (const f of document.querySelectorAll(".quadro figcaption:not([data-todos])")) {
     if (comparando) f.dataset.de = nomeDaSuperficie(sup); else delete f.dataset.de;
   }
-  el("trocar").hidden = !comparando;
+  el("trocar").hidden = !comparando || !!estado.B.sup.sintetica;
+  { const g = el("grupo-sintetica"), sint = comparando && estado.B.sup.sintetica, nota = el("nota-sintetica");
+    g.label = t("sint_grupo");
+    for (const o of g.children) o.textContent = t("sint_opcao_" + o.value);
+    nota.hidden = !sint && !estado.gerando;
+    if (estado.gerando) nota.textContent = t("sint_gerando_" + estado.gerando.tipo, { a: nomeDaSuperficie(DADOS.superficies[estado.gerando.a]) });
+    else if (sint) nota.textContent = t("sint_nota_" + sint, { a: nomeDaSuperficie(sup), b: nomeDaSuperficie(estado.B.sup), it: estado.B.sup.iteracoes,
+      erro: num(estado.B.sup.erroEspectro * 100, 1), s: num(estado.B.sup.ms / 1000, 1) }); }
   el("trocar").title = t("trocar");
   el("trocar").setAttribute("aria-label", t("trocar"));
 
@@ -5544,14 +5850,29 @@ function mostrarAba(id) {
   renderizar();
 }
 
-// Troca A (e/ou B). 'b' = índice do pavimento de comparação, ou null para desligar.
+// Escolha atual de "Comparar com": índice, "S2"/"S3" (gêmeo sintético de A) ou null.
+function escolhaB() {
+  if (estado.gerando) return estado.gerando.tipo;
+  return estado.B ? estado.B.sup.sintetica || estado.B.indice : null;
+}
+
+// Troca A (e/ou B). 'b' = índice do pavimento de comparação, "S2"/"S3" (gêmeo sintético de A), ou null para desligar.
 function mostrarSuperficies(a, b, extras) {
   pararAnimacoes();
+  estado.gerando = null;
+  if (TIPOS_SINTETICOS.includes(b)) {
+    if (SINTETICAS[b + ":" + a]) b = b + ":" + a;
+    else {                                             // gera em segundo plano; até lá, A sozinho com o aviso
+      const pedido = (estado.gerando = { a, tipo: b });
+      pedirSintetica(a, b).then(() => { if (estado.gerando === pedido) mostrarSuperficies(a, pedido.tipo, extras); });
+      b = null;
+    }
+  }
   if (!estado.A || estado.A.indice !== a) estado.A = criarContexto(a);
   if (b === null || b === undefined || b === a) estado.B = null;
   else if (!estado.B || estado.B.indice !== b) estado.B = criarContexto(b);
   el("sel-superficie").value = a;
-  el("sel-comparar").value = estado.B ? estado.B.indice : "";
+  el("sel-comparar").value = estado.gerando ? estado.gerando.tipo : estado.B ? estado.B.sup.sintetica || estado.B.indice : "";
   ajustarVistaDupla();
   for (const ctx of contextos()) {
     const v = ctx === estado.B ? visoes.B : visoes.A;
@@ -5567,7 +5888,7 @@ function definirJanela(min, max) {
   estado.janela = { min, max };
   if (typeof perfilPendulo === "function") perfilPendulo.cache = {};
   if (typeof dispersao === "object") dispersao.chave = "";
-  const a = estado.A.indice, b = estado.B ? estado.B.indice : null;
+  const a = estado.A.indice, b = escolhaB();
   estado.A = null; estado.B = null;
   mostrarSuperficies(a, b);
 }
@@ -5601,9 +5922,12 @@ function iniciar() {
     sel.add(new Option(nomeDaSuperficie(s) + " · " + s.mp, i));
     comp.add(new Option(nomeDaSuperficie(s) + " · " + s.mp, i));
   });
-  sel.addEventListener("change", () => mostrarSuperficies(Number(sel.value), estado.B ? estado.B.indice : null));
-  comp.addEventListener("change", () => mostrarSuperficies(estado.A.indice, comp.value === "" ? null : Number(comp.value)));
-  el("trocar").addEventListener("click", () => { if (estado.B) mostrarSuperficies(estado.B.indice, estado.A.indice); });
+  const grupo = Object.assign(document.createElement("optgroup"), { id: "grupo-sintetica" });
+  for (const tipo of TIPOS_SINTETICOS) grupo.appendChild(new Option(tipo, tipo));
+  comp.appendChild(grupo);
+  sel.addEventListener("change", () => mostrarSuperficies(Number(sel.value), escolhaB()));
+  comp.addEventListener("change", () => mostrarSuperficies(estado.A.indice, comp.value === "" ? null : TIPOS_SINTETICOS.includes(comp.value) ? comp.value : Number(comp.value)));
+  el("trocar").addEventListener("click", () => { if (estado.B && !estado.B.sup.sintetica) mostrarSuperficies(estado.B.indice, estado.A.indice); });
 
   for (const a of ABAS) {
     const b = document.createElement("button");
@@ -5653,7 +5977,7 @@ function iniciar() {
     return Number.isFinite(v) ? Math.min(Math.max(v, 0), n - 1) : null;
   };
   atualizarAbasVisiveis();
-  mostrarSuperficies(indice("sup") || 0, indice("comparar"), { agua: args.has("nivel") ? Number(args.get("nivel")) : undefined });
+  mostrarSuperficies(indice("sup") || 0, TIPOS_SINTETICOS.includes(args.get("comparar")) ? args.get("comparar") : indice("comparar"), { agua: args.has("nivel") ? Number(args.get("nivel")) : undefined });
   if (visoes.A) visoes.A.desenhar();
   document.body.dataset.estado = visoes.A ? "ok" : "sem-webgl";
   // Os gráficos (canvas) só usam a fonte da marca depois de carregada: redesenha uma vez quando ela chegar.

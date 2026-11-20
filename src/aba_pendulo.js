@@ -24,7 +24,7 @@ function opcoesPendulo() {
 // Janela da sapata: FAIXAS_3D linhas paralelas do recorte 3D (0,176 mm, sob a mesma sapata rígida) ou o perfil
 // nativo único (0,044 mm). Nos dois casos os 100 mm são espelhados até cobrir o percurso de 126 mm.
 function perfilPendulo(indice) {
-  const s = DADOS.superficies[indice], N = s.perfis && s.perfis.nativo, janela = estado.pendulo.janela;
+  const s = superficie(indice), N = s.perfis && s.perfis.nativo, janela = estado.pendulo.janela;
   const cache = perfilPendulo.cache || (perfilPendulo.cache = {}), chave = janela + indice + "|" + estado.janela.min + "|" + estado.janela.max;
   if (cache[chave]) return cache[chave];
   if (janela === "nativo") {

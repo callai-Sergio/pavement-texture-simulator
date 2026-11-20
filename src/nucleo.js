@@ -33,6 +33,7 @@ function corDivergente(u, saida, i) {
 
 // Alturas em mm (Float32Array, ny × nx) a partir do int16 em base64 (little-endian).
 function decodificarAlturas(sup) {
+  if (sup.zSint) return Float32Array.from(sup.zSint);       // gêmeo sintético: alturas geradas na página
   const bin = atob(sup.z_b64), n = sup.nx * sup.ny, z = new Float32Array(n);
   const k = sup.escala_um / 1000;
   for (let i = 0; i < n; i++) {
@@ -53,10 +54,71 @@ function alturasComJanela(sup, bruto) {
 }
 
 function criarContexto(indice) {
-  const sup = DADOS.superficies[indice], zBruto = decodificarAlturas(sup), z = alturasComJanela(sup, zBruto), ordenado = Float32Array.from(z).sort();
+  const sup = superficie(indice), zBruto = decodificarAlturas(sup), z = alturasComJanela(sup, zBruto), ordenado = Float32Array.from(z).sort();
   const ctx = { indice, sup, z, zBruto, ordenado, faixa: null };
   ctx.faixa = [quantil(ctx, 0.01), quantil(ctx, 0.99)];      // vales extremos saturam em vez de achatar as cores
   return ctx;
+}
+
+// ---------------------------------------------------------------- gêmeos sintéticos
+// "Comparar com" → gêmeo sintético do pavimento A: mesmo espectro do recorte, fases aleatórias (S2) ou IAAFT (S3,
+// também as mesmas alturas). Índice "S2:<a>" / "S3:<a>"; gerado num Worker (o S3 leva alguns segundos) e guardado.
+const SINTETICAS = {};
+const TIPOS_SINTETICOS = ["S2", "S3"];
+function superficie(indice) { return typeof indice === "string" ? SINTETICAS[indice] : DADOS.superficies[indice]; }
+
+// Parâmetros do gêmeo, comparáveis aos oficiais do pavimento A: o recorte sozinho (SL5, linhas de 100 mm) dá valores
+// diferentes do pipeline (o MPD do recorte sai bem menor que o oficial), então o MPD é o oficial de A vezes a razão entre
+// os dois recortes (o gêmeo e a componente periódica de A, mesmo preparo). MPD do recorte = cadeia A (passa-baixa de
+// 2,4 mm) com um segmento por linha. Sq é o de A (mesmo espectro). Ssk e Sku: os de A no IAAFT (mesmas alturas); os do
+// próprio gêmeo na gaussiana (≈ 0 e ≈ 3 em qualquer escala). O resto fica vazio.
+function mpdDoRecorte(z, nx, ny, passo) {
+  const msd = [];
+  for (let j = 0; j < ny; j++) {
+    const lp = passaBaixaISO13473(Float64Array.from(z.subarray(j * nx, (j + 1) * nx)), passo, 2.4);
+    for (const s of segmentosMSD(lp, passo, (nx - 1) * passo).segmentos) if (isFinite(s.msd)) msd.push(s.msd);
+  }
+  return msd.length ? msd.reduce((a, b) => a + b, 0) / msd.length : NaN;
+}
+
+function parametrosDoGemeo(base, tipo, zB, zA) {
+  const par = {}, o = base.parametros, { nx, ny, passo_mm } = base;
+  for (const k in o) par[k] = null;
+  const mA = mpdDoRecorte(zA, nx, ny, passo_mm), mB = mpdDoRecorte(zB, nx, ny, passo_mm);
+  par.MPD = o.MPD !== null && isFinite(o.MPD) && mA > 0 && isFinite(mB) ? o.MPD * mB / mA : null;
+  par.SL5_Sq = o.SL5_Sq;
+  if (tipo === "S3") { par.SL5_Ssk = o.SL5_Ssk; par.SL5_Sku = o.SL5_Sku; }
+  else { const e = estatisticas2D(zB, nx, ny, 0); par.SL5_Ssk = e.sk; par.SL5_Sku = e.ku; }
+  return par;
+}
+
+function montarSintetica(a, tipo, r) {
+  const base = DADOS.superficies[a], sup = {
+    sintetica: tipo, base, tipo: base.tipo, nx: base.nx, ny: base.ny, passo_mm: base.passo_mm, mp: base.mp, frac_invalidos: 0,
+    zSint: r.z, perfis: {}, srt: null, psd_medicoes: [], iteracoes: r.iteracoes, erroEspectro: r.erroEspectro, ms: r.ms,
+  };
+  sup.parametros = parametrosDoGemeo(base, tipo, r.z, r.referencia);
+  return (SINTETICAS[tipo + ":" + a] = sup);
+}
+
+// Gera no Worker (código das funções puras de contato.js, psd.js e sinteticas.js); sem Worker, gera aqui mesmo.
+let trabalhador = null;
+function pedirSintetica(a, tipo) {
+  const base = DADOS.superficies[a], z = decodificarAlturas(base), args = [z, base.nx, base.ny, tipo, 1 + a];
+  const t0 = Date.now(), fim = (r) => montarSintetica(a, tipo, { ...r, ms: Date.now() - t0 });
+  try {
+    if (!trabalhador) {
+      const fonte = [planoFFT, fft1, removerPlano, criarFFTQualquer, criarFFT2DQualquer, componentePeriodica, aleatorio, trocarPorPostos, gemeoSintetico]
+        .map(String).join("\n") + "\nonmessage = (e) => { const r = gemeoSintetico(...e.data.args); postMessage({ id: e.data.id, z: r.z, referencia: r.referencia, iteracoes: r.iteracoes, erroEspectro: r.erroEspectro }, [r.z.buffer, r.referencia.buffer]); };";
+      trabalhador = new Worker(URL.createObjectURL(new Blob(['"use strict";\n' + fonte], { type: "text/javascript" })));
+      trabalhador.pendentes = {};
+      trabalhador.onmessage = (e) => { const p = trabalhador.pendentes[e.data.id]; delete trabalhador.pendentes[e.data.id]; if (p) p(e.data); };
+    }
+    const id = tipo + ":" + a;
+    return new Promise((ok) => { trabalhador.pendentes[id] = (r) => ok(fim(r)); trabalhador.postMessage({ id, args }); });
+  } catch (e) {
+    return new Promise((ok) => setTimeout(() => ok(fim(gemeoSintetico(...args))), 30));
+  }
 }
 
 // Quantil p (0–1) das alturas do recorte.
@@ -67,6 +129,7 @@ function quantil(ctx, p) {
 
 // Pacote anonimizado traz "nome" (ex.: "SMA 2"); o pacote bruto do TextureLab só traz trecho e revestimento.
 function nomeDaSuperficie(s) {
+  if (s.sintetica) return nomeDaSuperficie(s.base) + " · " + t("sint_curto_" + s.sintetica);
   return s.nome || (s.trecho + " · " + s.revestimento);
 }
 

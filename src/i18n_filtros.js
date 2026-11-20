@@ -94,7 +94,7 @@ Object.assign(TEXTOS, {
   },
   filtros_psd_titulo: { pt: "Espectro de potência (log–log)", en: "Power spectrum (log–log)", de: "Leistungsspektrum (log–log)" },
   filtros_psd_janela: { pt: "com a janela", en: "with the window", de: "mit Fenster" },
-  filtros_psd_ponto: { pt: "TextureLab 1D, sem filtro", en: "TextureLab 1D, unfiltered", de: "TextureLab 1D, ungefiltert" },
+  filtros_psd_ponto: { pt: "TextureLab 1D, MP1–5", en: "TextureLab 1D, MP1–5", de: "TextureLab 1D, MP1–5" },
   aba_series: { pt: "Séries", en: "Series", de: "Serien" },
   series_explica: {
     pt: "Modo avançado: varre um parâmetro nos pavimentos e mostra o gráfico, a tabela e o CSV. Os outros valores são os escolhidos nas abas de cada modelo (a janela de escala também vale aqui). Com mais de um parâmetro incerto, use a série de Monte Carlo em vez de varrer um por vez.",

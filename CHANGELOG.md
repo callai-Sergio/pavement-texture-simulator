@@ -7,13 +7,17 @@ O número da versão é o `versionName` do app; o `versionCode` sobe a cada APK 
 Nenhum modelo está validado contra medição de campo (nível C do white paper). Os dois modelos de atrito comparados
 com o SRT medido (pêndulo e Persson) **não** o preveem.
 
-## Em desenvolvimento
+## 1.6 — 2026-11-20 (tag `v1.6`, versionCode 7)
+
+PR #12.
 
 **Novo**
 - **Gêmeo sintético** em "Comparar com": a página gera, a partir do recorte do pavimento escolhido, uma superfície
   com o mesmo espectro de potência, gaussiana (fases aleatórias) ou IAAFT (também as mesmas alturas), como no estudo
   `estudos/sinteticas`. Componente periódica de Moisan, semente fixa, gerado num Worker; todas as abas comparam a
-  real com o gêmeo. MPD do gêmeo = oficial de A × razão entre os MPD dos dois recortes.
+  real com o gêmeo. Na tabela de parâmetros: os só de espectro (Sq, SF Sq, Hurst) são os de A; os de altura (Ssk,
+  Sku, Sk, Spk, Svk, Rsk, g-factor) são os de A na IAAFT e calculados no gêmeo na gaussiana; MPD = oficial de A ×
+  razão entre os MPD dos dois recortes.
 - **Aba Filtros na comparação:** cadeia A, perfil com os filtros S/L e terços de oitava mostram as duas superfícies
   (um quadro sobre o outro, mesma escala vertical na cadeia A e nos terços).
 - **Espectro de potência dos cinco pontos de medição** (TextureLab 1D, MP1–MP5) na aba Filtros, das duas superfícies;

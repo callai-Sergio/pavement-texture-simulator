@@ -237,7 +237,39 @@ function transmissaoJanela(q, lmin_mm, lmax_mm) {
   return a * a;
 }
 
+// Família Sk da ISO 13565-2 / 25178-2, como no TextureLab (rk_family): curva de material ratio em 10001 pontos,
+// zona de 40 % com a secante de menor inclinação, reta de mínimos quadrados nela, Spk e Svk pelos triângulos.
+function familiaSk(h) {
+  const o = Float64Array.from(h).filter(isFinite).sort(), N = o.length, n = 10001, mr = new Float64Array(n), c = new Float64Array(n);
+  for (let i = 0; i < n; i++) {                       // c(Mr) = quantil 1 − Mr/100 (interpolação linear, como o NumPy)
+    mr[i] = 100 * i / (n - 1);
+    const pos = (1 - mr[i] / 100) * (N - 1), k = Math.floor(pos), f = pos - k;
+    c[i] = k + 1 < N ? o[k] * (1 - f) + o[k + 1] * f : o[N - 1];
+  }
+  const w = Math.round(40 / (mr[1] - mr[0]));
+  let i0 = 0;
+  for (let i = 1; i + w < n; i++) if (c[i + w] - c[i] > c[i0 + w] - c[i0]) i0 = i;
+  let sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for (let i = i0; i <= i0 + w; i++) { sx += mr[i]; sy += c[i]; sxx += mr[i] * mr[i]; sxy += mr[i] * c[i]; }
+  const m = w + 1, k = (m * sxy - sx * sy) / (m * sxx - sx * sx), q = (sy - k * sx) / m, zTopo = q, zBase = k * 100 + q;
+  const cruza = (z) => { for (let i = 1; i < n; i++) if (c[i] <= z) return mr[i - 1] + (mr[i] - mr[i - 1]) * (c[i - 1] - z) / (c[i - 1] - c[i] || 1); return 100; };
+  const mr1 = cruza(zTopo), mr2 = cruza(zBase);
+  let a1 = 0, a2 = 0;
+  for (let i = 1; i < n; i++) {
+    if (mr[i] <= mr1) a1 += 0.5 * (Math.max(c[i - 1] - zTopo, 0) + Math.max(c[i] - zTopo, 0)) * (mr[i] - mr[i - 1]);
+    if (mr[i - 1] >= mr2) a2 += 0.5 * (Math.max(zBase - c[i - 1], 0) + Math.max(zBase - c[i], 0)) * (mr[i] - mr[i - 1]);
+  }
+  return { k: zTopo - zBase, pk: mr1 > 0 ? 2 * a1 / mr1 : 0, vk: mr2 < 100 ? 2 * a2 / (100 - mr2) : 0 };
+}
+
+// g-factor (DIN ISO 10844 Anexo B) de um segmento: % do perfil, do mais alto ao mais baixo, onde se cruza z_meio.
+function gFactor(seg) {
+  const z = Float64Array.from(seg).sort().reverse(), n = z.length, zm = (z[0] + z[n - 1]) / 2;
+  for (let i = 1; i < n; i++) if (z[i] <= zm) return 100 * ((i - 1) + (z[i - 1] - zm) / (z[i - 1] - z[i] || 1)) / (n - 1);
+  return 100;
+}
+
 if (typeof module !== "undefined") {
   module.exports = { janelaDeEscala2D, janelaDeEscalaPerfil, transmissaoJanela, ALFA_GAUSS, decodificarPerfil, butter2, passaBaixaISO13473, segmentosMSD, gaussPerfil, filtrarSL,
-    estatisticas, fft, centrosTercos, espectroTercos, transmissaoGauss, gauss2D, estatisticas2D };
+    estatisticas, familiaSk, gFactor, fft, centrosTercos, espectroTercos, transmissaoGauss, gauss2D, estatisticas2D };
 }

@@ -1,6 +1,6 @@
 # Simulador de textura de pavimento: dados, modelos e verificação
 
-*White paper técnico · Sérgio Copetti Callai · novembro de 2026 · versão do simulador: 1.5 (tag v1.5; histórico das versões em CHANGELOG.md)*
+*White paper técnico · Sérgio Copetti Callai · novembro de 2026 · versão do simulador: 1.6 (tag v1.6; histórico das versões em CHANGELOG.md)*
 
 ## Resumo
 
@@ -134,8 +134,8 @@ Python/NumPy/SciPy, uma solução analítica conhecida ou a saída do TextureLab
 montada num Chrome sem interface e conferem cada aba, a comparação lado a lado, o layout de celular e os três
 idiomas.
 
-Estado atual (tag v1.5): **113 testes passam**. Um deles fica pulado sem a variável que aponta para o código do
-TextureLab e passa quando ela é definida.
+Estado atual (tag v1.6): **123 testes passam**. Dois ficam pulados sem as variáveis que apontam para o código do
+TextureLab e para a chave privada de anonimização, e passam quando elas são definidas.
 
 | Modelo | Referência independente | Tolerância |
 |---|---|---|
@@ -167,7 +167,7 @@ TextureLab e passa quando ela é definida.
 | Aquaplanagem (Gallaway) | texto do relatório original; a equação nas unidades originais numa grade de 144 casos; forma em SI; números de conferência (3,09 e 0,9143) | 10⁻⁹ relativo |
 | Lâmina pela chuva, PAVDRN lâmina fina, Horne | as equações nas unidades originais (81 casos); forma métrica da literatura | 10⁻⁹ relativo; 0,6 km/h |
 | Ajuste SRT × modelo | regressão e "deixando um de fora" em NumPy | exato |
-| Gêmeo sintético (FFT de tamanho qualquer, Moisan, fases aleatórias, IAAFT) | numpy.fft em malhas de 7 a 568 pontos; s harmônica no interior; mesmo \|FFT\| e mesmas alturas | 10⁻⁸ relativo; 10⁻⁸; 10⁻⁴ (S2), erro espectral < 10 % e alturas exatas (S3) |
+| Gêmeo sintético (FFT de tamanho qualquer, Moisan, fases aleatórias, IAAFT); família Sk e g-factor | numpy.fft em malhas de 7 a 568 pontos; s harmônica no interior; mesmo \|FFT\| e mesmas alturas | 10⁻⁸ relativo; 10⁻⁸; 10⁻⁴ (S2), erro espectral < 10 % e alturas exatas (S3); Sk, Spk, Svk e g contra as fórmulas do TextureLab: 2·10⁻³ |
 
 Além das referências, cada modelo tem **testes de tendência física**: mais pressão dá mais contato, borracha mais
 rígida dá menos contato, mais amortecimento dá mais atrito, mais lâmina d'água baixa a velocidade de aquaplanagem,
@@ -695,12 +695,20 @@ espectro a poucos por cento (o desvio rms do |FFT| é mostrado na página). A FF
 radix 2), porque o recorte tem 568 × ~182 pontos. O cálculo roda num Web Worker (cerca de 1 s a gaussiana, 5 a 9 s a
 IAAFT) e fica guardado enquanto a página está aberta.
 
-**Parâmetros do gêmeo.** O recorte sozinho (SL5, linhas de 100 mm) não reproduz os parâmetros oficiais: o MPD do
-recorte sai perto da metade do oficial. Por isso o MPD do gêmeo é o **oficial de A vezes a razão** entre o MPD do gêmeo
-e o da componente periódica de A, ambos pela cadeia A (passa-baixa de 2,4 mm, um segmento por linha). O Sq é o de A
-(mesmo espectro). Ssk e Sku são os de A na IAAFT (mesmas alturas) e os do próprio gêmeo na gaussiana. Os demais
-parâmetros ficam vazios, o gêmeo não tem SRT, e os "perfis" da aba Filtros são linhas do recorte (passo 0,176 mm, sem
-os comprimentos de onda abaixo de ~0,35 mm do perfil nativo).
+**Parâmetros do gêmeo.** A tabela de parâmetros mostra o gêmeo ao lado de A, pela regra: (a) **só do espectro**
+(Sq da SL5 e da SF, Hurst): os de A, porque o gêmeo tem o mesmo espectro; (b) **da distribuição de alturas** (Ssk,
+Sku, Sk, Spk, Svk e, nos perfis de 100 mm, Rsk e g-factor): na IAAFT, os de A (mesmas alturas); na gaussiana,
+calculados no próprio gêmeo pelas mesmas fórmulas do TextureLab (família Sk da ISO 13565-2, g-factor da DIN ISO 10844
+Anexo B; conferidas contra o TextureLab em 10⁻¹³), com as alturas escaladas para o Sq oficial de A; (c) **MPD**: o
+recorte sozinho (SL5, linhas de 100 mm) dá perto da metade do MPD oficial, então o MPD do gêmeo é o oficial de A vezes
+a razão entre o MPD do gêmeo e o da componente periódica de A, ambos pela cadeia A (passa-baixa de 2,4 mm, um segmento
+por linha). No SMA 1 a gaussiana dá g = 49 %, Rsk ≈ 0, Spk ≈ Svk e Sk ≈ 2,6·Sq, como se espera de uma distribuição
+normal; a real tem g = 83 % e Svk duas vezes o Spk. O gêmeo não tem SRT, e os "perfis" da aba Filtros são linhas do
+recorte (passo 0,176 mm, sem os comprimentos de onda abaixo de ~0,35 mm do perfil nativo).
+
+**Por que o gêmeo parece irreal.** É de propósito: o espectro e a distribuição de alturas não guardam a forma das
+pedras (topos planos, juntas, vales estreitos e fundos), que depende das fases. Fases aleatórias espalham a mesma
+energia em relevo granulado. O gêmeo mostra o que esses dois descritores deixam de fora.
 
 **O que mostra.** No SMA 1, com o pneu de carro na aba Borracha, o contato real é 19,7 % da pegada e o do gêmeo
 gaussiano 16,4 %. No estudo com as 16 superfícies (recortes de 22,5 mm, banda B2, p/E* = 0,016) a real teve, em
@@ -725,7 +733,7 @@ mantida e correlação baixa com o original. Na página: abre com `&comparar=S2`
 | **Constantes e normas** | geometria e carga do pêndulo (EN 13036-4), viscosidade da água, ETD = 0,2 + 0,8·MPD (ISO 13473-1), filtros (ISO 16610), sulco legal de 1,6 mm |
 | **Ideia não validada (*)** | camada de borracha de espessura finita no contato (derivação conferida nos limites) |
 | **Suposto (ajustável na página)** | constantes A e B do pêndulo na curva IFI, dimensões do outflow meter virtual, espessura da camada de borracha, pressão nominal σ0 e extrapolação de C(q) no atrito por espectro, E da borracha do pneu, dependência da borracha da sapata com a frequência (f_reb e E∞/E0 do Zener), pressão e carga dos pneus de exemplo, filme d'água inicial h0, altura da microtextura h_crit, intensidade da chuva, comprimento de drenagem e declividade |
-| **Sintético (gerado na página)** | gêmeo gaussiano e IAAFT do recorte (mesmo espectro), com MPD estimado por razão |
+| **Sintético (gerado na página)** | gêmeo gaussiano e IAAFT do recorte (mesmo espectro); parâmetros pela regra da seção 4.14 (iguais aos de A, calculados no gêmeo ou, no MPD, por razão) |
 | **Ilustrativo** | desenho do pneu na água (fração molhada), cores e exagero vertical do 3D, animações |
 | **Comparado com campo** | pêndulo × SRT e atrito por espectro × SRT: **não preveem** (seções 4.5, 4.6 e 4.10) |
 | **Não comparado com campo** | curva IFI (F60 e F(S)), tempo de outflow virtual, atrito por espectro (seco e selado), área de contato real, escoamento sob a borracha, velocidade de aquaplanagem, contato na pista molhada, tempo de chuva |

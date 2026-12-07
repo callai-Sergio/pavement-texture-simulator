@@ -77,4 +77,4 @@ in light and dark, desktop and phone. Fonts and signature are embedded by `tools
 © 2026 Sérgio Copetti Callai. [CC BY-NC 4.0](LICENSE): you may share and adapt the work with attribution, for
 non-commercial purposes only. Commercial use needs the author's permission.
 
-Please cite as: Sérgio Copetti Callai, *Pavement texture simulator*, 2026, &lt;URL of the published page&gt;.
+Please cite as: Sérgio Copetti Callai, *Pavement texture simulator*, 2026, https://callai-sergio.github.io/pavement-texture-simulator/build/.

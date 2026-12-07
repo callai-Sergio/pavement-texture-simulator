@@ -16,7 +16,7 @@
 | 12 | Rodada de melhorias de código (branch `feat/faixas-normativas`, tag de retorno `v-antes-faixas`): aquaplanagem com banda e validade, espectro C(q) dos 80 pontos, atrito de Persson e selamento, pêndulo com Zener nas faixas normativas, área × resolução e camada finita, outflow virtual, curva IFI, Monte Carlo, janela de escala global, séries com CSV | pronta; na main desde 2026-11-16 (versão 1.5, tag `v1.5`) |
 | — | White paper: [WHITE_PAPER.md](WHITE_PAPER.md) (dados, modelos, verificação, limites) | pronto |
 | — | Conferir no texto das normas: borracha da sapata (EN 13036-4 / ASTM E303), dimensões do outflow meter (ASTM E2380), constantes A e B do pêndulo no IFI (ASTM E1960) | a fazer |
-| — | Confirmar o SRT (abaixo) e publicar a página (o endereço entra na citação do README) | a decidir |
+| — | Confirmar o SRT e publicar a página | pronta: SRT público confirmado pelo autor; página em https://callai-sergio.github.io/pavement-texture-simulator/build/ (2026-12-07) |
 
 ## Antes de publicar
 

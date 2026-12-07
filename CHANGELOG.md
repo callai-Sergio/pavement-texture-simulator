@@ -7,6 +7,12 @@ O número da versão é o `versionName` do app; o `versionCode` sobe a cada APK 
 Nenhum modelo está validado contra medição de campo (nível C do white paper). Os dois modelos de atrito comparados
 com o SRT medido (pêndulo e Persson) **não** o preveem.
 
+## Ainda sem versão
+
+- **SRT escondido nos tipos com um só trecho** (MALA 1, WB 1, PA 1, AC 1): o tipo e a média do SRT bastariam para
+  achar o trecho na tabela pública de origem. `tools/acrescentar_srt.py` aplica a regra e `test_publicacao.py` a
+  confere. O ajuste SRT × modelo da página passa a usar 11 pavimentos; a conclusão (não prevê o SRT) não muda.
+
 ## 1.6 — 2026-11-20 (tag `v1.6`, versionCode 7)
 
 PR #12.

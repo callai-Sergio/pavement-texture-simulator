@@ -108,6 +108,15 @@ def test_srt_liga_por_tipo_e_data_e_nao_copia_nada_da_tabela():
     assert "srt" not in publico["superficies"][0]           # não altera a entrada
 
 
+def test_srt_some_nos_tipos_com_um_so_trecho():
+    pacote = {"superficies": [{"nome": "SMA 1", "tipo": "SMA", "srt": {"media": 50}},
+                              {"nome": "SMA 2", "tipo": "SMA", "srt": {"media": 52}},
+                              {"nome": "PA 1", "tipo": "PA", "srt": {"media": 44}}]}
+    novo = srt.esconder_tipos_unicos(pacote)
+    assert [s["srt"] for s in novo["superficies"]] == [{"media": 50}, {"media": 52}, None]
+    assert pacote["superficies"][2]["srt"] == {"media": 44}      # não altera a entrada
+
+
 def test_srt_recusa_arquivos_privados_dentro_do_repositorio(tmp_path):
     pk = tmp_path / "p.json"
     pk.write_text(json.dumps({"anonimizado": True, "superficies": []}))

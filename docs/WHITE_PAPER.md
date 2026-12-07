@@ -388,6 +388,8 @@ muda:** em todos os casos o erro fica igual ao desvio do próprio SRT. O modelo 
 correlação da histerese agora é negativo (mais histerese de macrotextura, menos SRT), o que reforça que o SRT destes
 pavimentos não é governado pela histerese na escala resolvida.
 
+**SRT na página pública (2026-12-07).** Os tipos com um só trecho (MALA 1, WB 1, PA 1, AC 1) ficam sem SRT no pacote público, porque o tipo e a média bastariam para achar o trecho na tabela de origem. Os números acima são da análise com os 15 pavimentos medidos. Na página, o ajuste é refeito com os 11 que têm SRT; no centro da faixa: μ_h r = −0,50 / erro LOO 10,4; fração de contato r = 0,50 / 12,5; Persson r = −0,34 / 12,2; desvio do SRT 10,9. A conclusão não muda.
+
 **Limites.**
 - O recorte 3D tem 100 × 32 mm e passo de 0,176 mm; a janela real é 126 × 76 mm. A superfície SL5 não contém a
   microtextura.

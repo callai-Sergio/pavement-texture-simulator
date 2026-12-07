@@ -13,6 +13,8 @@ Superfície sem par fica sem SRT (a página diz "sem medição").
 O pacote recebe, por superfície, só a média do SRT do trecho (todos os pontos de medição), arredondada para inteiro.
 O valor de cada ponto não vai: com o tipo e os valores por ponto, a linha da tabela de origem (que é pública e tem
 estado e data) seria achada com facilidade. Nada da tabela que identifique o trecho (estado, data, número) é copiado.
+Um tipo com um só trecho no pacote (ex.: PA 1) fica sem SRT: o tipo e a média bastariam para achar a linha da
+tabela de origem e, com ela, a rodovia (esconder_tipos_unicos).
 
     python tools/acrescentar_srt.py dados/superficies_publicas.json \
         --chave ../dados/chave_anonimizacao_PRIVADA.csv --srt ../dados/<tabela_srt>.csv
@@ -89,6 +91,16 @@ def acrescentar(publico: dict, chave: list[dict], tabela: list[dict]) -> dict:
     return novo
 
 
+def esconder_tipos_unicos(pacote: dict) -> dict:
+    """Tira o SRT das superfícies cujo tipo só tem um trecho no pacote (devolve uma cópia)."""
+    novo = json.loads(json.dumps(pacote))
+    tipos = [s.get("tipo", s["nome"].split()[0]) for s in novo["superficies"]]
+    for s, t in zip(novo["superficies"], tipos):
+        if tipos.count(t) == 1:
+            s["srt"] = None
+    return novo
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("pacote", type=Path, help="pacote público (é reescrito)")
@@ -103,7 +115,7 @@ def main(argv=None) -> int:
         raise SystemExit("O pacote não é o público (anonimizado).")
     chave = list(csv.DictReader(args.chave.open(encoding="utf-8")))
     tabela = list(csv.DictReader(args.srt.open(encoding="utf-8")))
-    novo = acrescentar(publico, chave, tabela)
+    novo = esconder_tipos_unicos(acrescentar(publico, chave, tabela))
     args.pacote.write_text(json.dumps(novo, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     for s in novo["superficies"]:
         print(f"{s['nome']:8s} SRT {s['srt']}")

@@ -30,7 +30,7 @@ Com os 15 pavimentos que têm SRT (média do trecho, desvio 9,9), borracha na fa
 a histerese dá r ≈ −0,45 e a fração de contato r ≈ 0,45; o erro deixando um de fora (9,4 a 10,7) fica igual ao desvio
 do SRT em todos os cantos da faixa, com 8 faixas do 3D ou com o perfil nativo, e para E∞/E0 de 3 a 100. O modelo não
 prevê o SRT. O valor absoluto de μ_h depende várias vezes da razão E∞/E0, que é suposta. Detalhes na seção 4.5 do
-white paper.
+white paper. A página pública tem SRT em só 11 pavimentos (os tipos com um trecho ficam sem, para não identificar o trecho); com eles, r ≈ −0,50 e 0,50, erro LOO 10,4 e 12,5 contra desvio 10,9: mesma conclusão.
 
 ## Pêndulo molhado: o que muda
 

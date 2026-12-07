@@ -43,9 +43,9 @@ Object.assign(TEXTOS, {
   pendulo_x: { pt: "Comparar o SRT com", en: "Compare SRT with", de: "SRT vergleichen mit" },
   aba_atrito: { pt: "Atrito (PSD)", en: "Friction (PSD)", de: "Reibung (PSD)" },
   atrito_aviso: {
-    pt: "Não validado contra medição; não prevê o SRT. Nos 15 pavimentos com SRT, r = −0,37 e o erro deixando um de fora (10,0) é igual ao desvio do SRT (9,9).",
-    en: "Not validated against measurement; does not predict SRT. For the 15 pavements with SRT, r = −0.37 and the leave-one-out error (10.0) equals the SRT spread (9.9).",
-    de: "Nicht gegen Messungen validiert; sagt den SRT nicht vorher. Für die 15 Beläge mit SRT ist r = −0,37 und der Fehler ohne den jeweiligen Punkt (10,0) entspricht der Streuung des SRT (9,9).",
+    pt: "Não validado contra medição; não prevê o SRT. Nos 11 pavimentos com SRT nesta página, r = −0,34 e o erro deixando um de fora (12,2) não fica abaixo do desvio do SRT (10,9); com os 15 medidos, r = −0,37 e 10,0 contra 9,9.",
+    en: "Not validated against measurement; does not predict SRT. For the 11 pavements with SRT on this page, r = −0.34 and the leave-one-out error (12.2) is not below the SRT spread (10.9); with all 15 measured, r = −0.37 and 10.0 against 9.9.",
+    de: "Nicht gegen Messungen validiert; sagt den SRT nicht vorher. Für die 11 Beläge mit SRT auf dieser Seite ist r = −0,34 und der Fehler ohne den jeweiligen Punkt (12,2) liegt nicht unter der Streuung des SRT (10,9); mit allen 15 gemessenen r = −0,37 und 10,0 gegenüber 9,9.",
   },
   atrito_explica: {
     pt: "Atrito de histerese pela teoria de Persson (2001): cada comprimento de onda da textura deforma a borracha na frequência ω = q·v, e a perda da borracha nessa frequência vira atrito. Entram o espectro de potência do ponto de medição (por padrão o 1D oficial do TextureLab, sem filtro, convertido para 2D supondo isotropia), a borracha da sapata (aba Pêndulo: faixa normativa e Zener suposto), a velocidade e a pressão nominal.",
@@ -126,9 +126,9 @@ Object.assign(TEXTOS, {
   pendulo_r_mu: { pt: "Atrito de histerese μ_h", en: "Hysteresis friction μ_h", de: "Hysteresereibung μ_h" },
   pendulo_r_previsto: { pt: "SRT pelo ajuste (sem este pavimento)", en: "SRT from the fit (without this pavement)", de: "SRT aus der Anpassung (ohne diesen Belag)" },
   pendulo_resultado: {
-    pt: "Resultado com os 15 pavimentos medidos, na faixa normativa: nem a histerese (r ≈ −0,45) nem a fração de contato (r ≈ 0,45) preveem o SRT; o erro deixando um de fora (9,4 a 10,7) fica igual ao desvio do próprio SRT (9,9). Não validado contra medição; não prevê o SRT.",
-    en: "Result with the 15 measured pavements, within the normative range: neither hysteresis (r ≈ −0.45) nor the contact fraction (r ≈ 0.45) predicts SRT; the leave-one-out error (9.4 to 10.7) equals the spread of SRT itself (9.9). Not validated against measurement; does not predict SRT.",
-    de: "Ergebnis mit den 15 gemessenen Belägen im normativen Bereich: weder die Hysterese (r ≈ −0,45) noch der Kontaktanteil (r ≈ 0,45) sagt den SRT vorher; der Fehler ohne den jeweiligen Punkt (9,4 bis 10,7) entspricht der Streuung des SRT selbst (9,9). Nicht gegen Messungen validiert; sagt den SRT nicht vorher.",
+    pt: "Resultado com os 11 pavimentos que têm SRT nesta página, no centro da faixa normativa: nem a histerese (r ≈ −0,50) nem a fração de contato (r ≈ 0,50) preveem o SRT; o erro deixando um de fora (10,4 e 12,5) não fica abaixo do desvio do próprio SRT (10,9). Com os 15 pavimentos medidos, a conclusão é a mesma (white paper, seção 4.5). Não validado contra medição; não prevê o SRT.",
+    en: "Result with the 11 pavements that have SRT on this page, at the centre of the normative range: neither hysteresis (r ≈ −0.50) nor the contact fraction (r ≈ 0.50) predicts SRT; the leave-one-out error (10.4 and 12.5) is not below the spread of SRT itself (10.9). With all 15 measured pavements the conclusion is the same (white paper, section 4.5). Not validated against measurement; does not predict SRT.",
+    de: "Ergebnis mit den 11 Belägen, die auf dieser Seite einen SRT haben, in der Mitte des normativen Bereichs: weder die Hysterese (r ≈ −0,50) noch der Kontaktanteil (r ≈ 0,50) sagt den SRT vorher; der Fehler ohne den jeweiligen Punkt (10,4 und 12,5) liegt nicht unter der Streuung des SRT selbst (10,9). Mit allen 15 gemessenen Belägen ist das Ergebnis dasselbe (White Paper, Abschnitt 4.5). Nicht gegen Messungen validiert; sagt den SRT nicht vorher.",
   },
   pendulo_limite: {
     pt: "Limites: o recorte 3D tem 100 × 32 mm e passo de 0,176 mm (a janela real é 126 × 76 mm; a superfície SL5 não tem a microtextura); elementos sem acoplamento lateral; dependência da borracha com a frequência suposta; sem adesão nem a dinâmica do braço. O 3D mostra só onde a sapata toca o recorte. O SRT é a média do trecho medido (ISO 4 não tem pêndulo).",

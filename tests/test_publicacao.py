@@ -64,6 +64,10 @@ def test_pacote_so_tem_campos_permitidos(pacote):
             assert set(s["srt"]) == {"media"} and isinstance(s["srt"]["media"], int)    # só a média do trecho
     nomes = [s["nome"] for s in pacote["superficies"]]
     assert len(nomes) == len(set(nomes))
+    tipos = [s["tipo"] for s in pacote["superficies"]]
+    for s in pacote["superficies"]:                       # tipo com um só trecho: tipo + SRT achariam a rodovia
+        if tipos.count(s["tipo"]) == 1:
+            assert s.get("srt") is None, s["nome"]
 
 
 def test_nenhum_texto_livre_no_pacote(pacote):

@@ -38,7 +38,7 @@ function definicaoDaSerie(id) {
       fixo: t("series_fixo_lamina", { l: num(q.lamina_mm, 1), s: num(q.sulco_mm, 1) }) };
     case "pendulo_h0": return { x: t("pendulo_h0"), ux: "mm", y: t("pendulo_r_seco"), uy: "%", logX: true, casas: 1, todos: false,
       xs: linhaGeometrica(0.005, 0.3, 8), fixo: t("series_fixo_pendulo", { e: num(pe.E, 2), hc: num(pe.hcrit_um, 2) }),
-      f: (i, v) => simularPendulo(perfilPendulo(i), { borracha: borrachaSapata({ E_MPa: pe.E, tan_delta: pe.tan, f_reb_Hz: pe.f_reb, razao: pe.razao }),
+      f: (i, v) => simularPendulo(perfilPendulo(i), { borracha: borrachaPendulo(pe.E, pe.tan),
         agua: { h0_mm: v, hcrit_mm: pe.hcrit_um / 1000 } }).frac_seco * 100 };
     case "mc_contato": return { mc: true, y: t("series_y_contato"), uy: "%", casas: 1, todos: true,
       faixas: { P: [0.85 * bo.pressao, 1.15 * bo.pressao], E: [0.75 * bo.E, 1.25 * bo.E] }, f: (i, p) => contatoMolas(i, p.P, p.E),

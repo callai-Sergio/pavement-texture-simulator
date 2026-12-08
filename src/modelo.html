@@ -379,6 +379,7 @@
       <h3 data-t="pendulo_h_suposto"></h3>
       <label class="campo empilhado"><span data-t="pendulo_visco"></span>
         <select id="pendulo-visco">
+          <option value="frac" data-t="pendulo_visco_frac"></option>
           <option value="zener" data-t="pendulo_visco_zener"></option>
           <option value="kv" data-t="pendulo_visco_kv"></option>
         </select>
@@ -389,7 +390,12 @@
       <label class="campo linha dupla" id="pendulo-razao-campo"><span data-t="pendulo_razao"></span>
         <input type="range" id="pendulo-razao" min="0.3" max="2.48" step="0.01"><output id="pendulo-razao-valor" class="largo"></output>
       </label>
+      <label class="campo linha dupla" id="pendulo-tg-campo"><span data-t="pendulo_tg"></span>
+        <input type="range" id="pendulo-tg" min="-70" max="-40" step="1"><output id="pendulo-tg-valor" class="largo"></output>
+      </label>
       <p class="sub" id="pendulo-khz"></p>
+      <p class="sub" id="pendulo-norma"></p>
+      <p class="sub aviso-l" id="pendulo-zener1-aviso" data-t="pendulo_zener1_aviso" hidden></p>
       <p class="sub aviso-l" id="pendulo-kv-aviso" data-t="pendulo_kv_aviso" hidden></p>
       <p class="sub" data-t="pendulo_suposto_nota"></p>
       <label class="campo empilhado"><span data-t="pendulo_janela"></span>

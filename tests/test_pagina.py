@@ -83,6 +83,10 @@ def test_pendulo_mostra_srt_e_o_ajuste(pagina):
     assert numero(valor_da_linha(dom, "tabela-pendulo", "Measured SRT, section mean")[0]) > 20
     previsto = valor_da_linha(dom, "tabela-pendulo", "SRT from the fit")[0]
     assert 20 < numero(previsto) < 100                                    # todos os pavimentos foram calculados
+    norma = re.search(r'id="pendulo-norma"[^>]*>([^<]*)<', dom)              # Zener fracionário: ajuste às 5 temperaturas
+    assert norma and norma.group(1).count(" Hz)") == 5 and "RMS" in norma.group(1)
+    z1 = abrir(pagina, "lang=en&aba=pendulo&sup=12&visco=zener", tempo_ms=15000)
+    assert re.search(r'id="pendulo-zener1-aviso"(?![^>]*hidden)', z1) and re.search(r'id="pendulo-tg-campo"[^>]*hidden', z1)
     dom4 = abrir(pagina, "lang=en&aba=pendulo&sup=15", tempo_ms=15000)    # ISO 4: sem pêndulo
     assert "not measured" in valor_da_linha(dom4, "tabela-pendulo", "Measured SRT, section mean")[0]
 

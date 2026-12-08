@@ -601,6 +601,7 @@ footer a { color: inherit; }
       <h3 data-t="pendulo_h_suposto"></h3>
       <label class="campo empilhado"><span data-t="pendulo_visco"></span>
         <select id="pendulo-visco">
+          <option value="frac" data-t="pendulo_visco_frac"></option>
           <option value="zener" data-t="pendulo_visco_zener"></option>
           <option value="kv" data-t="pendulo_visco_kv"></option>
         </select>
@@ -611,7 +612,12 @@ footer a { color: inherit; }
       <label class="campo linha dupla" id="pendulo-razao-campo"><span data-t="pendulo_razao"></span>
         <input type="range" id="pendulo-razao" min="0.3" max="2.48" step="0.01"><output id="pendulo-razao-valor" class="largo"></output>
       </label>
+      <label class="campo linha dupla" id="pendulo-tg-campo"><span data-t="pendulo_tg"></span>
+        <input type="range" id="pendulo-tg" min="-70" max="-40" step="1"><output id="pendulo-tg-valor" class="largo"></output>
+      </label>
       <p class="sub" id="pendulo-khz"></p>
+      <p class="sub" id="pendulo-norma"></p>
+      <p class="sub aviso-l" id="pendulo-zener1-aviso" data-t="pendulo_zener1_aviso" hidden></p>
       <p class="sub aviso-l" id="pendulo-kv-aviso" data-t="pendulo_kv_aviso" hidden></p>
       <p class="sub" data-t="pendulo_suposto_nota"></p>
       <label class="campo empilhado"><span data-t="pendulo_janela"></span>
@@ -1267,24 +1273,41 @@ Object.assign(TEXTOS, {
   pendulo_percurso_titulo: { pt: "Ao longo do percurso", en: "Along the sliding path", de: "Entlang der Gleitstrecke" },
   pendulo_dispersao_titulo: { pt: "SRT medido × modelo (todos)", en: "Measured SRT × model (all)", de: "Gemessener SRT × Modell (alle)" },
   pendulo_explica: {
-    pt: "A aresta da sapata (76 mm de largura, 22 N, cerca de 10 mm em contato) desliza 126 mm sobre o pavimento (100 mm medidos, repetidos em espelho). A borracha é uma fileira de elementos viscoelásticos (Zener): com perda, ela empurra mais os flancos que sobem do que os que descem, e daí vem o atrito de histerese μ_h.",
-    en: "The slider edge (76 mm wide, 22 N, about 10 mm in contact) slides 126 mm over the pavement (100 mm measured, mirrored). The rubber is a row of viscoelastic elements (Zener): with loss it pushes harder on rising flanks than on falling ones, which gives the hysteresis friction μ_h.",
-    de: "Die Gleiterkante (76 mm breit, 22 N, etwa 10 mm im Kontakt) gleitet 126 mm über den Belag (100 mm gemessen, gespiegelt). Der Gummi ist eine Reihe viskoelastischer Elemente (Zener): mit Verlust drückt er stärker auf ansteigende als auf abfallende Flanken – daraus entsteht die Hysteresereibung μ_h.",
+    pt: "A aresta da sapata (76 mm de largura, 22 N, cerca de 10 mm em contato) desliza 126 mm sobre o pavimento (100 mm medidos, repetidos em espelho). A borracha é uma fileira de elementos viscoelásticos (Zener fracionário): com perda, ela empurra mais os flancos que sobem do que os que descem, e daí vem o atrito de histerese μ_h.",
+    en: "The slider edge (76 mm wide, 22 N, about 10 mm in contact) slides 126 mm over the pavement (100 mm measured, mirrored). The rubber is a row of viscoelastic elements (fractional Zener): with loss it pushes harder on rising flanks than on falling ones, which gives the hysteresis friction μ_h.",
+    de: "Die Gleiterkante (76 mm breit, 22 N, etwa 10 mm im Kontakt) gleitet 126 mm über den Belag (100 mm gemessen, gespiegelt). Der Gummi ist eine Reihe viskoelastischer Elemente (fraktionales Zener-Modell): mit Verlust drückt er stärker auf ansteigende als auf abfallende Flanken – daraus entsteht die Hysteresereibung μ_h.",
   },
   pendulo_e: { pt: "E quase estático (dureza 55 ± 5)", en: "Quasi-static E (hardness 55 ± 5)", de: "Quasistatischer E (Härte 55 ± 5)" },
-  pendulo_tan: { pt: "tan δ em f_reb (resiliência 66–73 %)", en: "tan δ at f_reb (resilience 66–73 %)", de: "tan δ bei f_reb (Rückprall 66–73 %)" },
+  pendulo_tan: { pt: "tan δ a 20 °C em f_reb (posição na faixa de resiliência)", en: "tan δ at 20 °C, f_reb (position in the resilience range)", de: "tan δ bei 20 °C, f_reb (Lage im Rückprallbereich)" },
   pendulo_tan_nota: {
-    pt: "FAIXA NORMATIVA (derivada): valores restringidos pela especificação da borracha da sapata a 20 °C. E pela relação de Gent a partir da dureza; tan δ por R ≈ exp(−π·tan δ) a partir da resiliência. Fonte da especificação: a conferir no texto vigente (EN 13036-4 / ASTM E303). Temperatura fixa em 20 °C: o SRT da tabela já vem corrigido pela norma.",
-    en: "NORMATIVE RANGE (derived): values constrained by the slider rubber specification at 20 °C. E from hardness by Gent's relation; tan δ from resilience by R ≈ exp(−π·tan δ). Source of the specification: to be checked in the current text (EN 13036-4 / ASTM E303). Temperature fixed at 20 °C: the SRT in the table is already corrected by the standard.",
-    de: "NORMATIVER BEREICH (abgeleitet): durch die Spezifikation des Gleitergummis bei 20 °C eingeschränkte Werte. E aus der Härte nach Gent; tan δ aus dem Rückprall über R ≈ exp(−π·tan δ). Quelle der Spezifikation: im gültigen Text zu prüfen (EN 13036-4 / ASTM E303). Temperatur fest bei 20 °C: der SRT der Tabelle ist bereits nach Norm korrigiert.",
+    pt: "FAIXA NORMATIVA (derivada): valores restringidos pela especificação da borracha da sapata a 20 °C. E pela relação de Gent a partir da dureza; tan δ por R ≈ exp(−π·tan δ) a partir da resiliência. A norma dá a resiliência de 0 a 40 °C (0 °C 43–49 %, 10 °C 58–65 %, 20 °C 66–73 %, 30 °C 71–77 %, 40 °C 74–79 %); o slider põe as cinco temperaturas na mesma posição relativa das suas faixas. Fonte: EN 13036-4, Tabela 1 (conferir no texto vigente). Temperatura do ensaio fixa em 20 °C: o SRT da tabela já vem corrigido pela norma.",
+    en: "NORMATIVE RANGE (derived): values constrained by the slider rubber specification at 20 °C. E from hardness by Gent's relation; tan δ from resilience by R ≈ exp(−π·tan δ). The standard gives the resilience from 0 to 40 °C (0 °C 43–49 %, 10 °C 58–65 %, 20 °C 66–73 %, 30 °C 71–77 %, 40 °C 74–79 %); the slider places all five temperatures at the same relative position in their ranges. Source: EN 13036-4, Table 1 (check the current text). Test temperature fixed at 20 °C: the SRT in the table is already corrected by the standard.",
+    de: "NORMATIVER BEREICH (abgeleitet): durch die Spezifikation des Gleitergummis bei 20 °C eingeschränkte Werte. E aus der Härte nach Gent; tan δ aus dem Rückprall über R ≈ exp(−π·tan δ). Die Norm gibt den Rückprall von 0 bis 40 °C an (0 °C 43–49 %, 10 °C 58–65 %, 20 °C 66–73 %, 30 °C 71–77 %, 40 °C 74–79 %); der Regler setzt alle fünf Temperaturen auf dieselbe relative Lage in ihren Bereichen. Quelle: EN 13036-4, Tabelle 1 (im gültigen Text prüfen). Versuchstemperatur fest bei 20 °C: der SRT der Tabelle ist bereits nach Norm korrigiert.",
   },
   pendulo_h_norma: { pt: "Borracha: faixa normativa (derivada)", en: "Rubber: normative range (derived)", de: "Gummi: normativer Bereich (abgeleitet)" },
   pendulo_h_suposto: { pt: "Borracha: dependência com a frequência (suposto)", en: "Rubber: frequency dependence (assumed)", de: "Gummi: Frequenzabhängigkeit (angenommen)" },
   pendulo_visco: { pt: "Modelo viscoelástico", en: "Viscoelastic model", de: "Viskoelastisches Modell" },
-  pendulo_visco_zener: { pt: "Zener (sólido linear padrão)", en: "Zener (standard linear solid)", de: "Zener (Standard-Festkörper)" },
+  pendulo_visco_frac: { pt: "Zener fracionário calibrado na tabela da norma", en: "Fractional Zener fitted to the standard's table", de: "Fraktionales Zener-Modell, an die Normtabelle angepasst" },
+  pendulo_visco_zener: { pt: "Zener de um ramo (modelo anterior, comparação)", en: "Single-branch Zener (previous model, comparison)", de: "Einfaches Zener-Modell (früheres Modell, Vergleich)" },
+  pendulo_tg: { pt: "Tg da borracha para a WLF (suposto)", en: "Rubber Tg for WLF (assumed)", de: "Tg des Gummis für WLF (angenommen)" },
+  pendulo_norma: {
+    pt: "Ajuste à tabela da norma (tan δ modelo / norma, frequência equivalente a 20 °C): {pontos}. Erro RMS ≈ {erro} %, α = {alpha}.",
+    en: "Fit to the standard's table (tan δ model / standard, equivalent frequency at 20 °C): {pontos}. RMS error ≈ {erro} %, α = {alpha}.",
+    de: "Anpassung an die Normtabelle (tan δ Modell / Norm, äquivalente Frequenz bei 20 °C): {pontos}. RMS-Fehler ≈ {erro} %, α = {alpha}.",
+  },
+  pendulo_xiao: {
+    pt: "Referência: a curva DMA de uma sapata de pêndulo (Xiao et al. 2023) dá tan δ ≈ 0,32 e E′ ≈ 11 MPa a 2,9 kHz.",
+    en: "Reference: the DMA curve of a pendulum slider (Xiao et al. 2023) gives tan δ ≈ 0.32 and E′ ≈ 11 MPa at 2.9 kHz.",
+    de: "Referenz: die DMA-Kurve eines Pendelgleiters (Xiao et al. 2023) ergibt tan δ ≈ 0,32 und E′ ≈ 11 MPa bei 2,9 kHz.",
+  },
+  pendulo_zener1_aviso: {
+    pt: "O Zener de um ramo não reproduz a tabela da norma: cresce proporcional à frequência e, com E∞/E0 = 10, dá tan δ ≈ 1,4 a 0 °C, onde a norma pede ≈ 0,25. Serve só para comparação com versões anteriores.",
+    en: "The single-branch Zener does not reproduce the standard's table: it grows in proportion to frequency and, with E∞/E0 = 10, gives tan δ ≈ 1.4 at 0 °C, where the standard requires ≈ 0.25. For comparison with earlier versions only.",
+    de: "Das einfache Zener-Modell gibt die Normtabelle nicht wieder: es wächst proportional zur Frequenz und liefert mit E∞/E0 = 10 bei 0 °C tan δ ≈ 1,4, wo die Norm ≈ 0,25 verlangt. Nur zum Vergleich mit früheren Versionen.",
+  },
   pendulo_visco_kv: { pt: "Kelvin–Voigt (só comparação)", en: "Kelvin–Voigt (comparison only)", de: "Kelvin–Voigt (nur Vergleich)" },
   pendulo_freb: { pt: "f_reb do ensaio de resiliência (suposto)", en: "f_reb of the resilience test (assumed)", de: "f_reb des Rückprallversuchs (angenommen)" },
-  pendulo_razao: { pt: "E∞/E0 do Zener (suposto)", en: "Zener E∞/E0 (assumed)", de: "Zener E∞/E0 (angenommen)" },
+  pendulo_razao: { pt: "E∞/E0 do Zener de um ramo (suposto)", en: "Single-branch Zener E∞/E0 (assumed)", de: "E∞/E0 des einfachen Zener-Modells (angenommen)" },
   pendulo_khz: { pt: "No deslizamento (λ = 1 mm → {f} kHz) o modelo dá tan δ = {tan} e E′ = {e} MPa.", en: "While sliding (λ = 1 mm → {f} kHz) the model gives tan δ = {tan} and E′ = {e} MPa.", de: "Beim Gleiten (λ = 1 mm → {f} kHz) ergibt das Modell tan δ = {tan} und E′ = {e} MPa." },
   pendulo_kv_aviso: {
     pt: "Kelvin–Voigt extrapola tan δ linearmente com a frequência (de f_reb até kHz), o que exagera a perda. Serve só para comparação.",
@@ -1292,9 +1315,9 @@ Object.assign(TEXTOS, {
     de: "Kelvin–Voigt extrapoliert tan δ linear mit der Frequenz (von f_reb bis kHz) und überschätzt den Verlust. Nur zum Vergleich.",
   },
   pendulo_suposto_nota: {
-    pt: "O Zener é calibrado para dar o tan δ da faixa em f_reb e o E de Gent em baixa frequência. A extrapolação até kHz é o ponto mais incerto do modelo: sem ensaio dinâmico (DMA) da borracha, o atrito de histerese absoluto muda várias vezes com E∞/E0.",
-    en: "The Zener is calibrated to give the range tan δ at f_reb and the Gent E at low frequency. The extrapolation to kHz is the most uncertain point of the model: without a dynamic test (DMA) of the rubber, the absolute hysteresis friction changes severalfold with E∞/E0.",
-    de: "Das Zener-Modell ist so kalibriert, dass es bei f_reb den tan δ des Bereichs und bei niedriger Frequenz den Gent-Modul liefert. Die Extrapolation bis kHz ist der unsicherste Punkt des Modells: ohne dynamischen Versuch (DMA) ändert sich die absolute Hysteresereibung mit E∞/E0 um ein Mehrfaches.",
+    pt: "O Zener fracionário, E* = E0 + (E∞ − E0)·z/(1 + z) com z = (iωτ0)^α, tem E0 de Gent e E∞ = 4,3 GPa (plateau vítreo medido numa sapata, Xiao et al. 2023). α e τ0 são ajustados às cinco temperaturas da norma, levadas à frequência equivalente a 20 °C pela WLF universal (Tg suposta). Restam supostos f_reb e Tg; o resultado em kHz muda pouco com eles. Um ensaio DMA da sapata confirmaria a curva.",
+    en: "The fractional Zener, E* = E0 + (E∞ − E0)·z/(1 + z) with z = (iωτ0)^α, has the Gent E0 and E∞ = 4.3 GPa (glassy plateau measured on a slider, Xiao et al. 2023). α and τ0 are fitted to the standard's five temperatures, shifted to the equivalent frequency at 20 °C by the universal WLF (assumed Tg). f_reb and Tg remain assumed; the kHz result changes little with them. A DMA test of the slider would confirm the curve.",
+    de: "Das fraktionale Zener-Modell, E* = E0 + (E∞ − E0)·z/(1 + z) mit z = (iωτ0)^α, hat den Gent-Modul E0 und E∞ = 4,3 GPa (an einem Gleiter gemessenes Glasplateau, Xiao et al. 2023). α und τ0 werden an die fünf Temperaturen der Norm angepasst, die mit der universellen WLF (angenommene Tg) auf die äquivalente Frequenz bei 20 °C verschoben werden. f_reb und Tg bleiben angenommen; das Ergebnis im kHz-Bereich ändert sich damit wenig. Ein DMA-Versuch am Gleiter würde die Kurve bestätigen.",
   },
   pendulo_janela: { pt: "Janela da sapata", en: "Slider window", de: "Gleiterfenster" },
   pendulo_janela_3d: { pt: "8 faixas paralelas do recorte 3D (0,176 mm)", en: "8 parallel strips of the 3D patch (0.176 mm)", de: "8 parallele Streifen des 3D-Ausschnitts (0,176 mm)" },
@@ -1304,14 +1327,14 @@ Object.assign(TEXTOS, {
   pendulo_x: { pt: "Comparar o SRT com", en: "Compare SRT with", de: "SRT vergleichen mit" },
   aba_atrito: { pt: "Atrito (PSD)", en: "Friction (PSD)", de: "Reibung (PSD)" },
   atrito_aviso: {
-    pt: "Não validado contra medição; não prevê o SRT. Nos 15 pavimentos com SRT, r = −0,37 e o erro deixando um de fora (10,0) é igual ao desvio do SRT (9,9).",
-    en: "Not validated against measurement; does not predict SRT. For the 15 pavements with SRT, r = −0.37 and the leave-one-out error (10.0) equals the SRT spread (9.9).",
-    de: "Nicht gegen Messungen validiert; sagt den SRT nicht vorher. Für die 15 Beläge mit SRT ist r = −0,37 und der Fehler ohne den jeweiligen Punkt (10,0) entspricht der Streuung des SRT (9,9).",
+    pt: "Não validado contra medição; não prevê o SRT. Nos 15 pavimentos com SRT, r = −0,34 e o erro deixando um de fora (10,0) é igual ao desvio do SRT (9,9).",
+    en: "Not validated against measurement; does not predict SRT. For the 15 pavements with SRT, r = −0.34 and the leave-one-out error (10.0) equals the SRT spread (9.9).",
+    de: "Nicht gegen Messungen validiert; sagt den SRT nicht vorher. Für die 15 Beläge mit SRT ist r = −0,34 und der Fehler ohne den jeweiligen Punkt (10,0) entspricht der Streuung des SRT (9,9).",
   },
   atrito_explica: {
-    pt: "Atrito de histerese pela teoria de Persson (2001): cada comprimento de onda da textura deforma a borracha na frequência ω = q·v, e a perda da borracha nessa frequência vira atrito. Entram o espectro de potência do ponto de medição (por padrão o 1D oficial do TextureLab, sem filtro, convertido para 2D supondo isotropia), a borracha da sapata (aba Pêndulo: faixa normativa e Zener suposto), a velocidade e a pressão nominal.",
-    en: "Hysteresis friction from Persson's theory (2001): each texture wavelength deforms the rubber at the frequency ω = q·v, and the rubber loss at that frequency becomes friction. Inputs: the power spectrum of the measurement point (by default the official TextureLab 1D spectrum, unfiltered, converted to 2D assuming isotropy), the slider rubber (Pendulum tab: normative range and assumed Zener), speed and nominal pressure.",
-    de: "Hysteresereibung nach Perssons Theorie (2001): jede Texturwellenlänge verformt den Gummi mit der Frequenz ω = q·v, und der Gummiverlust bei dieser Frequenz wird zu Reibung. Eingaben: das Leistungsspektrum des Messpunkts (standardmäßig das offizielle 1D-Spektrum von TextureLab, ungefiltert, unter Isotropieannahme in 2D umgerechnet), der Gleitergummi (Reiter Pendel: normativer Bereich und angenommenes Zener-Modell), Geschwindigkeit und Nenndruck.",
+    pt: "Atrito de histerese pela teoria de Persson (2001): cada comprimento de onda da textura deforma a borracha na frequência ω = q·v, e a perda da borracha nessa frequência vira atrito. Entram o espectro de potência do ponto de medição (por padrão o 1D oficial do TextureLab, sem filtro, convertido para 2D supondo isotropia), a borracha da sapata (aba Pêndulo: faixa normativa e Zener fracionário), a velocidade e a pressão nominal.",
+    en: "Hysteresis friction from Persson's theory (2001): each texture wavelength deforms the rubber at the frequency ω = q·v, and the rubber loss at that frequency becomes friction. Inputs: the power spectrum of the measurement point (by default the official TextureLab 1D spectrum, unfiltered, converted to 2D assuming isotropy), the slider rubber (Pendulum tab: normative range and fractional Zener), speed and nominal pressure.",
+    de: "Hysteresereibung nach Perssons Theorie (2001): jede Texturwellenlänge verformt den Gummi mit der Frequenz ω = q·v, und der Gummiverlust bei dieser Frequenz wird zu Reibung. Eingaben: das Leistungsspektrum des Messpunkts (standardmäßig das offizielle 1D-Spektrum von TextureLab, ungefiltert, unter Isotropieannahme in 2D umgerechnet), der Gleitergummi (Reiter Pendel: normativer Bereich und fraktionales Zener-Modell), Geschwindigkeit und Nenndruck.",
   },
   atrito_espectro: { pt: "Espectro do ponto de medição", en: "Spectrum of the measurement point", de: "Spektrum des Messpunkts" },
   atrito_espectro_1d: { pt: "TextureLab 1D, sem filtro (λ 0,05–20 mm)", en: "TextureLab 1D, unfiltered (λ 0.05–20 mm)", de: "TextureLab 1D, ungefiltert (λ 0,05–20 mm)" },
@@ -2338,9 +2361,9 @@ if (typeof module !== "undefined") {
 // parametros_sapata.js – borracha da sapata do pêndulo: FAIXAS NORMATIVAS (derivadas) e modelo viscoelástico.
 // Único lugar onde estas faixas são definidas; usado por pendulo.js, atrito_psd.js e incerteza.js.
 //
-// FAIXA NORMATIVA (derivada): valor restringido pela especificação da borracha da sapata, a 20 °C.
-// Fonte da especificação: A CONFERIR NO TEXTO VIGENTE (EN 13036-4 / ASTM E303). Valores usados:
-//   dureza 55 ± 5 (Shore A / IRHD) e resiliência de 66 a 73 % a 20 °C.
+// FAIXA NORMATIVA (derivada): valor restringido pela especificação da borracha da sapata.
+// Fonte: EN 13036-4, Tabela 1 (borracha 55/57), conferida em duas reproduções; conferir no texto vigente. Valores usados:
+//   dureza 55 ± 5 (Shore A / IRHD) e resiliência de 66 a 73 % a 20 °C; a tabela de 0 a 40 °C entra na seção 4.
 //
 // 1) Módulo quase estático pela relação de Gent (1958) entre dureza Shore A (S) e módulo de Young:
 //        E = 0,0981·(56 + 7,62336·S) / (0,137505·(254 − 2,54·S))   [MPa]
@@ -2351,15 +2374,16 @@ if (typeof module !== "undefined") {
 //    R = 73 % → 0,100;  R = 66 % → 0,132.   Faixa: 0,10 a 0,13.
 //    Vale NA FREQUÊNCIA DO ENSAIO DE RESILIÊNCIA (f_reb, SUPOSTA e ajustável: o contato do rebote dura alguns
 //    milissegundos, dezenas de Hz), NÃO nas frequências de kHz do deslizamento.
-// 3) Dependência com a frequência: SUPOSTA. Sólido linear padrão (Zener), um termo de uma série de Prony:
+// 3) Zener de UM RAMO (modelo da versão 1.6, mantido só para comparação; o padrão é o fracionário da seção 4).
+//    Sólido linear padrão, um termo de uma série de Prony:
 //        E*(ω) = E0 + Σ_i E_i · iωτ_i / (1 + iωτ_i)
 //    Para um termo, com r = E∞/E0 (E∞ = E0 + E_1):  tan δ(ω) = (r − 1)·x / (1 + r·x²),  x = ωτ,
 //    com pico (r − 1)/(2·√r) em x = 1/√r. τ é calibrado para tan δ(2π·f_reb) cair no valor da faixa (raiz de
 //    baixa frequência, x < 1/√r) e E(ω → 0) = E0 é o módulo de Gent. A razão r é SUPOSTA (ordem de grandeza de
 //    curvas-mestras de SBR/NR na região de transição). A extrapolação a kHz é o ponto mais incerto do modelo:
-//    sem ensaio dinâmico (DMA) da borracha da sapata, não há como restringi-la.
-// Temperatura: fixa em 20 °C. O SRT usado na comparação já vem corrigido para a temperatura de referência pela
-// norma (informação do autor dos dados). Não há deslocamento tempo–temperatura (WLF) neste modelo: fator = 1.
+//    com ele o atrito absoluto muda várias vezes com r, e ele não reproduz a tabela de 0 a 40 °C da norma.
+// Temperatura do ensaio: fixa em 20 °C. O SRT usado na comparação já vem corrigido para a temperatura de referência
+// pela norma (informação do autor dos dados). A WLF (seção 4) só serve para ler a tabela da norma: fator_wlf = 1.
 "use strict";
 
 function moduloGent(shoreA) { return 0.0981 * (56 + 7.62336 * shoreA) / (0.137505 * (254 - 2.54 * shoreA)); }
@@ -2372,7 +2396,7 @@ const SAPATA = {
   resiliencia: [0.66, 0.73],
   fonte: "a conferir no texto vigente (EN 13036-4 / ASTM E303)",
   f_reb_Hz: 30,                                          // SUPOSTO: frequência equivalente do ensaio de resiliência
-  razao: 10,                                             // SUPOSTO: E∞ / E0 do termo de Zener
+  razao: 10,                                             // SUPOSTO: E∞ / E0 do Zener de um ramo (comparação)
   fator_wlf: 1,                                          // sem deslocamento de temperatura nesta versão
 };
 const FAIXA_E_MPA = [moduloGent(SAPATA.shore[0]), moduloGent(SAPATA.shore[2])];
@@ -2397,17 +2421,138 @@ function tauZener(tan_alvo, f_reb_Hz, razao) {
   return x / (2 * Math.PI * f_reb_Hz);
 }
 
-// Borracha da sapata como Zener calibrado: { E0, termos: [{E, tau}], tan, f_reb, razao }.
-function borrachaSapata(o) {
+// Zener de um ramo (modelo anterior, mantido para comparação): { E0, termos: [{E, tau}], tan, f_reb, razao }.
+function borrachaZener1(o) {
   const p = { E_MPa: E_PADRAO_MPA, tan_delta: TAN_PADRAO, f_reb_Hz: SAPATA.f_reb_Hz, razao: SAPATA.razao, ...o };
   const tau = tauZener(p.tan_delta, p.f_reb_Hz, p.razao);
   if (tau === null) throw new Error("tan δ pedido acima do pico do Zener para esta razão E∞/E0");
-  return { E0: p.E_MPa, termos: tau > 0 ? [{ E: (p.razao - 1) * p.E_MPa, tau }] : [], tan: p.tan_delta, f_reb_Hz: p.f_reb_Hz, razao: p.razao, tau };
+  return { modelo: "zener1", E0: p.E_MPa, termos: tau > 0 ? [{ E: (p.razao - 1) * p.E_MPa, tau }] : [], tan: p.tan_delta,
+    f_reb_Hz: p.f_reb_Hz, razao: p.razao, tau };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 4) Zener FRACIONÁRIO (Cole–Cole) calibrado com a TABELA INTEIRA de resiliência da norma (padrão desde a v. atual).
+//        E*(ω) = E0 + (E∞ − E0) · z / (1 + z),   z = (iωτ0)^α
+//    E0 = Gent; E∞ = plateau vítreo (4,3 GPa, lido na curva DMA de uma sapata de pêndulo em Xiao et al. 2023,
+//    Int. J. Pavement Eng. 24(2), doi 10.1080/10298436.2022.2027415; o resultado quase não muda entre E∞/E0 = 300
+//    e 1500). α e τ0 são ajustados aos cinco pontos da tabela (0 a 40 °C), levados à frequência equivalente a
+//    20 °C pela WLF universal (C1 = 17,44; C2 = 51,6 K, referidas a Tg, SUPOSTA):
+//        f_eq(T) = f_reb · 10^(log aT(T) − log aT(20 °C)),   log aT(T) = −C1·(T − Tg) / (C2 + T − Tg)
+//    O Zener de um ramo não reproduz a tabela (cresce ∝ f no flanco de baixa frequência; a tabela mostra
+//    tan δ ∝ f^0,15–0,25). Para o resto do simulador o modelo vira uma série de Prony (seção 5).
+// 5) Série de Prony equivalente: τ_j fixos (2 por década, de 1e-9 a 10 s); pesos iniciais pela distribuição de
+//    Cole–Cole, H(s) = ΔE·sin(απ) / [2π·(cosh(α·s) + cos(απ))], s = ln(τ/τ0); depois mínimos quadrados não
+//    negativos contra E′ e E″ exatos (erro relativo) de 0,01 Hz a 10 MHz.
+// Fonte da tabela: EN 13036-4 (Tabela 1, borracha 55/57), igual à da borracha TRL; reproduzida nos manuais do
+// pêndulo (p. ex. Impact AG190, DIT/SA TP345). Conferir no texto vigente da norma.
+const TABELA_RESILIENCIA = {
+  T_C: [0, 10, 20, 30, 40],
+  min: [0.43, 0.58, 0.66, 0.71, 0.74],
+  max: [0.49, 0.65, 0.73, 0.77, 0.79],
+};
+const FRACIONARIO = { E_inf_MPa: 4300, tg_C: -55, faixa_tg_C: [-70, -40], C1: 17.44, C2: 51.6, por_decada: 2, lt_min: -9, lt_max: 3 };
+
+function logAT(T, tg) { return -FRACIONARIO.C1 * (T - tg) / (FRACIONARIO.C2 + T - tg); }
+function freqEquivalente(T, f_reb, tg) { return f_reb * Math.pow(10, logAT(T, tg) - logAT(SAPATA.temperatura_C, tg)); }
+
+// Posição s ∈ [0, 1] na faixa de resiliência a partir do tan δ a 20 °C (s = 0: R mínimo, mais perda).
+function posicaoNaFaixa(tan20) {
+  const R = resilienciaDeTanDelta(tan20), i = TABELA_RESILIENCIA.T_C.indexOf(SAPATA.temperatura_C);
+  return (R - TABELA_RESILIENCIA.min[i]) / (TABELA_RESILIENCIA.max[i] - TABELA_RESILIENCIA.min[i]);
+}
+// Pontos da norma para um tan δ a 20 °C: [{ T, R, tan }], cada temperatura na mesma posição relativa da sua faixa.
+function pontosDaNorma(tan20) {
+  const s = posicaoNaFaixa(tan20), t = TABELA_RESILIENCIA;
+  return t.T_C.map((T, i) => { const R = t.min[i] + s * (t.max[i] - t.min[i]); return { T, R, tan: tanDeltaDaResiliencia(R) }; });
+}
+
+function moduloFracionario(omega, p) {
+  if (!(omega > 0)) return { re: p.E0, im: 0 };
+  const m = Math.pow(omega * p.tau0, p.alpha), a = p.alpha * Math.PI / 2;
+  const zr = m * Math.cos(a), zi = m * Math.sin(a), dr = 1 + zr, d2 = dr * dr + zi * zi;   // z / (1 + z)
+  const fr = (zr * dr + zi * zi) / d2, fi = zi / d2, dE = p.E_inf - p.E0;
+  return { re: p.E0 + dE * fr, im: dE * fi };
+}
+
+// Ajuste de α e log10 τ0 aos pontos: grade e dois refinos (determinístico). Erro = RMS de ln(tan modelo / tan norma).
+function ajustarFracionario(E0, E_inf, pontos, f_reb, tg) {
+  const w = pontos.map((p) => 2 * Math.PI * freqEquivalente(p.T, f_reb, tg)), alvo = pontos.map((p) => Math.log(p.tan));
+  const erro = (alpha, lt) => {
+    const q = { E0, E_inf, alpha, tau0: Math.pow(10, lt) };
+    let s = 0;
+    for (let i = 0; i < w.length; i++) { const e = moduloFracionario(w[i], q), d = Math.log(e.im / e.re) - alvo[i]; s += d * d; }
+    return Math.sqrt(s / w.length);
+  };
+  let best = { e: Infinity, a: 0.3, lt: -10 }, da = 0.01, dl = 0.1, aLo = 0.05, aHi = 0.95, lLo = -22, lHi = 0;
+  for (let rodada = 0; rodada < 3; rodada++) {
+    for (let a = aLo; a <= aHi + 1e-12; a += da) for (let lt = lLo; lt <= lHi + 1e-12; lt += dl) {
+      const e = erro(a, lt);
+      if (e < best.e) best = { e, a, lt };
+    }
+    aLo = Math.max(0.02, best.a - 2 * da); aHi = Math.min(0.98, best.a + 2 * da); lLo = best.lt - 2 * dl; lHi = best.lt + 2 * dl;
+    da /= 10; dl /= 10;
+  }
+  return { alpha: best.a, tau0: Math.pow(10, best.lt), erro_rms_log: best.e };
+}
+
+// Mínimos quadrados não negativos por descida coordenada nas equações normais (problema convexo, poucas variáveis).
+function nnls(A, b, x0, voltas) {
+  const n = x0.length, m = b.length, Q = [], g = new Float64Array(n), x = Float64Array.from(x0);
+  for (let i = 0; i < n; i++) { Q.push(new Float64Array(n)); for (let k = 0; k < m; k++) g[i] += A[k][i] * b[k]; }
+  for (let i = 0; i < n; i++) for (let j = i; j < n; j++) { let s = 0; for (let k = 0; k < m; k++) s += A[k][i] * A[k][j]; Q[i][j] = Q[j][i] = s; }
+  for (let v = 0; v < (voltas || 3000); v++) {
+    for (let i = 0; i < n; i++) {
+      let r = -g[i];
+      for (let j = 0; j < n; j++) r += Q[i][j] * x[j];
+      if (Q[i][i] > 0) x[i] = Math.max(0, x[i] - r / Q[i][i]);
+    }
+  }
+  return x;
+}
+
+function pronyDoFracionario(p, opcoes) {
+  const o = { por_decada: FRACIONARIO.por_decada, lt_min: FRACIONARIO.lt_min, lt_max: FRACIONARIO.lt_max, ...opcoes };
+  const n = Math.round((o.lt_max - o.lt_min) * o.por_decada) + 1, dln = Math.LN10 / o.por_decada, dE = p.E_inf - p.E0;
+  const taus = [], E = [];
+  for (let j = 0; j < n; j++) {
+    const tau = Math.pow(10, o.lt_min + j / o.por_decada), s = Math.log(tau / p.tau0);
+    taus.push(tau); E.push(dE * Math.sin(p.alpha * Math.PI) / (2 * Math.PI * (Math.cosh(p.alpha * s) + Math.cos(p.alpha * Math.PI))) * dln);
+  }
+  // escala: E_j = c_j·E_inicial_j (c ≥ 0) melhora o condicionamento
+  const A = [], b = [];
+  for (let lf = -3; lf <= 7 + 1e-9; lf += 0.125) {
+    const w = 2 * Math.PI * Math.pow(10, lf), ex = moduloFracionario(w, p), lr = [], li = [];
+    for (let j = 0; j < n; j++) { const x = w * taus[j], d = 1 + x * x; lr.push(E[j] * x * x / d / ex.re); li.push(E[j] * x / d / ex.im); }
+    A.push(lr); b.push((ex.re - p.E0) / ex.re); A.push(li); b.push(1);
+  }
+  const c = nnls(A, b, new Array(n).fill(1));
+  return taus.map((tau, j) => ({ E: E[j] * c[j], tau })).filter((t) => t.E > 0);
+}
+
+// Borracha da sapata (padrão): Zener fracionário calibrado na tabela da norma, entregue como série de Prony.
+// o: { E_MPa, tan_delta (a 20 °C, em f_reb), f_reb_Hz, tg_C, E_inf_MPa, modelo: "fracionario" | "zener1", razao }.
+// Devolve { modelo, E0, termos: [{E, tau}], tan, f_reb_Hz, tg_C, E_inf_MPa, alpha, tau0, erro_rms_log, pontos }.
+const cacheSapata = new Map();
+function borrachaSapata(o) {
+  if (o && o.modelo === "zener1") return borrachaZener1(o);
+  const p = { E_MPa: E_PADRAO_MPA, tan_delta: TAN_PADRAO, f_reb_Hz: SAPATA.f_reb_Hz, tg_C: FRACIONARIO.tg_C, E_inf_MPa: FRACIONARIO.E_inf_MPa, ...o };
+  const chave = [p.E_MPa, p.tan_delta, p.f_reb_Hz, p.tg_C, p.E_inf_MPa].join("|");
+  if (cacheSapata.has(chave)) return cacheSapata.get(chave);
+  const pontos = pontosDaNorma(p.tan_delta), aj = ajustarFracionario(p.E_MPa, p.E_inf_MPa, pontos, p.f_reb_Hz, p.tg_C);
+  const frac = { E0: p.E_MPa, E_inf: p.E_inf_MPa, alpha: aj.alpha, tau0: aj.tau0 };
+  const termos = pronyDoFracionario(frac);
+  const r = { modelo: "fracionario", E0: p.E_MPa, termos, tan: p.tan_delta, f_reb_Hz: p.f_reb_Hz, tg_C: p.tg_C, E_inf_MPa: p.E_inf_MPa,
+    alpha: aj.alpha, tau0: aj.tau0, erro_rms_log: aj.erro_rms_log,
+    pontos: pontos.map((q) => { const f = freqEquivalente(q.T, p.f_reb_Hz, p.tg_C); return { ...q, f_eq_Hz: f, tan_modelo: tanDeltaProny(2 * Math.PI * f, p.E_MPa, termos) }; }) };
+  if (cacheSapata.size > 200) cacheSapata.clear();
+  cacheSapata.set(chave, r);
+  return r;
 }
 
 if (typeof module !== "undefined") {
   module.exports = { SAPATA, FAIXA_E_MPA, FAIXA_TAN, E_PADRAO_MPA, TAN_PADRAO, moduloGent, tanDeltaDaResiliencia, resilienciaDeTanDelta,
-    moduloProny, tanDeltaProny, tauZener, borrachaSapata };
+    moduloProny, tanDeltaProny, tauZener, borrachaSapata, borrachaZener1, TABELA_RESILIENCIA, FRACIONARIO, logAT, freqEquivalente,
+    posicaoNaFaixa, pontosDaNorma, moduloFracionario, ajustarFracionario, pronyDoFracionario, nnls };
 }
 
 // pendulo.js – sapata do pêndulo SRT deslizando sobre um perfil real (funções puras; também rodam no Node).
@@ -5271,23 +5416,29 @@ registrarAba({
 
 // aba_pendulo.js – sapata do pêndulo SRT deslizando sobre o perfil real, SRT medido e a comparação com o modelo.
 // Endereço: &e_sapata=<MPa> &tan=<tan δ> &pos=<0–1> &x=mu|frac|seco &agua_p=1 &h0=<mm> &hcrit=<µm>
-//           &visco=zener|kv &f_reb=<Hz> &razao=<E∞/E0> &janela=3d|nativo
+//           &visco=frac|zener|kv &f_reb=<Hz> &tg=<°C> &razao=<E∞/E0 do Zener de um ramo> &janela=3d|nativo
 // E e tan δ ficam dentro das FAIXAS NORMATIVAS (derivadas) de parametros_sapata.js.
 "use strict";
 
 estado.pendulo = { E: E_PADRAO_MPA, tan: TAN_PADRAO, pos: 1, x: "frac", agua: false, h0: AGUA_PENDULO.h0_mm, hcrit_um: AGUA_PENDULO.hcrit_mm * 1000,
-  visco: "zener", f_reb: SAPATA.f_reb_Hz, razao: SAPATA.razao, janela: "3d" };
+  visco: "frac", f_reb: SAPATA.f_reb_Hz, tg: FRACIONARIO.tg_C, razao: SAPATA.razao, janela: "3d" };
 estado.ifi = { A: IFI.A, B: IFI.B };
 const FAIXAS_3D = 8;                                   // faixas paralelas tiradas do recorte 3D
 const queda = criarAnimacao();
 const DURACAO_QUEDA_S = 4;
 const dispersao = { chave: "", res: [], fila: 0, timer: 0 };
 
-function chavePendulo() { const pe = estado.pendulo; return [pe.E, pe.tan, pe.agua, pe.h0, pe.hcrit_um, pe.visco, pe.f_reb, pe.razao, pe.janela, estado.janela.min, estado.janela.max].join("|"); }
+function chavePendulo() { const pe = estado.pendulo; return [pe.E, pe.tan, pe.agua, pe.h0, pe.hcrit_um, pe.visco, pe.f_reb, pe.tg, pe.razao, pe.janela, estado.janela.min, estado.janela.max].join("|"); }
+// Borracha da sapata conforme o modelo escolhido: Zener fracionário (padrão) ou Zener de um ramo (comparação).
+// Com Kelvin–Voigt no pêndulo, as outras abas (atrito por espectro) usam o fracionário.
+function borrachaPendulo(E, tan, tg) {
+  const pe = estado.pendulo;
+  return pe.visco === "zener" ? borrachaSapata({ modelo: "zener1", E_MPa: E, tan_delta: tan, f_reb_Hz: pe.f_reb, razao: pe.razao })
+    : borrachaSapata({ E_MPa: E, tan_delta: tan, f_reb_Hz: pe.f_reb, tg_C: tg === undefined ? pe.tg : tg });
+}
 function opcoesPendulo() {
   const pe = estado.pendulo;
-  const o = pe.visco === "kv" ? { E_MPa: pe.E, tan_delta: pe.tan, f_reb_Hz: pe.f_reb }
-    : { borracha: borrachaSapata({ E_MPa: pe.E, tan_delta: pe.tan, f_reb_Hz: pe.f_reb, razao: pe.razao }) };
+  const o = pe.visco === "kv" ? { E_MPa: pe.E, tan_delta: pe.tan, f_reb_Hz: pe.f_reb } : { borracha: borrachaPendulo(pe.E, pe.tan) };
   if (pe.agua) o.agua = { h0_mm: pe.h0, hcrit_mm: pe.hcrit_um / 1000 };
   return o;
 }
@@ -5449,11 +5600,20 @@ registrarAba({
     el("pendulo-visco").value = pe.visco; el("pendulo-janela").value = pe.janela;
     el("pendulo-freb").value = Math.log10(pe.f_reb); el("pendulo-freb-valor").textContent = num(pe.f_reb, 0) + " Hz";
     el("pendulo-razao").value = Math.log10(pe.razao); el("pendulo-razao-valor").textContent = num(pe.razao, pe.razao < 10 ? 1 : 0);
-    el("pendulo-razao-campo").hidden = pe.visco === "kv";
+    el("pendulo-razao-campo").hidden = pe.visco !== "zener";
+    el("pendulo-tg").value = pe.tg; el("pendulo-tg-valor").textContent = num(pe.tg, 0) + " °C";
+    el("pendulo-tg-campo").hidden = pe.visco !== "frac";
     el("pendulo-kv-aviso").hidden = pe.visco !== "kv";
-    const fd = PENDULO.v_mm_s / 1, wd = 2 * Math.PI * fd, bz = pe.visco === "kv" ? null : borrachaSapata({ E_MPa: pe.E, tan_delta: pe.tan, f_reb_Hz: pe.f_reb, razao: pe.razao });
+    el("pendulo-zener1-aviso").hidden = pe.visco !== "zener";
+    const fd = PENDULO.v_mm_s / 1, wd = 2 * Math.PI * fd, bz = pe.visco === "kv" ? null : borrachaPendulo(pe.E, pe.tan);
     el("pendulo-khz").textContent = t("pendulo_khz", { f: num(fd / 1000, 1),
-      tan: num(bz ? tanDeltaProny(wd, bz.E0, bz.termos) : pe.tan * fd / pe.f_reb, 2), e: num(bz ? moduloProny(wd, bz.E0, bz.termos).re : pe.E, 1) });
+      tan: num(bz ? tanDeltaProny(wd, bz.E0, bz.termos) : pe.tan * fd / pe.f_reb, 2), e: num(bz ? moduloProny(wd, bz.E0, bz.termos).re : pe.E, 1) })
+      + (pe.visco === "frac" ? " " + t("pendulo_xiao") : "");
+    const bn = pe.visco === "frac" ? bz : borrachaSapata({ E_MPa: pe.E, tan_delta: pe.tan, f_reb_Hz: pe.f_reb, tg_C: pe.tg });
+    const bc = pe.visco === "frac" ? bn : bz;
+    el("pendulo-norma").textContent = t("pendulo_norma", { erro: num(bn.erro_rms_log * 100, 0), alpha: num(bn.alpha, 2),
+      pontos: bn.pontos.map((p) => { const m = bc ? tanDeltaProny(2 * Math.PI * p.f_eq_Hz, bc.E0, bc.termos) : pe.tan * p.f_eq_Hz / pe.f_reb;
+        return num(p.T, 0) + " °C (" + num(p.f_eq_Hz, 0) + " Hz): " + num(m, 3) + " / " + num(p.tan, 3); }).join(" · ") });
     el("pendulo-tan").value = pe.tan;
     el("pendulo-tan-valor").textContent = num(pe.tan, 3);
     el("pendulo-pos").value = pe.pos;
@@ -5489,10 +5649,11 @@ registrarAba({
       const pf = perfilPendulo(ctx.indice);
       if (!pf) return null;
       const faixas = { E: FAIXA_E_MPA, tan: FAIXA_TAN };
+      if (pe.visco === "frac") faixas.tg = FRACIONARIO.faixa_tg_C;
       if (pe.agua) { faixas.h0 = [0.75 * pe.h0, 1.25 * pe.h0]; faixas.hc = [0.75 * pe.hcrit_um, 1.25 * pe.hcrit_um]; }
       return bandaMC(ctx, "pendulo", chavePendulo(), faixas, (p) => {
         const o = pe.visco === "kv" ? { E_MPa: p.E, tan_delta: p.tan, f_reb_Hz: pe.f_reb }
-          : { borracha: borrachaSapata({ E_MPa: p.E, tan_delta: p.tan, f_reb_Hz: pe.f_reb, razao: pe.razao }) };
+          : { borracha: borrachaPendulo(p.E, p.tan, p.tg) };
         if (pe.agua) o.agua = { h0_mm: p.h0, hcrit_mm: p.hc / 1000 };
         const r = simularPendulo(pf, o);
         return [r.mu_h, r.frac_contato, r.frac_seco || 0];
@@ -5511,6 +5672,7 @@ registrarAba({
     el("pendulo-janela").addEventListener("change", (ev) => { pe.janela = ev.target.value; renderizar(); });
     el("pendulo-freb").addEventListener("input", (ev) => { pe.f_reb = Math.pow(10, Number(ev.target.value)); renderizar(); });
     el("pendulo-razao").addEventListener("input", (ev) => { pe.razao = Math.pow(10, Number(ev.target.value)); renderizar(); });
+    el("pendulo-tg").addEventListener("input", (ev) => { pe.tg = Number(ev.target.value); renderizar(); });
     el("pendulo-tan").addEventListener("input", (ev) => { pe.tan = Number(ev.target.value); renderizar(); });
     el("pendulo-pos").addEventListener("input", (ev) => { queda.parar(); pe.pos = Number(ev.target.value); renderizar(); });
     el("ifi-a").addEventListener("input", (ev) => { estado.ifi.A = Number(ev.target.value); renderizar(); });
@@ -5535,7 +5697,8 @@ registrarAba({
     const pe = estado.pendulo, v = (n) => parseFloat(args.get(n));
     if (isFinite(v("e_sapata"))) pe.E = Math.min(Math.max(v("e_sapata"), FAIXA_E_MPA[0]), FAIXA_E_MPA[1]);   // só dentro da faixa normativa
     if (isFinite(v("tan"))) pe.tan = Math.min(Math.max(v("tan"), FAIXA_TAN[0]), FAIXA_TAN[1]);
-    if (["zener", "kv"].includes(args.get("visco"))) pe.visco = args.get("visco");
+    if (["frac", "zener", "kv"].includes(args.get("visco"))) pe.visco = args.get("visco");
+    if (isFinite(v("tg"))) pe.tg = Math.min(Math.max(v("tg"), FRACIONARIO.faixa_tg_C[0]), FRACIONARIO.faixa_tg_C[1]);
     if (["3d", "nativo"].includes(args.get("janela"))) pe.janela = args.get("janela");
     if (isFinite(v("f_reb"))) pe.f_reb = Math.min(Math.max(v("f_reb"), 5), 300);
     if (isFinite(v("razao"))) pe.razao = Math.min(Math.max(v("razao"), 2), 300);
@@ -5553,7 +5716,7 @@ registrarAba({
 // Endereço: &v_atrito=<mm/s> &sigma0=<MPa> &q1x=<fator de extrapolação> &selado=1 &espectro=1d|sl5
 // Espectro do ponto: por padrão o 1D OFICIAL do TextureLab (sem filtro, até λ = 0,05 mm), convertido para 2D
 // (espectro2DDe1D); o Hurst é o H_macro oficial. Alternativa: o 2D da superfície SL5.
-// Borracha: a da sapata (faixas normativas e Zener da aba Pêndulo, parametros_sapata.js).
+// Borracha: a da sapata (faixas normativas e modelo viscoelástico da aba Pêndulo, parametros_sapata.js).
 "use strict";
 
 estado.atrito = { v: PENDULO.v_mm_s, sigma0: PENDULO.forca_N / (PENDULO.largura_mm * PENDULO.contato_mm), q1x: 1, selado: false, espectro: "1d" };
@@ -5561,7 +5724,7 @@ const LAMBDA_MAX_ATRITO_MM = 20;                     // maior comprimento de ond
 const Q_HURST_PSD = [1.5, 12];
 
 function moduloDaSapata() {
-  const pe = estado.pendulo, b = borrachaSapata({ E_MPa: pe.E, tan_delta: pe.tan, f_reb_Hz: pe.f_reb, razao: pe.razao });
+  const pe = estado.pendulo, b = borrachaPendulo(pe.E, pe.tan);
   return (w) => moduloProny(w, b.E0, b.termos);
 }
 
@@ -5588,7 +5751,7 @@ function espectrosAtrito(ctx) {
 
 function calcularAtrito(ctx) {
   const a = estado.atrito, pe = estado.pendulo, E = espectrosAtrito(ctx), c = ctx.atrito;
-  const chave = [a.v, a.sigma0, a.q1x, pe.E, pe.tan, pe.f_reb, pe.razao, a.espectro].join("|");
+  const chave = [a.v, a.sigma0, a.q1x, pe.E, pe.tan, pe.f_reb, pe.visco, pe.tg, pe.razao, a.espectro].join("|");
   if (c.chave === chave) return c.res;
   const mod = moduloDaSapata();
   const um = (q, C, hurst, q1x) => {
@@ -5647,8 +5810,9 @@ registrarAba({
     if (a.q1x > 1) linha(tb, t("atrito_r_mu_medido"), R((r) => r.inteiro_medido.mu, 2), "");
     const pe = estado.pendulo, mc = (ctx) => {
       const E = espectrosAtrito(ctx), base = E.ponto || E.seco, esp = criarEspectro(base.q, base.C, E.hurst);
-      return bandaMC(ctx, "atrito", [a.v, a.sigma0, a.q1x, pe.f_reb, pe.razao, a.espectro].join("|"), { E: FAIXA_E_MPA, tan: FAIXA_TAN }, (p) => {
-        const b = borrachaSapata({ E_MPa: p.E, tan_delta: p.tan, f_reb_Hz: pe.f_reb, razao: pe.razao });
+      const faixas = pe.visco === "zener" ? { E: FAIXA_E_MPA, tan: FAIXA_TAN } : { E: FAIXA_E_MPA, tan: FAIXA_TAN, tg: FRACIONARIO.faixa_tg_C };
+      return bandaMC(ctx, "atrito", [a.v, a.sigma0, a.q1x, pe.f_reb, pe.visco, pe.tg, pe.razao, a.espectro].join("|"), faixas, (p) => {
+        const b = borrachaPendulo(p.E, p.tan, p.tg);
         return atritoPersson({ espectro: esp, q0: base.q[0], q1: esp.q_medido * a.q1x, v_mm_s: a.v, sigma0_MPa: a.sigma0, modulo: (w) => moduloProny(w, b.E0, b.termos), n_q: 120, n_phi: 24 }).mu;
       });
     };
@@ -5724,7 +5888,7 @@ function definicaoDaSerie(id) {
       fixo: t("series_fixo_lamina", { l: num(q.lamina_mm, 1), s: num(q.sulco_mm, 1) }) };
     case "pendulo_h0": return { x: t("pendulo_h0"), ux: "mm", y: t("pendulo_r_seco"), uy: "%", logX: true, casas: 1, todos: false,
       xs: linhaGeometrica(0.005, 0.3, 8), fixo: t("series_fixo_pendulo", { e: num(pe.E, 2), hc: num(pe.hcrit_um, 2) }),
-      f: (i, v) => simularPendulo(perfilPendulo(i), { borracha: borrachaSapata({ E_MPa: pe.E, tan_delta: pe.tan, f_reb_Hz: pe.f_reb, razao: pe.razao }),
+      f: (i, v) => simularPendulo(perfilPendulo(i), { borracha: borrachaPendulo(pe.E, pe.tan),
         agua: { h0_mm: v, hcrit_mm: pe.hcrit_um / 1000 } }).frac_seco * 100 };
     case "mc_contato": return { mc: true, y: t("series_y_contato"), uy: "%", casas: 1, todos: true,
       faixas: { P: [0.85 * bo.pressao, 1.15 * bo.pressao], E: [0.75 * bo.E, 1.25 * bo.E] }, f: (i, p) => contatoMolas(i, p.P, p.E),

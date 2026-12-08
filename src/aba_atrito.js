@@ -3,7 +3,7 @@
 // Endereço: &v_atrito=<mm/s> &sigma0=<MPa> &q1x=<fator de extrapolação> &selado=1 &espectro=1d|sl5
 // Espectro do ponto: por padrão o 1D OFICIAL do TextureLab (sem filtro, até λ = 0,05 mm), convertido para 2D
 // (espectro2DDe1D); o Hurst é o H_macro oficial. Alternativa: o 2D da superfície SL5.
-// Borracha: a da sapata (faixas normativas e Zener da aba Pêndulo, parametros_sapata.js).
+// Borracha: a da sapata (faixas normativas e modelo viscoelástico da aba Pêndulo, parametros_sapata.js).
 "use strict";
 
 estado.atrito = { v: PENDULO.v_mm_s, sigma0: PENDULO.forca_N / (PENDULO.largura_mm * PENDULO.contato_mm), q1x: 1, selado: false, espectro: "1d" };
@@ -11,7 +11,7 @@ const LAMBDA_MAX_ATRITO_MM = 20;                     // maior comprimento de ond
 const Q_HURST_PSD = [1.5, 12];
 
 function moduloDaSapata() {
-  const pe = estado.pendulo, b = borrachaSapata({ E_MPa: pe.E, tan_delta: pe.tan, f_reb_Hz: pe.f_reb, razao: pe.razao });
+  const pe = estado.pendulo, b = borrachaPendulo(pe.E, pe.tan);
   return (w) => moduloProny(w, b.E0, b.termos);
 }
 
@@ -38,7 +38,7 @@ function espectrosAtrito(ctx) {
 
 function calcularAtrito(ctx) {
   const a = estado.atrito, pe = estado.pendulo, E = espectrosAtrito(ctx), c = ctx.atrito;
-  const chave = [a.v, a.sigma0, a.q1x, pe.E, pe.tan, pe.f_reb, pe.razao, a.espectro].join("|");
+  const chave = [a.v, a.sigma0, a.q1x, pe.E, pe.tan, pe.f_reb, pe.visco, pe.tg, pe.razao, a.espectro].join("|");
   if (c.chave === chave) return c.res;
   const mod = moduloDaSapata();
   const um = (q, C, hurst, q1x) => {
@@ -97,8 +97,9 @@ registrarAba({
     if (a.q1x > 1) linha(tb, t("atrito_r_mu_medido"), R((r) => r.inteiro_medido.mu, 2), "");
     const pe = estado.pendulo, mc = (ctx) => {
       const E = espectrosAtrito(ctx), base = E.ponto || E.seco, esp = criarEspectro(base.q, base.C, E.hurst);
-      return bandaMC(ctx, "atrito", [a.v, a.sigma0, a.q1x, pe.f_reb, pe.razao, a.espectro].join("|"), { E: FAIXA_E_MPA, tan: FAIXA_TAN }, (p) => {
-        const b = borrachaSapata({ E_MPa: p.E, tan_delta: p.tan, f_reb_Hz: pe.f_reb, razao: pe.razao });
+      const faixas = pe.visco === "zener" ? { E: FAIXA_E_MPA, tan: FAIXA_TAN } : { E: FAIXA_E_MPA, tan: FAIXA_TAN, tg: FRACIONARIO.faixa_tg_C };
+      return bandaMC(ctx, "atrito", [a.v, a.sigma0, a.q1x, pe.f_reb, pe.visco, pe.tg, pe.razao, a.espectro].join("|"), faixas, (p) => {
+        const b = borrachaPendulo(p.E, p.tan, p.tg);
         return atritoPersson({ espectro: esp, q0: base.q[0], q1: esp.q_medido * a.q1x, v_mm_s: a.v, sigma0_MPa: a.sigma0, modulo: (w) => moduloProny(w, b.E0, b.termos), n_q: 120, n_phi: 24 }).mu;
       });
     };

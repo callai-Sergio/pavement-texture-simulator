@@ -87,4 +87,17 @@ function resumirAgua(z, cota, classe, folga) {
   };
 }
 
-if (typeof module !== "undefined") module.exports = { SECO, LIGADA, PRESA, classificarAgua, preencherBacias, resumirAgua };
+// Corte na linha j (sentido x): cota do pavimento, topo da água e classe em cada ponto da linha.
+// `cota` e `classe` como em resumirAgua; onde fica seco, topo = z e classe = SECO.
+function perfilDaAgua(z, nx, j, cota, classe) {
+  const o = j * nx, zr = Float32Array.from(z.subarray ? z.subarray(o, o + nx) : z.slice(o, o + nx));
+  const topo = new Float32Array(nx), cl = new Uint8Array(nx), porPonto = typeof cota !== "number";
+  let molhados = 0;
+  for (let i = 0; i < nx; i++) {
+    const c = porPonto ? cota[o + i] : cota, k = classe ? classe[o + i] : PRESA;
+    if (c > zr[i] && k !== SECO) { topo[i] = c; cl[i] = k; molhados++; } else { topo[i] = zr[i]; cl[i] = SECO; }
+  }
+  return { z: zr, topo, classe: cl, fracao_molhada: molhados / nx };
+}
+
+if (typeof module !== "undefined") module.exports = { SECO, LIGADA, PRESA, classificarAgua, preencherBacias, resumirAgua, perfilDaAgua };

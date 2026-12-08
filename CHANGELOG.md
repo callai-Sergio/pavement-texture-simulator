@@ -9,6 +9,18 @@ com o SRT medido (pêndulo e Persson) **não** o preveem.
 
 ## Próxima versão (branch `feat/sapata-zener-fracionario`)
 
+**Água no perfil e no contato** (branch `feat/agua-perfil-contato`; só visualização, o cálculo de atrito não muda)
+- Água: caixa "Mostrar perfil (corte)" abre um corte 2D na linha escolhida (marcada em laranja no 3D), com a água até o
+  nível (azul = liga à borda, roxo = presa) e a linha do nível; sobe junto com o botão Chuva; também no modo retida e
+  na comparação (`perfil=1`, `perfil_pos`).
+- Pêndulo molhado: no 3D, o contato que ainda tem filme fica azul-claro; gráfico novo "Filme espremido (Moore)" com
+  h(t) de cada mancha sob a sapata e a linha da microtextura.
+- Borracha molhada: "Posição na pegada" (entrada → saída) com animação: as manchas secam quando t ≥ t_s (zonas de
+  Moore; a posição 50 % é a vista antiga). Vazios cercados de contato que não chegam à borda do recorte aparecem em roxo
+  como água selada (Persson), com a linha "Vazio selado pela borracha" (`pos_pegada`).
+- Pêndulo, gráfico SRT medido × modelo: cada trecho ganha a barra mínimo–máximo do SRT dos 5 pontos de medição (o
+  pacote passa a ter `srt.min` e `srt.max`, além da média; os valores por ponto continuam fora).
+
 **Borracha da sapata: Zener fracionário calibrado na tabela inteira da norma**
 - A EN 13036-4 dá a resiliência Lüpke de 0 a 40 °C (43–49 / 58–65 / 66–73 / 71–77 / 74–79 %). Pela WLF universal
   (Tg suposta, padrão −55 °C) essa tabela vira tan δ de cerca de 3 Hz a 650 Hz a 20 °C. O modelo novo,

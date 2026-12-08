@@ -7,7 +7,8 @@
 estado.pendulo = { E: E_PADRAO_MPA, tan: TAN_PADRAO, pos: 1, x: "frac", agua: false, h0: AGUA_PENDULO.h0_mm, hcrit_um: AGUA_PENDULO.hcrit_mm * 1000,
   visco: "frac", f_reb: SAPATA.f_reb_Hz, tg: FRACIONARIO.tg_C, razao: SAPATA.razao, janela: "3d" };
 estado.ifi = { A: IFI.A, B: IFI.B };
-const FAIXAS_3D = 8;                                   // faixas paralelas tiradas do recorte 3D
+const FAIXAS_3D = 8;
+const COR_MOLHADO_P = [0.55, 0.80, 0.97];                // contato que ainda tem filme d'água (igual à aba Borracha)                                   // faixas paralelas tiradas do recorte 3D
 const queda = criarAnimacao();
 const DURACAO_QUEDA_S = 4;
 const dispersao = { chave: "", res: [], fila: 0, timer: 0 };
@@ -46,6 +47,16 @@ function perfilPendulo(indice) {
     faixas.push(pf.z); passo = pf.passo;
   }
   return (cache[chave] = { faixas, passo });
+}
+
+// Manchas de contato sob a sapata no passo atual (todas as faixas), para o gráfico do filme espremido.
+function manchasSobASapata(sim) {
+  const pe = estado.pendulo, m = sim.m, p = new Float64Array(m), todas = [];
+  for (let f = 0; f < sim.faixas; f++) {
+    for (let i = 0; i < m; i++) p[i] = sim.p[f * m + i];
+    todas.push(...filmeNaLinha(p, sim.dx, PENDULO.v_mm_s, pe.h0, pe.hcrit_um / 1000, AGUA_PENDULO.eta_MPa_s).manchas);
+  }
+  return todas;
 }
 
 // Simulação do contexto até a posição pedida (0–1 do percurso). Reaproveita a simulação se só precisar avançar.
@@ -104,7 +115,7 @@ function desenharDispersaoAtual() {
   const aj = ajusteSRT(), pontos = [];
   DADOS.superficies.forEach((s, i) => {
     const r = dispersao.res[i];
-    if (r) pontos.push({ x: valorX(r), y: s.srt ? s.srt.media : null, nome: nomeDaSuperficie(s), atual: i === estado.A.indice, outro: estado.B && i === estado.B.indice });
+    if (r) pontos.push({ x: valorX(r), y: s.srt ? s.srt.media : null, ymin: s.srt && s.srt.min, ymax: s.srt && s.srt.max, nome: nomeDaSuperficie(s), atual: i === estado.A.indice, outro: estado.B && i === estado.B.indice });
   });
   desenharDispersao(el("tela-dispersao"), {
     pontos, ajuste: aj, x: eixoX(),
@@ -121,14 +132,17 @@ function colorirSapata(ctx, sim) {
   const sup = ctx.sup, z = ctx.z, n = z.length, rgb = new Float32Array(n * 3).fill(CINZA), nx = sup.nx, ny = sup.ny;
   if (sim) {
     const L = (nx - 1) * sup.passo_mm, x0 = sim.inicio * sim.dx, x1 = x0 + PENDULO.contato_mm, per = 2 * L, cols = [];
-    const naJanela = (xm) => {                                            // alguma imagem espelhada da coluna cai sob a sapata?
+    const naJanela = (xm) => {                                            // posição sob a sapata de uma imagem espelhada da coluna
       for (let k = Math.floor(x0 / per) - 1; k <= Math.ceil(x1 / per) + 1; k++) {
         const a = k * per + xm, b = k * per - xm;
-        if ((a >= x0 && a <= x1) || (b >= x0 && b <= x1)) return true;
+        if (a >= x0 && a <= x1) return a;
+        if (b >= x0 && b <= x1) return b;
       }
-      return false;
+      return null;
     };
-    for (let i = 0; i < nx; i++) if (naJanela(i * sup.passo_mm)) cols.push(i);
+    const pos = [];
+    for (let i = 0; i < nx; i++) { const xx = naJanela(i * sup.passo_mm); if (xx !== null) { cols.push(i); pos.push(xx); } }
+    const ordem = cols.map((_, k) => k).sort((a, b) => pos[a] - pos[b]).map((k) => cols[k]);   // de trás para a frente da sapata
     if (cols.length) {
       const v = [];
       for (const i of cols) for (let j = 0; j < ny; j++) v.push(z[j * nx + i]);
@@ -137,10 +151,17 @@ function colorirSapata(ctx, sim) {
       const c = cotaDaBorracha(prepararContato(Float64Array.from(v).sort()), P / kk);
       let pmax = 0;
       for (const i of cols) for (let j = 0; j < ny; j++) pmax = Math.max(pmax, kk * (z[j * nx + i] - c));
-      const molhado = estado.pendulo.agua;
+      const pe = estado.pendulo, molhado = pe.agua, linhaP = new Float64Array(ordem.length);
+      const secoEm = molhado ? new Uint8Array(n) : null;                  // com água: o filme espremido em cada linha
+      if (molhado) for (let j = 0; j < ny; j++) {
+        ordem.forEach((i, k) => { linhaP[k] = Math.max(kk * (z[j * nx + i] - c), 0); });
+        const f = filmeNaLinha(linhaP, sup.passo_mm, PENDULO.v_mm_s, pe.h0, pe.hcrit_um / 1000, AGUA_PENDULO.eta_MPa_s);
+        ordem.forEach((i, k) => { secoEm[j * nx + i] = f.seco[k]; });
+      }
       for (const i of cols) for (let j = 0; j < ny; j++) {
         const p = kk * (z[j * nx + i] - c), o = (j * nx + i) * 3;
-        if (p > 0) corPressao(p / (pmax || 1), rgb, o);
+        if (p > 0 && molhado && !secoEm[j * nx + i]) { rgb[o] = COR_MOLHADO_P[0]; rgb[o + 1] = COR_MOLHADO_P[1]; rgb[o + 2] = COR_MOLHADO_P[2]; }
+        else if (p > 0) corPressao(p / (pmax || 1), rgb, o);
         else if (molhado) { rgb[o] = COR_AGUA[1][0]; rgb[o + 1] = COR_AGUA[1][1]; rgb[o + 2] = COR_AGUA[1][2]; }   // água nos vales
         else { rgb[o] = 0.55; rgb[o + 1] = 0.57; rgb[o + 2] = 0.62; }
       }
@@ -162,6 +183,11 @@ registrarAba({
       desenharSapata(el("tela-sapata"), {
         sim, progresso: sim.passo / c.passos, textos: { borracha: t("pendulo_borracha", { e: num(pe.E, 1) }), pavimento: t("borracha_corte_pavimento"),
           escala: t("borracha_corte_escala", { v: "{v}" }), seco: t("pendulo_agua_seco"), molhado: t("pendulo_agua_molhado") },
+      });
+      if (pe.agua) desenharFilme(el("tela-filme"), {
+        manchas: manchasSobASapata(sim), T_s: PENDULO.contato_mm / PENDULO.v_mm_s, h0: pe.h0, hcrit: pe.hcrit_um / 1000, eta: AGUA_PENDULO.eta_MPa_s,
+        textos: { x: t("pendulo_filme_x"), y: t("pendulo_filme_y"), hcrit: t("pendulo_filme_hcrit", { v: num(pe.hcrit_um, 1) }),
+          seco: t("pendulo_agua_seco"), molhado: t("pendulo_agua_molhado"), resumo: t("pendulo_filme_resumo", { p: "{p}", n: "{n}" }) },
       });
       desenharPercurso(el("tela-percurso"), {
         hist: c.hist, ate: sim.passo, mostrarMu: true, mostrarSeco: pe.agua,
@@ -205,6 +231,9 @@ registrarAba({
     el("pendulo-x-seco").hidden = el("pendulo-x-seco").disabled = !pe.agua;
     el("pendulo-agua").checked = pe.agua;
     el("pendulo-agua-controles").hidden = !pe.agua;
+    el("quadro-filme").hidden = !pe.agua;
+    el("faixa-pendulo").classList.toggle("tres", !pe.agua);
+    el("faixa-pendulo").classList.toggle("quatro", pe.agua);
     el("pendulo-h0").value = pe.h0;
     el("pendulo-h0-valor").textContent = num(pe.h0, 2) + " mm";
     el("pendulo-hcrit").value = pe.hcrit_um;
@@ -262,7 +291,7 @@ registrarAba({
     el("ifi-a").addEventListener("input", (ev) => { estado.ifi.A = Number(ev.target.value); renderizar(); });
     el("ifi-b").addEventListener("input", (ev) => { estado.ifi.B = Number(ev.target.value); renderizar(); });
     el("pendulo-x").addEventListener("change", (ev) => { pe.x = ev.target.value; renderizar(); });
-    el("pendulo-agua").addEventListener("change", (ev) => { pe.agua = ev.target.checked; if (pe.agua) pe.x = "seco"; else if (pe.x === "seco") pe.x = "frac"; renderizar(); });
+    el("pendulo-agua").addEventListener("change", (ev) => { pe.agua = ev.target.checked; if (pe.agua) pe.x = "seco"; else if (pe.x === "seco") pe.x = "frac"; atualizarTextos(); renderizar(); });
     el("pendulo-h0").addEventListener("input", (ev) => { pe.h0 = Number(ev.target.value); renderizar(); });
     el("pendulo-hcrit").addEventListener("input", (ev) => { pe.hcrit_um = Number(ev.target.value); renderizar(); });
     el("pendulo-soltar").addEventListener("click", () => {

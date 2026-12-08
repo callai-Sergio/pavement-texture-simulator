@@ -2,7 +2,7 @@
 // pneu com a pegada e corte da borracha sobre o pavimento.
 // Endereço: &preset=carro|caminhao|livre &pressao=<MPa> &carga=<kN> &e=<MPa> &modelo=solido|winkler
 //           &vista=pavimento|borracha &corte=<0–1>
-//           &molhado=1 &lamina=<mm> &vel=<km/h> &sulco=<mm>   (água sob o pneu: agua_pneu.js e aquaplanagem.js)
+//           &molhado=1 &lamina=<mm> &vel=<km/h> &sulco=<mm> &pos_pegada=<0–1>   (água sob o pneu: agua_pneu.js e aquaplanagem.js)
 //           &camada=<mm>   ((*) camada de borracha de espessura finita colada a base rígida; sem isso, meio-espaço)
 "use strict";
 
@@ -14,12 +14,13 @@ const MAX_ITER_CONTATO = 600, ORCAMENTO_MS = 22;
 estado.borracha = {
   preset: "carro", geo: PNEUS.carro, pressao: PNEUS.carro.pressao_MPa, carga: PNEUS.carro.carga_kN, E: 10,
   modelo: "solido", vista: "pavimento", corte: 0.5,
-  agua: false, lamina: 1, v: 60, sulco: 8,
+  agua: false, lamina: 1, v: 60, sulco: 8, pos: 0.5,       // pos: posição na pegada (0 = entrada, 1 = saída)
   camada: 0,                                   // (*) espessura da camada finita (mm); 0 = meio-espaço
 };
 const NIVEIS_RESOLUCAO = [16, 32, 64, 128, 256];   // larguras de malha (no sentido da via) da curva área × resolução
 const COR_MOLHADO = [0.55, 0.80, 0.97];                                   // contato que ainda tem filme d'água
 
+const rA0 = () => estado.A && estado.A.borracha && estado.A.borracha.resumo;
 // Água sob o pneu (null se a pista está seca): velocidade de aquaplanagem e fração da carga levada pela água.
 function aguaPneu(ctx) {
   const bo = estado.borracha;
@@ -27,7 +28,8 @@ function aguaPneu(ctx) {
   const vp = velocidadeAquaplanagem(bo.pressao * 1000, bo.sulco, bo.lamina, texturaPeloMPD(ctx.sup.parametros.MPD));
   return { vp, f: cargaNaAgua(bo.v, vp) };
 }
-const carga = criarAnimacao();
+const carga = criarAnimacao(), passagem = criarAnimacao();
+const DURACAO_PASSAGEM_S = 5;
 let reagendado = false;
 
 // Recorte reduzido à malha do contato e preparado para o modelo de molas (comparação, corte e pegada usam esta malha).
@@ -117,7 +119,17 @@ registrarAba({
     if (ag) {
       sm = contatoSecoMolhado(r.p, NX_C, NY_C, { dx: g.dx, h0: Math.max(bo.lamina, 0.01), hcrit: AGUA_PENDULO.hcrit_mm,
         T: peg.comprimento_mm / (bo.v / 3.6 * 1000), eta: AGUA_PENDULO.eta_MPa_s });
-      Object.assign(b.resumo, { vp: ag.vp, f_agua: ag.f, fracao_seca: sm.fracao_seca });
+      // Na posição s da pegada (tempo s·T desde a entrada) a mancha está seca se s·T ≥ t_s, ou seja, se seco ≥ 1 − s.
+      // Vazios selados (Persson): regiões sem contato cercadas de contato, que não chegam à borda do recorte.
+      const limiar = 1 - bo.pos, parede = Float64Array.from(r.p, (v) => (v > 0 ? 1 : 0)), sel = classificarAgua(parede, NX_C, NY_C, 0.5);
+      let secasPos = 0, vazios = 0, selados = 0;
+      for (let q = 0; q < g.n; q++) {
+        if (r.p[q] > 0) { if (sm.seco[q] > 0 && sm.seco[q] >= limiar) secasPos++; }
+        else { vazios++; if (sel[q] === PRESA) selados++; }
+      }
+      sm.limiar = limiar; sm.selado = sel;
+      Object.assign(b.resumo, { vp: ag.vp, f_agua: ag.f, fracao_seca: sm.fracao_seca, fracao_seca_pos: secasPos / g.n,
+        fracao_selada: vazios ? selados / vazios : 0, T_ms: peg.comprimento_mm / (bo.v / 3.6 * 1000) * 1000 });
     }
 
     // 3D: pavimento com o contato (ou a face da borracha). No sólido, p e u são interpolados da malha do contato.
@@ -129,9 +141,13 @@ registrarAba({
       if (pv > 1e-9 && sm) {                                               // com água: seco (pressão) × ainda molhado
         const ix = i % sup.nx, jy = (i - ix) / sup.nx, q = Math.min(NY_C - 1, Math.floor(jy * NY_C / sup.ny)) * NX_C + Math.min(NX_C - 1, Math.floor(ix * NX_C / sup.nx));
         mostrado[i] = z[i];
-        if (sm.seco[q] >= 0.5) corPressao(pv / pmax, rgb, o); else { rgb[o] = COR_MOLHADO[0]; rgb[o + 1] = COR_MOLHADO[1]; rgb[o + 2] = COR_MOLHADO[2]; }
+        if (sm.seco[q] > 0 && sm.seco[q] >= sm.limiar) corPressao(pv / pmax, rgb, o); else { rgb[o] = COR_MOLHADO[0]; rgb[o + 1] = COR_MOLHADO[1]; rgb[o + 2] = COR_MOLHADO[2]; }
       } else if (pv > 1e-9) { mostrado[i] = z[i]; corPressao(pv / pmax, rgb, o); }
-      else if (sm && !face) { mostrado[i] = z[i]; rgb[o] = COR_AGUA[1][0]; rgb[o + 1] = COR_AGUA[1][1]; rgb[o + 2] = COR_AGUA[1][2]; }
+      else if (sm && !face) {                                              // água nos vazios: escoa (azul) × selada (roxo)
+        const ix = i % sup.nx, jy = (i - ix) / sup.nx, q = Math.min(NY_C - 1, Math.floor(jy * NY_C / sup.ny)) * NX_C + Math.min(NX_C - 1, Math.floor(ix * NX_C / sup.nx));
+        const cor = COR_AGUA[sm.selado[q] === PRESA ? 2 : 1];
+        mostrado[i] = z[i]; rgb[o] = cor[0]; rgb[o + 1] = cor[1]; rgb[o + 2] = cor[2];
+      }
       else if (face) {
         mostrado[i] = pF ? Math.max(r.c + uF[i], z[i]) : r.c;
         rgb[o] = COR_BORRACHA[0]; rgb[o + 1] = COR_BORRACHA[1]; rgb[o + 2] = COR_BORRACHA[2];
@@ -165,7 +181,8 @@ registrarAba({
     for (let i = 0; i < NX_C; i++) borda[i] = r.u ? r.c + r.u[lin + i] : r.c;
     desenharCorte(el("tela-corte"), {
       dx_mm: g.dx, z: g.z.subarray(lin, lin + NX_C), borda, p: r.p.subarray(lin, lin + NX_C), pEscala: pmax, E_MPa: bo.E,
-      agua: !!sm, seco: sm ? sm.seco.subarray(lin, lin + NX_C) : null,
+      agua: !!sm, seco: sm ? sm.seco.subarray(lin, lin + NX_C) : null, limiar: sm ? sm.limiar : 0.5,
+      selado: sm ? sm.selado.subarray(lin, lin + NX_C) : null, corSelada: "rgb(" + COR_AGUA[2].map((v) => Math.round(v * 255)).join(",") + ")",
       textos: {
         escala: t("borracha_corte_escala", { v: "{v}" }), borracha: t("borracha_corte_borracha", { e: num(bo.E, bo.E < 10 ? 1 : 0) }),
         pavimento: t("borracha_corte_pavimento"),
@@ -194,6 +211,9 @@ registrarAba({
     el("borracha-agua-grafico").hidden = !bo.agua;
     el("borracha-lamina").value = bo.lamina; el("borracha-lamina-valor").textContent = num(bo.lamina, 1) + " mm";
     el("borracha-vel").value = bo.v; el("borracha-vel-valor").textContent = num(bo.v, 0) + " km/h";
+    el("borracha-pos").value = bo.pos;
+    el("borracha-pos-valor").textContent = num(bo.pos * 100, 0) + " %" + (rA0() && isFinite(rA0().T_ms) ? " · " + num(bo.pos * rA0().T_ms, 1) + " ms" : "");
+    el("borracha-passar").textContent = t(passagem.ativa ? "agua_pausar" : "borracha_passar");
     el("borracha-sulco").value = bo.sulco; el("borracha-sulco-valor").textContent = num(bo.sulco, 1) + " mm";
     el("borracha-agua-fora").hidden = !(bo.agua && bo.pressao > 0.35);
     el("legenda-molhado").hidden = !(bo.agua && estado.aba === "borracha" && visoes.A);
@@ -211,7 +231,11 @@ registrarAba({
       linha(tb, t("borracha_r_agua_carga"), r((x) => x.f_agua * 100, 0), "%");
     }
     linha(tb, t("borracha_r_area") + " " + t("borracha_r_malha", { d: num(estado.A.borracha.grade.dx, 2) }), r((x) => x.fracao_contato * 100, 1), "%");
-    if (bo.agua) linha(tb, t("borracha_r_area_seca"), r((x) => x.fracao_seca * 100, 1), "%");
+    if (bo.agua) {
+      linha(tb, t("borracha_r_area_seca"), r((x) => x.fracao_seca * 100, 1), "%");
+      linha(tb, t("borracha_r_seca_pos", { p: num(bo.pos * 100, 0) }), r((x) => x.fracao_seca_pos * 100, 1), "%");
+      linha(tb, t("borracha_r_selada"), r((x) => x.fracao_selada * 100, 1), "%");
+    }
     linha(tb, t("borracha_r_area_cm2"), r((x) => x.area_real_cm2, 1), "cm²");
     if (bo.modelo === "solido") linha(tb, t("borracha_r_winkler"), r((x) => x.winkler_fracao * 100, 1), "%");
     linha(tb, t("borracha_r_p_contato"), r((x) => x.pressao_media_no_contato_MPa, 2), "MPa");
@@ -242,6 +266,13 @@ registrarAba({
     el("borracha-lamina").addEventListener("input", (ev) => { bo.lamina = Number(ev.target.value); renderizar(); });
     el("borracha-vel").addEventListener("input", (ev) => { bo.v = Number(ev.target.value); renderizar(); });
     el("borracha-sulco").addEventListener("input", (ev) => { bo.sulco = Number(ev.target.value); renderizar(); });
+    el("borracha-pos").addEventListener("input", (ev) => { passagem.parar(); bo.pos = Number(ev.target.value); renderizar(); });
+    el("borracha-passar").addEventListener("click", () => {
+      if (passagem.ativa) { passagem.parar(); atualizarTextos(); return; }
+      if (bo.pos >= 1 - 1e-6) bo.pos = 0;                         // já na saída: recomeça da entrada
+      passagem.iniciar(bo.pos, 1, DURACAO_PASSAGEM_S * (1 - bo.pos), (v) => { bo.pos = v; renderizar(); });
+      atualizarTextos();
+    });
     el("borracha-carga").addEventListener("click", () => {
       if (carga.ativa) { carga.parar(); atualizarTextos(); return; }
       livre();
@@ -270,8 +301,9 @@ registrarAba({
     if (isFinite(v("lamina"))) bo.lamina = Math.min(Math.max(v("lamina"), 0.1), 10);
     if (isFinite(v("vel"))) bo.v = Math.min(Math.max(v("vel"), 0), 160);
     if (isFinite(v("sulco"))) bo.sulco = Math.min(Math.max(v("sulco"), 0), 10);
+    if (isFinite(v("pos_pegada"))) bo.pos = Math.min(Math.max(v("pos_pegada"), 0), 1);
   },
-  parar() { carga.parar(); },
+  parar() { carga.parar(); passagem.parar(); },
 });
 
 // Contato real e seco × velocidade (0 → 160 km/h) para os pavimentos mostrados. Usa o modelo de molas, que é instantâneo

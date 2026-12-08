@@ -127,6 +127,62 @@ function desenharPercurso(cv, d) {
   ctx.textAlign = "right"; ctx.fillText(d.textos.x, W - 4, H - mB + 4); ctx.textBaseline = "alphabetic";
 }
 
+// Filme espremido: espessura h(t) de cada mancha sob a sapata (linha fina, do tempo 0 até T) e o trecho onde a mancha
+// está agora (grosso: azul = ainda molhado, cor da pressão = já seco). Eixo y em escala log, de h0 até abaixo de h_crit.
+// d: { manchas: [{ b, pm, t0, t1 }], T_s, h0, hcrit, eta, textos: { x, y, hcrit, seco, molhado, resumo } }
+function desenharFilme(cv, d) {
+  const q = preparar2D(cv);
+  if (!q) return;
+  const { ctx, W, H } = q, K = coresDoTema(), mE = 40, mD = 10, mT = 50, mB = 24, ms = d.manchas;
+  const yTopo = Math.log10(d.h0 * 1.4), yBase = Math.log10(d.hcrit / 3);
+  const X = (t) => mE + t / d.T_s * (W - mE - mD), Y = (h) => mT + (yTopo - Math.log10(Math.max(h, d.hcrit / 3))) / (yTopo - yBase) * (H - mT - mB);
+  const h = (m, t) => (t > 0 ? 1 / Math.sqrt(1 / (d.h0 * d.h0) + 2 * m.pm * t / (d.eta * m.b * m.b)) : d.h0);
+  ctx.strokeStyle = K.borda; ctx.lineWidth = 1; ctx.strokeRect(mE + 0.5, mT + 0.5, W - mE - mD, H - mT - mB);
+  // linha da microtextura: abaixo dela as asperezas furam o filme e o contato seca
+  ctx.strokeStyle = K.texto; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(mE, Y(d.hcrit)); ctx.lineTo(W - mD, Y(d.hcrit)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = K.texto; ctx.textAlign = "right"; ctx.fillText(d.textos.hcrit, W - mD - 4, Y(d.hcrit) - 4);
+  const passo = Math.max(1, Math.ceil(ms.length / 80)), N = 40;            // no máximo ~80 curvas
+  ctx.globalAlpha = 0.18; ctx.strokeStyle = K.suave; ctx.lineWidth = 1;
+  for (let k = 0; k < ms.length; k += passo) {
+    ctx.beginPath();
+    for (let s = 0; s <= N; s++) { const t = d.T_s * s / N; ctx[s ? "lineTo" : "moveTo"](X(t), Y(h(ms[k], t))); }
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1; ctx.lineWidth = 3; ctx.lineCap = "round";
+  let celulas = 0, secas = 0;
+  for (const m of ms) {
+    const n = Math.max(2, Math.round((m.t1 - m.t0) / d.T_s * N));
+    for (let s = 0; s < n; s++) {
+      const ta = m.t0 + (m.t1 - m.t0) * s / n, tb = m.t0 + (m.t1 - m.t0) * (s + 1) / n, seco = h(m, tb) <= d.hcrit;
+      ctx.strokeStyle = seco ? rgbPressao(0.75) : K.agua;
+      ctx.beginPath(); ctx.moveTo(X(ta), Y(h(m, ta))); ctx.lineTo(X(tb), Y(h(m, tb))); ctx.stroke();
+    }
+    for (let s = 0; s < 8; s++) { const t = m.t0 + (m.t1 - m.t0) * (s + 0.5) / 8; celulas += m.b; if (h(m, t) <= d.hcrit) secas += m.b; }   // peso: largura
+  }
+  ctx.lineCap = "butt";
+  // eixos
+  ctx.fillStyle = K.suave; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const um of [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500]) {
+    const v = um / 1000;
+    if (v < d.hcrit / 3 || v > d.h0 * 1.4) continue;
+    ctx.fillText(String(um), mE - 4, Y(v));
+  }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  const Tms = d.T_s * 1000, dt = Tms > 4 ? 1 : 0.5;
+  ctx.font = "10.5px Montserrat, system-ui, sans-serif";
+  const wx = ctx.measureText(d.textos.x).width;
+  for (let tm = 0; tm <= Tms + 1e-9; tm += dt) if (X(tm / 1000) < W - mD - wx - 16) ctx.fillText(num(tm, dt < 1 ? 1 : 0), X(tm / 1000), H - mB + 4);
+  ctx.textAlign = "right"; ctx.fillText(d.textos.x, W - mD, H - mB + 4); ctx.textBaseline = "alphabetic";
+  ctx.textAlign = "left"; ctx.fillStyle = K.suave; ctx.fillText(d.textos.y, 4, mT - 6);
+  // legenda e resumo
+  let x = 4; const y = 14;
+  for (const [txt, cor] of [[d.textos.molhado, K.agua], [d.textos.seco, rgbPressao(0.75)]]) {
+    ctx.fillStyle = cor; ctx.fillRect(x, y - 9, 9, 9); x += 13; ctx.fillStyle = K.texto; ctx.fillText(txt, x, y); x += ctx.measureText(txt).width + 12;
+  }
+  ctx.fillStyle = K.suave;
+  ctx.fillText(d.textos.resumo.replace("{n}", String(ms.length)).replace("{p}", num(celulas > 0 ? secas / celulas * 100 : 0, 0)), 4, y + 14);
+}
+
 // d: { pontos: [{x, y|null, nome, atual, outro}], ajuste: {a, b, prev…}|null, textos: { x, y, calculando, ajuste } }
 function desenharDispersao(cv, d) {
   const q = preparar2D(cv);
@@ -134,7 +190,7 @@ function desenharDispersao(cv, d) {
   const { ctx, W, H } = q, K = coresDoTema(), mE = 34, mD = 12, mT = 30, mB = 30;
   const pts = d.pontos;
   if (!pts.length) { ctx.fillStyle = K.suave; ctx.fillText(d.textos.calculando, mE, H / 2); return; }
-  const xs = pts.map((p) => p.x), ys = pts.filter((p) => p.y !== null).map((p) => p.y);
+  const xs = pts.map((p) => p.x), ys = pts.filter((p) => p.y !== null).flatMap((p) => [p.y, p.ymin ?? p.y, p.ymax ?? p.y]);
   let x0 = Math.min(...xs), x1 = Math.max(...xs); const dxr = (x1 - x0) || 1; x0 -= 0.08 * dxr; x1 += 0.08 * dxr;
   const y0 = Math.floor((Math.min(...ys) - 4) / 10) * 10, y1 = Math.ceil((Math.max(...ys) + 4) / 10) * 10;
   const X = (v) => mE + (v - x0) / (x1 - x0) * (W - mE - mD), Y = (v) => mT + (y1 - v) / (y1 - y0) * (H - mT - mB);
@@ -145,6 +201,13 @@ function desenharDispersao(cv, d) {
     ctx.moveTo(X(x0), Y(d.ajuste.a + d.ajuste.b * x0)); ctx.lineTo(X(x1), Y(d.ajuste.a + d.ajuste.b * x1)); ctx.stroke(); ctx.setLineDash([]);
   }
   ctx.textBaseline = "alphabetic"; ctx.font = "10.5px Montserrat, system-ui, sans-serif";
+  for (const p of pts) {                                            // faixa do SRT no trecho (mínimo–máximo dos pontos de medição)
+    if (p.y === null || !(p.ymax > p.ymin)) continue;
+    ctx.strokeStyle = p.atual ? K.destaque : p.outro ? K.pressao : K.suave; ctx.lineWidth = 1; ctx.globalAlpha = p.atual || p.outro ? 0.9 : 0.55;
+    ctx.beginPath(); ctx.moveTo(X(p.x), Y(p.ymin)); ctx.lineTo(X(p.x), Y(p.ymax));
+    ctx.moveTo(X(p.x) - 2.5, Y(p.ymin)); ctx.lineTo(X(p.x) + 2.5, Y(p.ymin)); ctx.moveTo(X(p.x) - 2.5, Y(p.ymax)); ctx.lineTo(X(p.x) + 2.5, Y(p.ymax));
+    ctx.stroke(); ctx.globalAlpha = 1;
+  }
   for (const p of pts) {
     const cor = p.atual ? K.destaque : p.outro ? K.pressao : K.texto, y = p.y !== null ? p.y : (d.ajuste ? d.ajuste.a + d.ajuste.b * p.x : null);
     if (y === null) continue;

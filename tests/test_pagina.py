@@ -211,6 +211,35 @@ def test_pendulo_molhado_mostra_contato_seco(pagina):
     assert 0 <= seco <= contato
 
 
+def test_agua_perfil_aparece_e_some(pagina):
+    com = abrir(pagina, "lang=en&aba=agua&sup=8&perfil=1&perfil_pos=0.3&comparar=12")
+    assert re.search(r'id="faixa-perfil-agua"(?![^>]*hidden)', com)
+    assert re.search(r'id="agua-perfil-nota"(?![^>]*hidden)', com)
+    sem = abrir(pagina, "lang=en&aba=agua&sup=8")
+    assert re.search(r'id="faixa-perfil-agua"[^>]*hidden', sem)
+    sob = abrir(pagina, "lang=en&aba=agua&sup=8&perfil=1&modo=aquaplanagem")             # só nos modos nível e retida
+    assert re.search(r'id="faixa-perfil-agua"[^>]*hidden', sob)
+
+
+def test_pendulo_molhado_mostra_o_filme_espremido(pagina):
+    dom = abrir(pagina, "lang=en&aba=pendulo&sup=8&agua_p=1", tempo_ms=30000)
+    faixa = re.search(r'<div class="([^"]*)"[^>]*id="faixa-pendulo"', dom)
+    assert re.search(r'id="quadro-filme"(?![^>]*hidden)', dom) and faixa and "quatro" in faixa.group(1).split()
+    seco = abrir(pagina, "lang=en&aba=pendulo&sup=8", tempo_ms=15000)
+    assert re.search(r'id="quadro-filme"[^>]*hidden', seco)
+
+
+def test_borracha_molhada_posicao_na_pegada_e_selamento(pagina):
+    valores = {}
+    for s in (0, 0.3, 1):
+        dom = abrir(pagina, f"lang=en&aba=borracha&sup=3&molhado=1&pressao=0.8&modelo=winkler&pos_pegada={s}", tempo_ms=15000)
+        valores[s] = numero(valor_da_linha(dom, "tabela-borracha", "Dry contact at")[0])
+        contato = numero(valor_da_linha(dom, "tabela-borracha", "Real contact, share")[0])
+        selado = numero(valor_da_linha(dom, "tabela-borracha", "Void sealed by the rubber")[0])
+        assert 0 <= selado <= 100
+    assert valores[0] == 0 and valores[0] <= valores[0.3] <= valores[1] <= contato
+
+
 def test_aquaplanagem_dos_dois_pavimentos(pagina):
     dom = abrir(pagina, "lang=en&aba=agua&modo=aquaplanagem&sup=8&comparar=12&vel=95")
     pa, iso = (numero(v) for v in valor_da_linha(dom, "tabela-agua", "Hydroplaning onset"))

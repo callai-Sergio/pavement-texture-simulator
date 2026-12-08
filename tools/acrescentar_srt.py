@@ -10,9 +10,10 @@ Os trechos da tabela não têm o mesmo nome que os das medições de textura; a 
   - um trecho da tabela liga-se a no máximo um trecho de textura (os pares exatos são feitos primeiro).
 Superfície sem par fica sem SRT (a página diz "sem medição").
 
-O pacote recebe, por superfície, só a média do SRT do trecho (todos os pontos de medição), arredondada para inteiro.
-O valor de cada ponto não vai: com o tipo e os valores por ponto, a linha da tabela de origem (que é pública e tem
-estado e data) seria achada com facilidade. Nada da tabela que identifique o trecho (estado, data, número) é copiado.
+O pacote recebe, por superfície, a média, o mínimo e o máximo do SRT do trecho (todos os pontos de medição),
+arredondados para inteiro (decisão de 08/12/2026: o gráfico mostra a faixa, não só a média). O valor de cada ponto
+não vai: com o tipo e os valores por ponto, a linha da tabela de origem (que é pública e tem estado e data) seria
+achada com facilidade. Nada da tabela que identifique o trecho (estado, data, número) é copiado.
 
     python tools/acrescentar_srt.py dados/superficies_publicas.json \
         --chave ../dados/chave_anonimizacao_PRIVADA.csv --srt ../dados/<tabela_srt>.csv
@@ -77,15 +78,15 @@ def ligar(chave: list[dict], tabela: list[dict]) -> dict[str, str]:
 
 
 def acrescentar(publico: dict, chave: list[dict], tabela: list[dict]) -> dict:
-    """Devolve uma cópia do pacote com 'srt' em cada superfície ({'media': int} ou None)."""
+    """Devolve uma cópia do pacote com 'srt' em cada superfície ({'media', 'min', 'max'}: int, ou None)."""
     road = ligar(chave, tabela)
     novo = json.loads(json.dumps(publico))
     for s in novo["superficies"]:
         rid = road.get(s["nome"])
         linhas = [r for r in tabela if r["Road ID"] == rid and r["SRT"].strip()]
         valores = [float(r["SRT"]) for r in linhas]
-        s["srt"] = {"media": round(sum(valores) / len(valores))} if valores else None
-    novo["srt_fonte"] = "pêndulo SRT, média do trecho, arredondada para inteiro"
+        s["srt"] = {"media": round(sum(valores) / len(valores)), "min": round(min(valores)), "max": round(max(valores))} if valores else None
+    novo["srt_fonte"] = "pêndulo SRT do trecho (todos os pontos de medição): média, mínimo e máximo, arredondados para inteiro"
     return novo
 
 

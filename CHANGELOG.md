@@ -7,6 +7,48 @@ O número da versão é o `versionName` do app; o `versionCode` sobe a cada APK 
 Nenhum modelo está validado contra medição de campo (nível C do white paper). Os dois modelos de atrito comparados
 com o SRT medido (pêndulo e Persson) **não** o preveem.
 
+## Próxima versão (branch `feat/sapata-zener-fracionario`)
+
+**Tutorial** (botão "? Tutorial" no cabeçalho)
+- Janela com um tutorial curto em PT/EN/DE: o que é o simulador, de onde vêm os dados (medição, recorte, parâmetros
+  oficiais, SRT), o topo da página, cada aba, o painel lateral e um glossário (MPD, Abbott, g-factor, Sq, C(q), Hurst,
+  filtros S/L, SRT, IFI, histerese, aquaplanagem). Abre na seção da aba atual; `&tutorial` abre a página com ele.
+  O número de pavimentos e o gêmeo IAAFT vêm da própria página (a demo do site mostra 4 e só o gaussiano).
+
+**Cores das duas superfícies** (comparação)
+- A superfície A fica em azul e a B em vinho (`--serie-b`), no 3D (moldura e etiqueta do nome) e em todos os gráficos
+  com as duas (Abbott, filtros, atrito, borracha, água, séries, IFI, dispersão SRT). O laranja volta a ser só pressão.
+  O mapa de cores das alturas não muda.
+
+**Água no perfil e no contato** (branch `feat/agua-perfil-contato`; só visualização, o cálculo de atrito não muda)
+- Água: caixa "Mostrar perfil (corte)" abre um corte 2D na linha escolhida (marcada em laranja no 3D), com a água até o
+  nível (azul = liga à borda, roxo = presa) e a linha do nível; sobe junto com o botão Chuva; também no modo retida e
+  na comparação (`perfil=1`, `perfil_pos`).
+- Pêndulo molhado: no 3D, o contato que ainda tem filme fica azul-claro; gráfico novo "Filme espremido (Moore)" com
+  h(t) de cada mancha sob a sapata e a linha da microtextura.
+- Borracha molhada: "Posição na pegada" (entrada → saída) com animação: as manchas secam quando t ≥ t_s (zonas de
+  Moore; a posição 50 % é a vista antiga). Vazios cercados de contato que não chegam à borda do recorte aparecem em roxo
+  como água selada (Persson), com a linha "Vazio selado pela borracha" (`pos_pegada`).
+- Pêndulo, gráfico SRT medido × modelo: cada trecho ganha a barra mínimo–máximo do SRT dos 5 pontos de medição (o
+  pacote passa a ter `srt.min` e `srt.max`, além da média; os valores por ponto continuam fora).
+
+**Borracha da sapata: Zener fracionário calibrado na tabela inteira da norma**
+- A EN 13036-4 dá a resiliência Lüpke de 0 a 40 °C (43–49 / 58–65 / 66–73 / 71–77 / 74–79 %). Pela WLF universal
+  (Tg suposta, padrão −55 °C) essa tabela vira tan δ de cerca de 3 Hz a 650 Hz a 20 °C. O modelo novo,
+  E* = E0 + (E∞ − E0)·z/(1 + z), z = (iωτ0)^α, com E0 de Gent e E∞ = 4,3 GPa (plateau vítreo do DMA de uma sapata em
+  Xiao et al. 2023), ajusta α e τ0 aos cinco pontos (erro RMS de 9 % no padrão). Para o pêndulo e o atrito por espectro
+  ele vira uma série de Prony de 24 termos (erro < 0,1 %).
+- O Zener de um ramo (E∞/E0 = 10 suposto) não reproduzia a tabela: dava tan δ ≈ 1,4 a 0 °C, onde a norma pede ≈ 0,25.
+  Fica como opção de comparação (`visco=zener`).
+- A 2,9 kHz: tan δ 0,68 → 0,27 e E′ 17,9 → 6,9 MPa (Xiao et al.: ≈ 0,32 e 11 MPa).
+- Pêndulo nos 15 pavimentos com SRT: μ_h médio 0,286 → 0,075; r (μ_h) −0,45 → −0,30, erro LOO 9,4 → 10,4; fração de
+  contato r 0,47 → 0,55, erro LOO 10,4 → 9,9. Atrito por espectro: μ 0,6–2,2 → 0,28–1,26; r −0,37 → −0,34. Nenhum
+  dos dois prevê o SRT (erro LOO ≈ desvio do SRT, 9,9).
+- Página: o slider "E∞/E0" vira "Tg (suposto)" (o E∞/E0 só aparece no Zener de um ramo); painel com o ajuste às cinco
+  temperaturas da norma e a referência de Xiao et al.; endereço `&visco=frac|zener|kv &tg=<°C>`. Monte Carlo sorteia
+  também Tg (−70 a −40 °C).
+- O pêndulo fica cerca de 2 vezes mais lento (24 braços de Maxwell em vez de 1).
+
 ## 1.6 — 2026-11-20 (tag `v1.6`, versionCode 7)
 
 PR #12.

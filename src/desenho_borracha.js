@@ -18,7 +18,7 @@ function coresDoTema() {
   const cs = getComputedStyle(document.documentElement), v = (n) => cs.getPropertyValue(n).trim();
   const escuro = matchMedia("(prefers-color-scheme: dark)").matches;
   return {
-    texto: v("--texto"), suave: v("--suave"), destaque: v("--serie"), borda: v("--borda"), cartao: v("--cartao"), pressao: v("--pressao"), agua: v("--agua"),
+    texto: v("--texto"), suave: v("--suave"), destaque: v("--serie"), serieB: v("--serie-b"), borda: v("--borda"), cartao: v("--cartao"), pressao: v("--pressao"), agua: v("--agua"),
     // Ilustrações na paleta da marca (petróleo, ardósia, beges); no escuro, tons derivados do petróleo.
     pneu: escuro ? "#8a9a9b" : "#2b3d41", borracha: escuro ? "#6d7f80" : "#566768",
     pavimento: escuro ? "#415559" : "#cdc8ba", pegada: escuro ? "#223135" : "#f4f3ef",
@@ -106,12 +106,22 @@ function desenharCorte(cv, d) {
     ctx.moveTo(X(0), Y(Math.max(d.borda[0], d.z[0])));
     for (let i = 1; i < n; i++) ctx.lineTo(X(i), Y(Math.max(d.borda[i], d.z[i])));
     for (let i = n - 1; i >= 0; i--) ctx.lineTo(X(i), Y(d.z[i]));
-    ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.closePath(); ctx.fill();
+    if (d.selado) {                                      // vazios selados pela borracha (não chegam à borda do recorte)
+      ctx.fillStyle = d.corSelada; ctx.globalAlpha = 0.85; ctx.beginPath();
+      for (let i = 0; i + 1 < n; i++) {
+        if (d.selado[i] !== 2 || d.selado[i + 1] !== 2) continue;
+        ctx.moveTo(X(i), Y(Math.max(d.borda[i], d.z[i]))); ctx.lineTo(X(i + 1) + 0.5, Y(Math.max(d.borda[i + 1], d.z[i + 1])));
+        ctx.lineTo(X(i + 1) + 0.5, Y(d.z[i + 1])); ctx.lineTo(X(i), Y(d.z[i])); ctx.closePath();
+      }
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   }
   ctx.lineWidth = 3; ctx.lineCap = "round";
   for (let i = 0; i + 1 < n; i++) {
     if (d.p[i] <= 0) continue;
-    ctx.strokeStyle = d.agua && d.seco && d.seco[i] < 0.5 ? "rgb(140,204,247)" : rgbPressao(d.p[i] / d.pEscala);
+    ctx.strokeStyle = d.agua && d.seco && (d.seco[i] <= 0 || d.seco[i] < (d.limiar === undefined ? 0.5 : d.limiar)) ? "rgb(140,204,247)" : rgbPressao(d.p[i] / d.pEscala);
     ctx.beginPath(); ctx.moveTo(X(i), Y(d.z[i])); ctx.lineTo(X(i + 1), Y(d.z[i + 1])); ctx.stroke();
   }
   ctx.lineCap = "butt";

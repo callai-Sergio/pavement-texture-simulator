@@ -23,6 +23,7 @@
     <button id="trocar" type="button" hidden>⇄</button>
   </label>
   <div class="idiomas" id="idiomas" role="group"></div>
+  <button id="tutorial-abrir" class="botao-tutorial" type="button"><span aria-hidden="true">?</span> <span data-t="tutorial_botao"></span></button>
 </header>
 
 <nav class="abas" id="abas" role="tablist"></nav>
@@ -541,6 +542,17 @@
     </div>
   </aside>
 </main>
+
+<dialog id="tutorial" class="tutorial" aria-labelledby="tutorial-titulo">
+  <div class="tutorial-caixa">
+    <div class="tutorial-topo">
+      <h2 id="tutorial-titulo"></h2>
+      <button id="tutorial-fechar" type="button">✕</button>
+    </div>
+    <nav class="tutorial-indice" id="tutorial-indice"></nav>
+    <div class="tutorial-corpo" id="tutorial-corpo"></div>
+  </div>
+</dialog>
 
 <footer>
   <span id="rodape"></span>

@@ -9,6 +9,12 @@ com o SRT medido (pêndulo e Persson) **não** o preveem.
 
 ## Próxima versão (branch `feat/sapata-zener-fracionario`)
 
+**Tutorial** (botão "? Tutorial" no cabeçalho)
+- Janela com um tutorial curto em PT/EN/DE: o que é o simulador, de onde vêm os dados (medição, recorte, parâmetros
+  oficiais, SRT), o topo da página, cada aba, o painel lateral e um glossário (MPD, Abbott, g-factor, Sq, C(q), Hurst,
+  filtros S/L, SRT, IFI, histerese, aquaplanagem). Abre na seção da aba atual; `&tutorial` abre a página com ele.
+  O número de pavimentos e o gêmeo IAAFT vêm da própria página (a demo do site mostra 4 e só o gaussiano).
+
 **Cores das duas superfícies** (comparação)
 - A superfície A fica em azul e a B em vinho (`--serie-b`), no 3D (moldura e etiqueta do nome) e em todos os gráficos
   com as duas (Abbott, filtros, atrito, borracha, água, séries, IFI, dispersão SRT). O laranja volta a ser só pressão.

@@ -226,3 +226,29 @@ footer a { color: inherit; }
   select, button { min-height: 36px; }
   input[type=range] { height: 28px; }
 }
+
+/* Tutorial: botão "?" no cabeçalho e janela por cima da página. */
+.botao-tutorial { font-weight: 600; font-size: 13px; padding: 5px 12px; }
+.botao-tutorial span[aria-hidden] { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 2px;
+  border-radius: 50%; background: var(--ativo); color: var(--sobre-ativo); font-size: 12px; font-weight: 700; }
+.tutorial { padding: 0; border: 1px solid var(--borda); border-radius: var(--raio-cartao); background: var(--cartao); color: var(--texto);
+  width: min(760px, calc(100vw - 24px)); max-height: calc(100vh - 48px); overflow: hidden; }
+.tutorial::backdrop { background: rgba(43, 61, 65, .55); }
+.tutorial-caixa { display: flex; flex-direction: column; max-height: calc(100vh - 48px); }
+.tutorial-topo { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 24px 10px; }
+.tutorial-topo h2 { font-size: 24px; }
+.tutorial-topo button { padding: 4px 10px; line-height: 1.2; }
+.tutorial-indice { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 0 24px 12px; border-bottom: 1px solid var(--borda); font-size: 12.5px; }
+.tutorial-indice a { color: var(--suave); text-decoration: underline; text-underline-offset: 2px; }
+.tutorial-indice a:hover { color: var(--texto); }
+.tutorial-corpo { overflow-y: auto; padding: 0 24px 20px; }
+.tutorial-corpo h3 { margin: 20px 0 6px; color: var(--titulo); }
+.tutorial-corpo dl { margin: 0; }
+.tutorial-corpo dt { font-weight: 600; margin-top: 8px; }
+.tutorial-corpo dd { margin: 2px 0 0; color: var(--texto); }
+.tutorial-corpo .sub { margin-top: 20px; color: var(--suave); }
+.tutorial-corpo a { color: inherit; }
+@media (max-width: 700px) {
+  .tutorial-topo, .tutorial-indice, .tutorial-corpo { padding-left: 14px; padding-right: 14px; }
+  .tutorial-topo h2 { font-size: 20px; }
+}

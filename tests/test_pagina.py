@@ -360,3 +360,16 @@ def test_gemeo_sintetico_e_psi(pagina):
     assert re.search(r'<optgroup[^>]*id="grupo-sintetica"[^>]*label="Same spectrum', dom)
     borr = abrir(pagina, "lang=en&aba=borracha&sup=8")
     assert re.search(r'id="borracha-pressao-valor"[^>]*>\d\.\d\d MPa \(\d+ psi\)<', borr)
+
+
+@pytest.mark.parametrize("lang,titulo", [("pt", "Como usar o simulador"), ("en", "How to use the simulator"), ("de", "So funktioniert der Simulator")])
+def test_tutorial_abre_no_idioma(pagina, lang, titulo):
+    """&tutorial abre a janela do tutorial: título no idioma, uma seção por item de TUTORIAL, marcas trocadas."""
+    dom = abrir(pagina, f"lang={lang}&aba=pendulo&tutorial")
+    janela = re.search(r'<dialog id="tutorial"[^>]*>(.*?)</dialog>', dom, re.S)
+    assert janela and re.search(r'<dialog id="tutorial"[^>]*\sopen', dom)
+    assert titulo in janela.group(1)
+    assert len(re.findall(r'<section id="tutorial-', janela.group(1))) == 12
+    assert "{" not in re.sub(r"<[^>]+>", "", janela.group(1))
+    n = len(json.loads(PACOTE.read_text(encoding="utf-8"))["superficies"])
+    assert f" {n} " in janela.group(1)

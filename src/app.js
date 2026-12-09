@@ -1,5 +1,6 @@
 // app.js – página: seletor de pavimento, comparação lado a lado, abas, idiomas e painel comum.
 // Endereço: ?lang=pt|en|de &aba=superficie|agua|borracha|filtros|pendulo &sup=<índice> &comparar=<índice>|S2|S3 (gêmeo sintético de sup)
+//           &tutorial (abre com o tutorial)
 //           (cada aba lê os seus próprios parâmetros: ver o cabeçalho de aba_*.js)
 "use strict";
 
@@ -201,6 +202,7 @@ function iniciar() {
   atualizarAbasVisiveis();
   mostrarSuperficies(indice("sup") || 0, TIPOS_SINTETICOS.includes(args.get("comparar")) ? args.get("comparar") : indice("comparar"), { agua: args.has("nivel") ? Number(args.get("nivel")) : undefined });
   if (visoes.A) visoes.A.desenhar();
+  if (args.has("tutorial")) abrirTutorial();          // &tutorial: abre já com o tutorial
   document.body.dataset.estado = visoes.A ? "ok" : "sem-webgl";
   // Os gráficos (canvas) só usam a fonte da marca depois de carregada: redesenha uma vez quando ela chegar.
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (document.body.dataset.estado !== "erro") renderizar(); });

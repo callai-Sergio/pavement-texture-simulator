@@ -8,6 +8,8 @@
   --texto: #2b3d41; --suave: #566768; --borda: #dcd7c9; --titulo: #ff7300;
   --destaque: #ff7300; --ativo: #2b3d41; --sobre-ativo: #ffffff; --foco: #2b3d41; --palco: #f4f3ef;
   --erro: #b42318; --agua: #3d8be0; --pressao: #e8742a; --serie: #2f6fbf;
+  /* Comparação: cor de cada pavimento (A = --serie, B = --serie-b), no 3D e em todos os gráficos. */
+  --serie-b: #a8336b; --sobre-serie: #ffffff;
   --display: "Bison", "Oswald", "Arial Narrow", sans-serif; --sans: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
   --raio-peca: 12px; --raio-cartao: 16px;
 }
@@ -17,6 +19,7 @@
     --texto: #f4f3ef; --suave: #dcd7c9; --borda: #566768; --titulo: #f4f3ef;
     --ativo: #f4f3ef; --sobre-ativo: #2b3d41; --foco: #ff7300; --palco: #2b3d41;
     --erro: #ff8a80; --agua: #5aa2ee; --pressao: #f58c2b; --serie: #7fb2ee;
+    --serie-b: #ef8fbd; --sobre-serie: #2b3d41;
     color-scheme: dark;
   }
 }
@@ -93,6 +96,11 @@ main { flex: 1; min-height: 0; display: flex; }
   background: var(--cartao); border: 1px solid var(--borda); border-radius: 8px; pointer-events: none;
 }
 .rotulo.a { right: auto; left: calc(50% - 10px); transform: translateX(-100%); }
+/* Na comparação: etiqueta e moldura de cada vista na cor do pavimento (a mesma dos gráficos). */
+.vista3d.dupla .rotulo { background: var(--serie-b); border-color: var(--serie-b); color: var(--sobre-serie); }
+.vista3d.dupla .rotulo.a { background: var(--serie); border-color: var(--serie); }
+.vista3d.dupla #tela3d { outline: 2px solid var(--serie); outline-offset: -2px; }
+.vista3d.dupla #tela3d-b { outline: 2px solid var(--serie-b); outline-offset: -2px; }
 .vista3d:not(.dupla) .rotulo.a { display: none; }
 th { text-align: right; font-weight: 700; font-size: 12px; color: var(--suave); padding: 2px 0 4px 8px; white-space: nowrap; }
 .dica { position: absolute; left: 12px; top: 8px; margin: 0; font-size: 12px; color: var(--suave); pointer-events: none; }
@@ -160,7 +168,7 @@ footer a { color: inherit; }
 /* Na comparação: de qual pavimento é o gráfico. */
 .quadro figcaption[data-de]::after {
   content: attr(data-de); margin-left: 8px; padding: 1px 8px; border-radius: 8px; white-space: nowrap;
-  font: 700 11px/1.5 var(--sans); letter-spacing: .02em; background: var(--ativo); color: var(--sobre-ativo);
+  font: 700 11px/1.5 var(--sans); letter-spacing: .02em; background: var(--serie); color: var(--sobre-serie);
 }
 #trocar { padding: 6px 10px; line-height: 1; }
 .quadro canvas { flex: 1 1 0; height: 0; min-height: 0; width: 100%; display: block; }

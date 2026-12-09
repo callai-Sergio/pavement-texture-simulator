@@ -9,6 +9,11 @@ com o SRT medido (pêndulo e Persson) **não** o preveem.
 
 ## Próxima versão (branch `feat/sapata-zener-fracionario`)
 
+**Cores das duas superfícies** (comparação)
+- A superfície A fica em azul e a B em vinho (`--serie-b`), no 3D (moldura e etiqueta do nome) e em todos os gráficos
+  com as duas (Abbott, filtros, atrito, borracha, água, séries, IFI, dispersão SRT). O laranja volta a ser só pressão.
+  O mapa de cores das alturas não muda.
+
 **Água no perfil e no contato** (branch `feat/agua-perfil-contato`; só visualização, o cálculo de atrito não muda)
 - Água: caixa "Mostrar perfil (corte)" abre um corte 2D na linha escolhida (marcada em laranja no 3D), com a água até o
   nível (azul = liga à borda, roxo = presa) e a linha do nível; sobe junto com o botão Chuva; também no modo retida e

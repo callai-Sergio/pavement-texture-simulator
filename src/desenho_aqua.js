@@ -174,7 +174,7 @@ function desenharPerfilAgua(cv, d) {
     if (p.nivel !== null && isFinite(p.nivel)) {                // linha do nível (modo nível)
       ctx.setLineDash([5, 4]); ctx.strokeStyle = d.cores[1]; ctx.beginPath(); ctx.moveTo(X(0), Y(p.nivel)); ctx.lineTo(X(m - 1), Y(p.nivel)); ctx.stroke(); ctx.setLineDash([]);
     }
-    ctx.textAlign = "left"; ctx.fillStyle = K.texto;
+    ctx.textAlign = "left"; ctx.fillStyle = k > 1 && p.cor ? p.cor : K.texto;     // na comparação, na cor do pavimento
     const partes = [];
     if (k > 1) partes.push(p.nome);
     if (p.nivel !== null && isFinite(p.nivel)) partes.push(d.textos.nivel.replace("{v}", num(p.nivel, 2)));

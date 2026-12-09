@@ -70,7 +70,7 @@ registrarAba({
     const K = coresDoTema(), outros = contextos();
     const serieC = [], serieMu = [];
     outros.forEach((c, i) => {
-      const rc = calcularAtrito(c), Ec = espectrosAtrito(c), cor = i ? K.pressao : K.destaque, nome = nomeDaSuperficie(c.sup);
+      const rc = calcularAtrito(c), Ec = espectrosAtrito(c), cor = i ? K.serieB : K.destaque, nome = nomeDaSuperficie(c.sup);
       const base = Ec.ponto || Ec.seco, esp = rc.inteiro.esp;
       serieC.push({ nome, cor, pontos: base.q.map((q, j) => [q, base.C[j]]) });
       if (a.q1x > 1) serieC.push({ cor, tracejado: true, fino: true, pontos: [1, a.q1x].map((f) => [esp.q_medido * f, esp(esp.q_medido * f)]) });

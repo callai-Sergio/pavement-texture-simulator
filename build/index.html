@@ -17,6 +17,8 @@
   --texto: #2b3d41; --suave: #566768; --borda: #dcd7c9; --titulo: #ff7300;
   --destaque: #ff7300; --ativo: #2b3d41; --sobre-ativo: #ffffff; --foco: #2b3d41; --palco: #f4f3ef;
   --erro: #b42318; --agua: #3d8be0; --pressao: #e8742a; --serie: #2f6fbf;
+  /* Comparação: cor de cada pavimento (A = --serie, B = --serie-b), no 3D e em todos os gráficos. */
+  --serie-b: #a8336b; --sobre-serie: #ffffff;
   --display: "Bison", "Oswald", "Arial Narrow", sans-serif; --sans: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
   --raio-peca: 12px; --raio-cartao: 16px;
 }
@@ -26,6 +28,7 @@
     --texto: #f4f3ef; --suave: #dcd7c9; --borda: #566768; --titulo: #f4f3ef;
     --ativo: #f4f3ef; --sobre-ativo: #2b3d41; --foco: #ff7300; --palco: #2b3d41;
     --erro: #ff8a80; --agua: #5aa2ee; --pressao: #f58c2b; --serie: #7fb2ee;
+    --serie-b: #ef8fbd; --sobre-serie: #2b3d41;
     color-scheme: dark;
   }
 }
@@ -102,6 +105,11 @@ main { flex: 1; min-height: 0; display: flex; }
   background: var(--cartao); border: 1px solid var(--borda); border-radius: 8px; pointer-events: none;
 }
 .rotulo.a { right: auto; left: calc(50% - 10px); transform: translateX(-100%); }
+/* Na comparação: etiqueta e moldura de cada vista na cor do pavimento (a mesma dos gráficos). */
+.vista3d.dupla .rotulo { background: var(--serie-b); border-color: var(--serie-b); color: var(--sobre-serie); }
+.vista3d.dupla .rotulo.a { background: var(--serie); border-color: var(--serie); }
+.vista3d.dupla #tela3d { outline: 2px solid var(--serie); outline-offset: -2px; }
+.vista3d.dupla #tela3d-b { outline: 2px solid var(--serie-b); outline-offset: -2px; }
 .vista3d:not(.dupla) .rotulo.a { display: none; }
 th { text-align: right; font-weight: 700; font-size: 12px; color: var(--suave); padding: 2px 0 4px 8px; white-space: nowrap; }
 .dica { position: absolute; left: 12px; top: 8px; margin: 0; font-size: 12px; color: var(--suave); pointer-events: none; }
@@ -169,7 +177,7 @@ footer a { color: inherit; }
 /* Na comparação: de qual pavimento é o gráfico. */
 .quadro figcaption[data-de]::after {
   content: attr(data-de); margin-left: 8px; padding: 1px 8px; border-radius: 8px; white-space: nowrap;
-  font: 700 11px/1.5 var(--sans); letter-spacing: .02em; background: var(--ativo); color: var(--sobre-ativo);
+  font: 700 11px/1.5 var(--sans); letter-spacing: .02em; background: var(--serie); color: var(--sobre-serie);
 }
 #trocar { padding: 6px 10px; line-height: 1; }
 .quadro canvas { flex: 1 1 0; height: 0; min-height: 0; width: 100%; display: block; }
@@ -3589,7 +3597,7 @@ function coresDoTema() {
   const cs = getComputedStyle(document.documentElement), v = (n) => cs.getPropertyValue(n).trim();
   const escuro = matchMedia("(prefers-color-scheme: dark)").matches;
   return {
-    texto: v("--texto"), suave: v("--suave"), destaque: v("--serie"), borda: v("--borda"), cartao: v("--cartao"), pressao: v("--pressao"), agua: v("--agua"),
+    texto: v("--texto"), suave: v("--suave"), destaque: v("--serie"), serieB: v("--serie-b"), borda: v("--borda"), cartao: v("--cartao"), pressao: v("--pressao"), agua: v("--agua"),
     // Ilustrações na paleta da marca (petróleo, ardósia, beges); no escuro, tons derivados do petróleo.
     pneu: escuro ? "#8a9a9b" : "#2b3d41", borracha: escuro ? "#6d7f80" : "#566768",
     pavimento: escuro ? "#415559" : "#cdc8ba", pegada: escuro ? "#223135" : "#f4f3ef",
@@ -4092,13 +4100,13 @@ function desenharDispersao(cv, d) {
   ctx.textBaseline = "alphabetic"; ctx.font = "10.5px Montserrat, system-ui, sans-serif";
   for (const p of pts) {                                            // faixa do SRT no trecho (mínimo–máximo dos pontos de medição)
     if (p.y === null || !(p.ymax > p.ymin)) continue;
-    ctx.strokeStyle = p.atual ? K.destaque : p.outro ? K.pressao : K.suave; ctx.lineWidth = 1; ctx.globalAlpha = p.atual || p.outro ? 0.9 : 0.55;
+    ctx.strokeStyle = p.atual ? K.destaque : p.outro ? K.serieB : K.suave; ctx.lineWidth = 1; ctx.globalAlpha = p.atual || p.outro ? 0.9 : 0.55;
     ctx.beginPath(); ctx.moveTo(X(p.x), Y(p.ymin)); ctx.lineTo(X(p.x), Y(p.ymax));
     ctx.moveTo(X(p.x) - 2.5, Y(p.ymin)); ctx.lineTo(X(p.x) + 2.5, Y(p.ymin)); ctx.moveTo(X(p.x) - 2.5, Y(p.ymax)); ctx.lineTo(X(p.x) + 2.5, Y(p.ymax));
     ctx.stroke(); ctx.globalAlpha = 1;
   }
   for (const p of pts) {
-    const cor = p.atual ? K.destaque : p.outro ? K.pressao : K.texto, y = p.y !== null ? p.y : (d.ajuste ? d.ajuste.a + d.ajuste.b * p.x : null);
+    const cor = p.atual ? K.destaque : p.outro ? K.serieB : K.texto, y = p.y !== null ? p.y : (d.ajuste ? d.ajuste.a + d.ajuste.b * p.x : null);
     if (y === null) continue;
     ctx.beginPath(); ctx.arc(X(p.x), Y(y), p.atual || p.outro ? 5 : 3.2, 0, 2 * Math.PI);
     if (p.y === null) { ctx.strokeStyle = cor; ctx.lineWidth = 1.2; ctx.stroke(); } else { ctx.fillStyle = cor; ctx.fill(); }
@@ -4294,7 +4302,7 @@ function desenharPerfilAgua(cv, d) {
     if (p.nivel !== null && isFinite(p.nivel)) {                // linha do nível (modo nível)
       ctx.setLineDash([5, 4]); ctx.strokeStyle = d.cores[1]; ctx.beginPath(); ctx.moveTo(X(0), Y(p.nivel)); ctx.lineTo(X(m - 1), Y(p.nivel)); ctx.stroke(); ctx.setLineDash([]);
     }
-    ctx.textAlign = "left"; ctx.fillStyle = K.texto;
+    ctx.textAlign = "left"; ctx.fillStyle = k > 1 && p.cor ? p.cor : K.texto;     // na comparação, na cor do pavimento
     const partes = [];
     if (k > 1) partes.push(p.nome);
     if (p.nivel !== null && isFinite(p.nivel)) partes.push(d.textos.nivel.replace("{v}", num(p.nivel, 2)));
@@ -4612,12 +4620,12 @@ function desenharAbbott(cv, ctx, nivel, acima, corArea, outro) {
   g.strokeStyle = cor("--borda"); g.lineWidth = 1;
   g.strokeRect(m.e + 0.5, m.c + 0.5, lw, lh);
   if (outro) {
-    g.strokeStyle = cor("--suave"); g.lineWidth = 1.5; g.setLineDash([5, 4]);
+    g.strokeStyle = cor("--serie-b"); g.lineWidth = 1.5; g.setLineDash([5, 4]);   // comparação: B na cor dele
     g.beginPath();
     for (let i = 0; i <= N; i++) g[i ? "lineTo" : "moveTo"](X(i / N), Y(altura(outro.ordenado, i)));
     g.stroke(); g.setLineDash([]);
   }
-  g.strokeStyle = cor("--texto"); g.lineWidth = 1.5;
+  g.strokeStyle = cor(outro ? "--serie" : "--texto"); g.lineWidth = 1.5;
   g.beginPath();
   for (let i = 0; i <= N; i++) g[i ? "lineTo" : "moveTo"](X(i / N), Y(altura(o, i)));
   g.stroke();
@@ -4961,7 +4969,9 @@ function linhaDoPerfil(sup) { return Math.round(estado.agua.perfil_pos * (sup.ny
 const corCss = (c) => "rgb(" + c.map((v) => Math.round(v * 255)).join(",") + ")";
 
 function desenharPerfisAgua() {
-  const perfis = contextos().filter((c) => c.agua && c.agua.perfil).map((c) => ({ nome: nomeDaSuperficie(c.sup), ...c.agua.perfil, molhado: c.agua.perfil.fracao_molhada }));
+  const K = coresDoTema();
+  const perfis = contextos().filter((c) => c.agua && c.agua.perfil).map((c) => ({ nome: nomeDaSuperficie(c.sup), cor: c === estado.A ? K.destaque : K.serieB,
+    ...c.agua.perfil, molhado: c.agua.perfil.fracao_molhada }));
   if (!perfis.length) return;
   desenharPerfilAgua(el("tela-perfil-agua"), {
     dx_mm: estado.A.sup.passo_mm, cores: { 1: corCss(COR_AGUA[1]), 2: corCss(COR_AGUA[2]) }, perfis,
@@ -5058,7 +5068,7 @@ function renderizarAqua(ctx, principal) {
   });
   const laminas = []; for (let l = 0.5; l <= 10.001; l += 0.25) laminas.push(l);
   const curvas = contextos().map((c, i) => ({
-    nome: nomeDaSuperficie(c.sup), cor: i ? K.pressao : K.destaque,
+    nome: nomeDaSuperficie(c.sup), cor: i ? K.serieB : K.destaque,
     pontos: laminas.map((l) => [l, vAquaplanagem(c, l)]), atual: laminaAqua(c) > 0 ? [laminaAqua(c), vAquaplanagem(c)] : null,
   }));
   const finas = laminas.filter((l) => l <= LAMINA_FINA_MM + 1e-9);
@@ -5426,7 +5436,7 @@ function curvasContatoVelocidade() {
         T: v > 0 ? peg.comprimento_mm / (v / 3.6 * 1000) : Infinity, eta: AGUA_PENDULO.eta_MPa_s });
       real.push([v, sm.fracao_contato * 100]); seco.push([v, sm.fracao_seca * 100]);
     }
-    return { nome: nomeDaSuperficie(ctx.sup), cor: ic ? K.pressao : K.destaque, real, seco, vp: ag.vp };
+    return { nome: nomeDaSuperficie(ctx.sup), cor: ic ? K.serieB : K.destaque, real, seco, vp: ag.vp };
   });
 }
 
@@ -5462,7 +5472,7 @@ let resolucaoAgendada = false;
 function desenharResolucao() {
   const K = coresDoTema(), series = contextos().map((ctx, i) => {
     const c = curvaResolucao(ctx);
-    return { nome: nomeDaSuperficie(ctx.sup), cor: i ? K.pressao : K.destaque, pontos: c.pontos.slice().sort((a, b) => a[0] - b[0]), ponto: c.pontos[c.pontos.length - 1] };
+    return { nome: nomeDaSuperficie(ctx.sup), cor: i ? K.serieB : K.destaque, pontos: c.pontos.slice().sort((a, b) => a[0] - b[0]), ponto: c.pontos[c.pontos.length - 1] };
   });
   desenharCurvas(el("grafico-borracha-res"), { series, logX: true, x: t("borracha_res_eixo"), y: "%", yMin: 0 });
   if (resolucaoAgendada || !contextos().some((ctx) => curvaResolucao(ctx).nivel < NIVEIS_RESOLUCAO.length)) return;
@@ -5565,7 +5575,7 @@ registrarAba({
     // 'tirado' é mostrado sobre a própria forma (exagerada) para se ver; a banda é a superfície que fica.
     mostrarNaVisao(ctx, f.mostrar === "banda" ? campo : Float32Array.from(campo, (v) => v * (f.mostrar === "tirado_s" ? 5 : 1)), rgb);
     if (!principal) return;
-    const K = coresDoTema(), cores = (cx) => (cx === estado.A ? K.destaque : K.pressao);
+    const K = coresDoTema(), cores = (cx) => (cx === estado.A ? K.destaque : K.serieB);
     const comPerfis = contextos().map((cx) => ({ cx, cc: calcularFiltros(cx), pp: perfisDe(cx) }));
     const comA = comPerfis.filter((o) => o.pp.A), comN = comPerfis.filter((o) => o.pp.nativo);
     const faixaA = faixaDe(comA.flatMap(({ cc, pp }) => { const k = Math.min(f.faixa - 1, pp.A.limpo.length - 1); return [pp.A.limpo[k], cc.lp[k]]; }));
@@ -5892,7 +5902,7 @@ registrarAba({
     desenharDispersaoAtual();
     const K = coresDoTema();                                           // curva IFI: do MPD oficial e do SRT medido
     desenharCurvas(el("grafico-ifi"), { x: t("ifi_eixo_x"), y: "F", yMin: 0, nota: t("pendulo_sem_srt"),
-      series: contextos().filter((c) => c.sup.srt).map((c) => ({ nome: nomeDaSuperficie(c.sup), cor: c === estado.A ? K.destaque : K.pressao,
+      series: contextos().filter((c) => c.sup.srt).map((c) => ({ nome: nomeDaSuperficie(c.sup), cor: c === estado.A ? K.destaque : K.serieB,
         pontos: curvaIFI(c.sup.parametros.MPD, c.sup.srt.media, estado.ifi).pontos })),
       verticais: [{ x: 60, texto: "F60" }] });
   },
@@ -6091,7 +6101,7 @@ registrarAba({
     const K = coresDoTema(), outros = contextos();
     const serieC = [], serieMu = [];
     outros.forEach((c, i) => {
-      const rc = calcularAtrito(c), Ec = espectrosAtrito(c), cor = i ? K.pressao : K.destaque, nome = nomeDaSuperficie(c.sup);
+      const rc = calcularAtrito(c), Ec = espectrosAtrito(c), cor = i ? K.serieB : K.destaque, nome = nomeDaSuperficie(c.sup);
       const base = Ec.ponto || Ec.seco, esp = rc.inteiro.esp;
       serieC.push({ nome, cor, pontos: base.q.map((q, j) => [q, base.C[j]]) });
       if (a.q1x > 1) serieC.push({ cor, tracejado: true, fino: true, pontos: [1, a.q1x].map((f) => [esp.q_medido * f, esp(esp.q_medido * f)]) });
@@ -6251,7 +6261,7 @@ registrarAba({
         if (!destaque) series.push({ cor: K.borda, fino: true, pontos: r.linhas.map((l) => [l[0], l[c + 1]]) });
       });
       r.indices.forEach((i, c) => {
-        if (i === A || i === B) series.push({ nome: nomeDaSuperficie(superficie(i)), cor: i === A ? K.destaque : K.pressao, pontos: r.linhas.map((l) => [l[0], l[c + 1]]) });
+        if (i === A || i === B) series.push({ nome: nomeDaSuperficie(superficie(i)), cor: i === A ? K.destaque : K.serieB, pontos: r.linhas.map((l) => [l[0], l[c + 1]]) });
       });
       desenharCurvas(el("tela-series"), { series, logX: !!def.logX, x: def.x + " (" + def.ux + ")", y: def.y + " (" + def.uy + ")", yMin: def.uy === "%" ? 0 : undefined });
     }

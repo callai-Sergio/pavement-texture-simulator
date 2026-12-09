@@ -321,7 +321,7 @@ function curvasContatoVelocidade() {
         T: v > 0 ? peg.comprimento_mm / (v / 3.6 * 1000) : Infinity, eta: AGUA_PENDULO.eta_MPa_s });
       real.push([v, sm.fracao_contato * 100]); seco.push([v, sm.fracao_seca * 100]);
     }
-    return { nome: nomeDaSuperficie(ctx.sup), cor: ic ? K.pressao : K.destaque, real, seco, vp: ag.vp };
+    return { nome: nomeDaSuperficie(ctx.sup), cor: ic ? K.serieB : K.destaque, real, seco, vp: ag.vp };
   });
 }
 
@@ -357,7 +357,7 @@ let resolucaoAgendada = false;
 function desenharResolucao() {
   const K = coresDoTema(), series = contextos().map((ctx, i) => {
     const c = curvaResolucao(ctx);
-    return { nome: nomeDaSuperficie(ctx.sup), cor: i ? K.pressao : K.destaque, pontos: c.pontos.slice().sort((a, b) => a[0] - b[0]), ponto: c.pontos[c.pontos.length - 1] };
+    return { nome: nomeDaSuperficie(ctx.sup), cor: i ? K.serieB : K.destaque, pontos: c.pontos.slice().sort((a, b) => a[0] - b[0]), ponto: c.pontos[c.pontos.length - 1] };
   });
   desenharCurvas(el("grafico-borracha-res"), { series, logX: true, x: t("borracha_res_eixo"), y: "%", yMin: 0 });
   if (resolucaoAgendada || !contextos().some((ctx) => curvaResolucao(ctx).nivel < NIVEIS_RESOLUCAO.length)) return;

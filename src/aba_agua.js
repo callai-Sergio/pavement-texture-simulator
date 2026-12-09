@@ -214,7 +214,9 @@ function linhaDoPerfil(sup) { return Math.round(estado.agua.perfil_pos * (sup.ny
 const corCss = (c) => "rgb(" + c.map((v) => Math.round(v * 255)).join(",") + ")";
 
 function desenharPerfisAgua() {
-  const perfis = contextos().filter((c) => c.agua && c.agua.perfil).map((c) => ({ nome: nomeDaSuperficie(c.sup), ...c.agua.perfil, molhado: c.agua.perfil.fracao_molhada }));
+  const K = coresDoTema();
+  const perfis = contextos().filter((c) => c.agua && c.agua.perfil).map((c) => ({ nome: nomeDaSuperficie(c.sup), cor: c === estado.A ? K.destaque : K.serieB,
+    ...c.agua.perfil, molhado: c.agua.perfil.fracao_molhada }));
   if (!perfis.length) return;
   desenharPerfilAgua(el("tela-perfil-agua"), {
     dx_mm: estado.A.sup.passo_mm, cores: { 1: corCss(COR_AGUA[1]), 2: corCss(COR_AGUA[2]) }, perfis,
@@ -311,7 +313,7 @@ function renderizarAqua(ctx, principal) {
   });
   const laminas = []; for (let l = 0.5; l <= 10.001; l += 0.25) laminas.push(l);
   const curvas = contextos().map((c, i) => ({
-    nome: nomeDaSuperficie(c.sup), cor: i ? K.pressao : K.destaque,
+    nome: nomeDaSuperficie(c.sup), cor: i ? K.serieB : K.destaque,
     pontos: laminas.map((l) => [l, vAquaplanagem(c, l)]), atual: laminaAqua(c) > 0 ? [laminaAqua(c), vAquaplanagem(c)] : null,
   }));
   const finas = laminas.filter((l) => l <= LAMINA_FINA_MM + 1e-9);

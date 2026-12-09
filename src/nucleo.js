@@ -211,12 +211,12 @@ function desenharAbbott(cv, ctx, nivel, acima, corArea, outro) {
   g.strokeStyle = cor("--borda"); g.lineWidth = 1;
   g.strokeRect(m.e + 0.5, m.c + 0.5, lw, lh);
   if (outro) {
-    g.strokeStyle = cor("--suave"); g.lineWidth = 1.5; g.setLineDash([5, 4]);
+    g.strokeStyle = cor("--serie-b"); g.lineWidth = 1.5; g.setLineDash([5, 4]);   // comparação: B na cor dele
     g.beginPath();
     for (let i = 0; i <= N; i++) g[i ? "lineTo" : "moveTo"](X(i / N), Y(altura(outro.ordenado, i)));
     g.stroke(); g.setLineDash([]);
   }
-  g.strokeStyle = cor("--texto"); g.lineWidth = 1.5;
+  g.strokeStyle = cor(outro ? "--serie" : "--texto"); g.lineWidth = 1.5;
   g.beginPath();
   for (let i = 0; i <= N; i++) g[i ? "lineTo" : "moveTo"](X(i / N), Y(altura(o, i)));
   g.stroke();

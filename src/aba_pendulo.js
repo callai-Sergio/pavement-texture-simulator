@@ -197,7 +197,7 @@ registrarAba({
     desenharDispersaoAtual();
     const K = coresDoTema();                                           // curva IFI: do MPD oficial e do SRT medido
     desenharCurvas(el("grafico-ifi"), { x: t("ifi_eixo_x"), y: "F", yMin: 0, nota: t("pendulo_sem_srt"),
-      series: contextos().filter((c) => c.sup.srt).map((c) => ({ nome: nomeDaSuperficie(c.sup), cor: c === estado.A ? K.destaque : K.pressao,
+      series: contextos().filter((c) => c.sup.srt).map((c) => ({ nome: nomeDaSuperficie(c.sup), cor: c === estado.A ? K.destaque : K.serieB,
         pontos: curvaIFI(c.sup.parametros.MPD, c.sup.srt.media, estado.ifi).pontos })),
       verticais: [{ x: 60, texto: "F60" }] });
   },

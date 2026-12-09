@@ -93,7 +93,7 @@ registrarAba({
         if (!destaque) series.push({ cor: K.borda, fino: true, pontos: r.linhas.map((l) => [l[0], l[c + 1]]) });
       });
       r.indices.forEach((i, c) => {
-        if (i === A || i === B) series.push({ nome: nomeDaSuperficie(superficie(i)), cor: i === A ? K.destaque : K.pressao, pontos: r.linhas.map((l) => [l[0], l[c + 1]]) });
+        if (i === A || i === B) series.push({ nome: nomeDaSuperficie(superficie(i)), cor: i === A ? K.destaque : K.serieB, pontos: r.linhas.map((l) => [l[0], l[c + 1]]) });
       });
       desenharCurvas(el("tela-series"), { series, logX: !!def.logX, x: def.x + " (" + def.ux + ")", y: def.y + " (" + def.uy + ")", yMin: def.uy === "%" ? 0 : undefined });
     }

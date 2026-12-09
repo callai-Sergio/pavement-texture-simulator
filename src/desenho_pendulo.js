@@ -203,13 +203,13 @@ function desenharDispersao(cv, d) {
   ctx.textBaseline = "alphabetic"; ctx.font = "10.5px Montserrat, system-ui, sans-serif";
   for (const p of pts) {                                            // faixa do SRT no trecho (mínimo–máximo dos pontos de medição)
     if (p.y === null || !(p.ymax > p.ymin)) continue;
-    ctx.strokeStyle = p.atual ? K.destaque : p.outro ? K.pressao : K.suave; ctx.lineWidth = 1; ctx.globalAlpha = p.atual || p.outro ? 0.9 : 0.55;
+    ctx.strokeStyle = p.atual ? K.destaque : p.outro ? K.serieB : K.suave; ctx.lineWidth = 1; ctx.globalAlpha = p.atual || p.outro ? 0.9 : 0.55;
     ctx.beginPath(); ctx.moveTo(X(p.x), Y(p.ymin)); ctx.lineTo(X(p.x), Y(p.ymax));
     ctx.moveTo(X(p.x) - 2.5, Y(p.ymin)); ctx.lineTo(X(p.x) + 2.5, Y(p.ymin)); ctx.moveTo(X(p.x) - 2.5, Y(p.ymax)); ctx.lineTo(X(p.x) + 2.5, Y(p.ymax));
     ctx.stroke(); ctx.globalAlpha = 1;
   }
   for (const p of pts) {
-    const cor = p.atual ? K.destaque : p.outro ? K.pressao : K.texto, y = p.y !== null ? p.y : (d.ajuste ? d.ajuste.a + d.ajuste.b * p.x : null);
+    const cor = p.atual ? K.destaque : p.outro ? K.serieB : K.texto, y = p.y !== null ? p.y : (d.ajuste ? d.ajuste.a + d.ajuste.b * p.x : null);
     if (y === null) continue;
     ctx.beginPath(); ctx.arc(X(p.x), Y(y), p.atual || p.outro ? 5 : 3.2, 0, 2 * Math.PI);
     if (p.y === null) { ctx.strokeStyle = cor; ctx.lineWidth = 1.2; ctx.stroke(); } else { ctx.fillStyle = cor; ctx.fill(); }

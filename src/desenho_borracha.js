@@ -18,7 +18,7 @@ function coresDoTema() {
   const cs = getComputedStyle(document.documentElement), v = (n) => cs.getPropertyValue(n).trim();
   const escuro = matchMedia("(prefers-color-scheme: dark)").matches;
   return {
-    texto: v("--texto"), suave: v("--suave"), destaque: v("--serie"), borda: v("--borda"), cartao: v("--cartao"), pressao: v("--pressao"), agua: v("--agua"),
+    texto: v("--texto"), suave: v("--suave"), destaque: v("--serie"), serieB: v("--serie-b"), borda: v("--borda"), cartao: v("--cartao"), pressao: v("--pressao"), agua: v("--agua"),
     // Ilustrações na paleta da marca (petróleo, ardósia, beges); no escuro, tons derivados do petróleo.
     pneu: escuro ? "#8a9a9b" : "#2b3d41", borracha: escuro ? "#6d7f80" : "#566768",
     pavimento: escuro ? "#415559" : "#cdc8ba", pegada: escuro ? "#223135" : "#f4f3ef",

@@ -1,0 +1,78 @@
+    <div data-aba="pendulo">
+      <h3 data-t="aba_pendulo"></h3>
+      <p class="sub" data-t="pendulo_explica"></p>
+      <h3 data-t="pendulo_h_norma"></h3>
+      <label class="campo linha dupla"><span data-t="pendulo_e"></span>
+        <input type="range" id="pendulo-e" min="2.46" max="3.61" step="0.01">
+        <output id="pendulo-e-valor" class="largo"></output>
+      </label>
+      <label class="campo linha dupla"><span data-t="pendulo_tan"></span>
+        <input type="range" id="pendulo-tan" min="0.100" max="0.132" step="0.001">
+        <output id="pendulo-tan-valor" class="largo"></output>
+      </label>
+      <p class="sub" data-t="pendulo_tan_nota"></p>
+      <h3 data-t="pendulo_h_suposto"></h3>
+      <label class="campo empilhado"><span data-t="pendulo_visco"></span>
+        <select id="pendulo-visco">
+          <option value="frac" data-t="pendulo_visco_frac"></option>
+          <option value="zener" data-t="pendulo_visco_zener"></option>
+          <option value="kv" data-t="pendulo_visco_kv"></option>
+        </select>
+      </label>
+      <label class="campo linha dupla"><span data-t="pendulo_freb"></span>
+        <input type="range" id="pendulo-freb" min="0.7" max="2.48" step="0.01"><output id="pendulo-freb-valor" class="largo"></output>
+      </label>
+      <label class="campo linha dupla" id="pendulo-razao-campo"><span data-t="pendulo_razao"></span>
+        <input type="range" id="pendulo-razao" min="0.3" max="2.48" step="0.01"><output id="pendulo-razao-valor" class="largo"></output>
+      </label>
+      <label class="campo linha dupla" id="pendulo-tg-campo"><span data-t="pendulo_tg"></span>
+        <input type="range" id="pendulo-tg" min="-70" max="-40" step="1"><output id="pendulo-tg-valor" class="largo"></output>
+      </label>
+      <p class="sub" id="pendulo-khz"></p>
+      <p class="sub" id="pendulo-norma"></p>
+      <p class="sub aviso-l" id="pendulo-zener1-aviso" data-t="pendulo_zener1_aviso" hidden></p>
+      <p class="sub aviso-l" id="pendulo-kv-aviso" data-t="pendulo_kv_aviso" hidden></p>
+      <p class="sub" data-t="pendulo_suposto_nota"></p>
+      <label class="campo empilhado"><span data-t="pendulo_janela"></span>
+        <select id="pendulo-janela">
+          <option value="3d" data-t="pendulo_janela_3d"></option>
+          <option value="nativo" data-t="pendulo_janela_nativo"></option>
+        </select>
+      </label>
+      <label class="campo linha dupla"><span data-t="pendulo_pos"></span>
+        <input type="range" id="pendulo-pos" min="0" max="1" step="0.005">
+      </label>
+      <label class="campo marcar"><input type="checkbox" id="pendulo-agua"><span data-t="pendulo_agua"></span></label>
+      <div id="pendulo-agua-controles" hidden>
+        <label class="campo linha dupla"><span data-t="pendulo_h0"></span>
+          <input type="range" id="pendulo-h0" min="0.01" max="0.3" step="0.01">
+          <output id="pendulo-h0-valor" class="largo"></output>
+        </label>
+        <label class="campo linha dupla"><span data-t="pendulo_hcrit"></span>
+          <input type="range" id="pendulo-hcrit" min="0.5" max="5" step="0.25">
+          <output id="pendulo-hcrit-valor" class="largo"></output>
+        </label>
+        <p class="sub" data-t="pendulo_agua_nota"></p>
+      </div>
+      <button id="pendulo-soltar" type="button"></button>
+      <table id="tabela-pendulo"></table>
+      <label class="campo empilhado"><span data-t="pendulo_x"></span>
+        <select id="pendulo-x">
+          <option value="frac" data-t="pendulo_x_frac"></option>
+          <option value="mu" data-t="pendulo_x_mu"></option>
+          <option value="seco" data-t="pendulo_x_seco" id="pendulo-x-seco"></option>
+        </select>
+      </label>
+      <p class="sub" data-t="pendulo_resultado"></p>
+      <h3 data-t="ifi_titulo"></h3>
+      <canvas id="grafico-ifi" class="grafico" width="288" height="200"></canvas>
+      <label class="campo linha dupla"><span data-t="ifi_a"></span>
+        <input type="range" id="ifi-a" min="0" max="0.1" step="0.0002"><output id="ifi-a-valor" class="largo"></output>
+      </label>
+      <label class="campo linha dupla"><span data-t="ifi_b"></span>
+        <input type="range" id="ifi-b" min="0.004" max="0.012" step="0.0001"><output id="ifi-b-valor" class="largo"></output>
+      </label>
+      <table id="tabela-ifi"></table>
+      <p class="sub" data-t="ifi_nota"></p>
+      <p class="sub limite" data-t="pendulo_limite"></p>
+    </div>

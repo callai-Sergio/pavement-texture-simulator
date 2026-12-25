@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TextureLab – Simulação</title>
+<style>
+/*{{CSS}}*/
+</style>
+</head>
+<body>
+<header>
+  <span class="assinatura">
+    <img class="so-claro" src="{{ASSINATURA_CLARA}}" alt="Sérgio Callai">
+    <img class="so-escuro" src="{{ASSINATURA_ESCURA}}" alt="Sérgio Callai">
+  </span>
+  <h1>TextureLab <span data-t="titulo"></span></h1>
+  <label class="campo"><span data-t="pavimento"></span>
+    <select id="sel-superficie"></select>
+  </label>
+  <label class="campo"><span data-t="comparar"></span>
+    <select id="sel-comparar"></select>
+    <button id="trocar" type="button" hidden>⇄</button>
+  </label>
+  <div class="idiomas" id="idiomas" role="group"></div>
+  <button id="tutorial-abrir" class="botao-tutorial" type="button"><span aria-hidden="true">?</span> <span data-t="tutorial_botao"></span></button>
+</header>
+
+<nav class="abas" id="abas" role="tablist"></nav>
+
+<main>
+  <section class="palco">
+    <div class="vista3d" id="vista3d">
+      <canvas id="tela3d" tabindex="0"></canvas>
+      <div class="caixa-b" id="caixa-b" hidden>
+        <canvas id="tela3d-b"></canvas>
+        <span class="rotulo" id="rotulo-b"></span>
+      </div>
+      <span class="rotulo a" id="rotulo-a"></span>
+      <p class="aviso" id="sem-webgl" hidden data-t="sem_webgl"></p>
+      <p class="dica"><span class="dica-mouse" data-t="dica_mouse"></span><span class="dica-toque" data-t="dica_toque"></span></p>
+      <div class="legenda" id="legenda">
+        <span id="leg-min"></span><div class="barra"></div><span id="leg-max"></span>
+        <span class="unidade" data-t="altura_mm"></span>
+      </div>
+      <div class="legenda" id="legenda-pressao" hidden>
+        <span>0</span><div class="barra pressao"></div><span id="leg-pmax"></span>
+        <span class="unidade" data-t="pressao_mpa"></span>
+      </div>
+      <div class="legenda" id="legenda-filtros" hidden>
+        <span id="leg-f-min"></span><div class="barra" id="leg-f-barra"></div><span id="leg-f-max"></span>
+        <span class="unidade" data-t="altura_mm"></span>
+      </div>
+      <div class="legenda" id="legenda-escoamento" hidden>
+        <span class="amostra flui"></span><span data-t="agua_flui"></span>
+        <span class="amostra presa"></span><span data-t="agua_parada"></span>
+        <span class="amostra contato"></span><span data-t="agua_contato"></span>
+      </div>
+      <div class="legenda" id="legenda-molhado" hidden>
+        <span class="amostra contato-seco"></span><span data-t="borracha_agua_seco"></span>
+        <span class="amostra contato-molhado"></span><span data-t="borracha_agua_molhado"></span>
+        <span class="amostra ligada"></span><span data-t="borracha_agua_vazio"></span>
+        <span class="amostra presa"></span><span data-t="borracha_agua_selada"></span>
+      </div>
+      <div class="legenda" id="legenda-agua" hidden>
+        <span class="amostra ligada"></span><span data-t="agua_ligada"></span>
+        <span class="amostra presa"></span><span data-t="agua_presa"></span>
+        <span class="amostra seca"></span><span data-t="agua_seca"></span>
+      </div>
+    </div>
+<!--{{PALCO}}-->
+  </section>
+
+  <aside class="painel">
+    <h2 id="nome-superficie"></h2>
+    <p class="sub" id="info-medicao"></p>
+    <p class="sub nota-sintetica" id="nota-sintetica" hidden></p>
+
+<!--{{PAINEL}}-->
+    <div id="bloco-mc">
+      <h3 data-t="mc_titulo"></h3>
+      <label class="campo linha dupla"><span data-t="mc_n"></span>
+        <input type="range" id="mc-n" min="0" max="300" step="20"><output id="mc-n-valor" class="largo"></output>
+      </label>
+      <p class="sub" data-t="mc_nota"></p>
+    </div>
+
+    <h3 data-t="visualizacao"></h3>
+    <label class="campo linha"><span data-t="exagero"></span>
+      <input type="range" id="exagero" min="1" max="5" step="0.5" value="1">
+      <output id="exagero-valor"></output>
+    </label>
+    <label class="campo linha" data-aba="superficie"><span data-t="cor"></span>
+      <select id="cor">
+        <option value="altura" data-t="cor_altura"></option>
+        <option value="cinza" data-t="cor_cinza"></option>
+      </select>
+    </label>
+    <button id="reiniciar" type="button" data-t="reiniciar_vista"></button>
+
+    <h3 data-t="recorte"></h3>
+    <p class="sub" id="info-recorte"></p>
+
+    <h3 data-t="parametros"></h3>
+    <p class="sub" data-t="parametros_nota"></p>
+    <table id="tabela-parametros"></table>
+    <div id="bloco-mps" data-aba="superficie">
+      <h3 data-t="mps_titulo"></h3>
+      <p class="sub" data-t="mps_nota"></p>
+      <table id="tabela-mps"></table>
+    </div>
+  </aside>
+</main>
+
+<dialog id="tutorial" class="tutorial" aria-labelledby="tutorial-titulo">
+  <div class="tutorial-caixa">
+    <div class="tutorial-topo">
+      <h2 id="tutorial-titulo"></h2>
+      <button id="tutorial-fechar" type="button">✕</button>
+    </div>
+    <nav class="tutorial-indice" id="tutorial-indice"></nav>
+    <div class="tutorial-corpo" id="tutorial-corpo"></div>
+  </div>
+</dialog>
+
+<footer>
+  <span id="rodape"></span>
+  <span>© 2026 Sérgio Copetti Callai · <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license">CC BY-NC 4.0</a></span>
+  <span id="erro" class="erro" hidden></span>
+</footer>
+
+<script type="application/json" id="dados">{{DADOS}}</script>
+<script>
+/*{{JS}}*/
+</script>
+</body>
+</html>

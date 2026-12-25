@@ -4,7 +4,6 @@
 //           (sob_borracha usa a pressão, o E e o modelo de contato da aba Borracha)
 "use strict";
 
-const COR_AGUA = { 1: [0.24, 0.545, 0.88], 2: [0.60, 0.31, 0.82] };     // LIGADA, PRESA (iguais à legenda)
 const DURACAO_CHUVA_S = 10;
 const COR_CORTE = [0.96, 0.49, 0.13];                                  // linha do perfil no 3D
 estado.agua = { modo: "nivel", nivel: 0, direcao: "x", chuva_mmh: 10, perfil: false, perfil_pos: 0.5 };

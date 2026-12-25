@@ -8,79 +8,11 @@
 
 const COR_BORRACHA = [0.17, 0.17, 0.19];                                  // face da borracha sem contato
 const PRESSAO_MAX_MPA = 1, DURACAO_CARGA_S = 8;
-const NY_C = 64, NX_C = 256;                 // malha do contato (potências de 2 para a FFT): ≈ 0,5 × 0,4 mm
-const ESPESSURA_MM = 5;                       // modelo de molas: k = E / espessura (E = 10 MPa → 2 MPa/mm)
-const MAX_ITER_CONTATO = 600, ORCAMENTO_MS = 22;
-estado.borracha = {
-  preset: "carro", geo: PNEUS.carro, pressao: PNEUS.carro.pressao_MPa, carga: PNEUS.carro.carga_kN, E: 10,
-  modelo: "solido", vista: "pavimento", corte: 0.5,
-  agua: false, lamina: 1, v: 60, sulco: 8, pos: 0.5,       // pos: posição na pegada (0 = entrada, 1 = saída)
-  camada: 0,                                   // (*) espessura da camada finita (mm); 0 = meio-espaço
-};
 const NIVEIS_RESOLUCAO = [16, 32, 64, 128, 256];   // larguras de malha (no sentido da via) da curva área × resolução
-const COR_MOLHADO = [0.55, 0.80, 0.97];                                   // contato que ainda tem filme d'água
 
 const rA0 = () => estado.A && estado.A.borracha && estado.A.borracha.resumo;
-// Água sob o pneu (null se a pista está seca): velocidade de aquaplanagem e fração da carga levada pela água.
-function aguaPneu(ctx) {
-  const bo = estado.borracha;
-  if (!bo.agua) return null;
-  const vp = velocidadeAquaplanagem(bo.pressao * 1000, bo.sulco, bo.lamina, texturaPeloMPD(ctx.sup.parametros.MPD));
-  return { vp, f: cargaNaAgua(bo.v, vp) };
-}
 const carga = criarAnimacao(), passagem = criarAnimacao();
 const DURACAO_PASSAGEM_S = 5;
-let reagendado = false;
-
-// Recorte reduzido à malha do contato e preparado para o modelo de molas (comparação, corte e pegada usam esta malha).
-function gradeContato(ctx) {
-  const b = ctx.borracha || (ctx.borracha = {});
-  if (b.grade) return b.grade;
-  const sup = ctx.sup, z = Float64Array.from(reamostrarMedia(ctx.z, sup.ny, sup.nx, NY_C, NX_C));
-  b.grade = {
-    z, n: z.length, dx: sup.nx * sup.passo_mm / NX_C, dy: sup.ny * sup.passo_mm / NY_C,
-    prep: prepararContato(Float64Array.from(z).sort()), bufP: new Float32Array(ctx.z.length),
-    bufU: new Float32Array(ctx.z.length), pW: new Float64Array(z.length),
-  };
-  b.solver = null; b.chave = "";
-  return b.grade;
-}
-
-// Contato no estado atual dos controles (pressão, E). No sólido, itera dentro do orçamento de tempo e
-// devolve o que tiver; 'pronto' diz se convergiu. Usado também pela água sob a borracha (aba Água).
-function contatoAtual(ctx, modelo, orcamento_ms) {
-  const g = gradeContato(ctx), b = ctx.borracha, bo = estado.borracha, k = bo.E / ESPESSURA_MM, ag = aguaPneu(ctx);
-  const P = ag ? bo.pressao * (1 - ag.f) : bo.pressao;                     // com água: só o que a água não carrega
-  if (P <= 1e-4) {                                                         // aquaplanagem: nenhum contato
-    let zmax = -Infinity; for (let i = 0; i < g.n; i++) zmax = Math.max(zmax, g.z[i]);
-    g.pW.fill(0);
-    const nada = { c: zmax, resumo: resumirContato(g.z, zmax, k), p: g.pW, u: null, pronto: true, k };
-    return { ...nada, winkler: nada };
-  }
-  const cW = cotaDaBorracha(g.prep, P / k), resW = resumirContato(g.z, cW, k);
-  for (let i = 0; i < g.n; i++) g.pW[i] = k * Math.max(g.z[i] - cW, 0);
-  const winkler = { c: cW, resumo: resW, p: g.pW, u: null, pronto: true, k };
-  if (modelo !== "solido") return { ...winkler, winkler };
-  if (!b.solver || b.camada !== bo.camada) {
-    b.solver = criarContato({ z: g.z, nx: NX_C, ny: NY_C, dx: g.dx, dy: g.dy, E_MPa: bo.E, espessura_mm: bo.camada || undefined });
-    b.camada = bo.camada; b.chave = "";
-  }
-  const chave = P + "|" + bo.E;
-  if (chave !== b.chave) { b.solver.definir(P, bo.E); b.chave = chave; }
-  const s = b.solver, t0 = performance.now();
-  while (!s.convergiu && s.iteracoes < MAX_ITER_CONTATO && performance.now() - t0 < orcamento_ms) s.iterar(2);
-  const f = s.campos();
-  return { c: f.c, resumo: f.resumo, p: s.p, u: f.u, pronto: s.convergiu || s.iteracoes >= MAX_ITER_CONTATO, winkler, solver: s };
-}
-
-// Continua o cálculo no próximo quadro, sem travar a página, enquanto algum contexto não convergiu.
-function reagendar(aba) {
-  if (reagendado) return;
-  reagendado = true;
-  // setTimeout (e não requestAnimationFrame): cada fatia é limitada por ORCAMENTO_MS e o navegador desenha entre as
-  // fatias; também avança em navegador sem interface e em aba em segundo plano.
-  setTimeout(() => { reagendado = false; if (estado.aba === aba) renderizar(); }, 0);
-}
 
 function construirMascara(b, p, escala) {                    // imagem ny × nx do contato (sentido da via na vertical)
   if (!b.mascara) { b.mascara = document.createElement("canvas"); b.mascara.width = NY_C; b.mascara.height = NX_C; }
@@ -117,8 +49,8 @@ registrarAba({
     const ag = aguaPneu(ctx);
     let sm = null;
     if (ag) {
-      sm = contatoSecoMolhado(r.p, NX_C, NY_C, { dx: g.dx, h0: Math.max(bo.lamina, 0.01), hcrit: AGUA_PENDULO.hcrit_mm,
-        T: peg.comprimento_mm / (bo.v / 3.6 * 1000), eta: AGUA_PENDULO.eta_MPa_s });
+      sm = contatoSecoMolhado(r.p, NX_C, NY_C, { dx: g.dx, h0: Math.max(bo.lamina, 0.01), hcrit: AGUA_FILME.hcrit_mm,
+        T: peg.comprimento_mm / (bo.v / 3.6 * 1000), eta: AGUA_FILME.eta_MPa_s });
       // Na posição s da pegada (tempo s·T desde a entrada) a mancha está seca se s·T ≥ t_s, ou seja, se seco ≥ 1 − s.
       // Vazios selados (Persson): regiões sem contato cercadas de contato, que não chegam à borda do recorte.
       const limiar = 1 - bo.pos, parede = Float64Array.from(r.p, (v) => (v > 0 ? 1 : 0)), sel = classificarAgua(parede, NX_C, NY_C, 0.5);
@@ -317,8 +249,8 @@ function curvasContatoVelocidade() {
       if (P <= 1e-4) { real.push([v, 0]); seco.push([v, 0]); continue; }
       const c = cotaDaBorracha(g.prep, P / k);
       for (let i = 0; i < g.n; i++) pp[i] = k * Math.max(g.z[i] - c, 0);
-      const sm = contatoSecoMolhado(pp, NX_C, NY_C, { dx: g.dx, h0: Math.max(bo.lamina, 0.01), hcrit: AGUA_PENDULO.hcrit_mm,
-        T: v > 0 ? peg.comprimento_mm / (v / 3.6 * 1000) : Infinity, eta: AGUA_PENDULO.eta_MPa_s });
+      const sm = contatoSecoMolhado(pp, NX_C, NY_C, { dx: g.dx, h0: Math.max(bo.lamina, 0.01), hcrit: AGUA_FILME.hcrit_mm,
+        T: v > 0 ? peg.comprimento_mm / (v / 3.6 * 1000) : Infinity, eta: AGUA_FILME.eta_MPa_s });
       real.push([v, sm.fracao_contato * 100]); seco.push([v, sm.fracao_seca * 100]);
     }
     return { nome: nomeDaSuperficie(ctx.sup), cor: ic ? K.serieB : K.destaque, real, seco, vp: ag.vp };

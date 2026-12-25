@@ -123,7 +123,9 @@ def test_todos_os_textos_existem_nos_tres_idiomas():
     textos = json.loads(r.stdout)
     for chave, v in textos.items():
         assert set(v) >= {"pt", "en", "de"} and all(v[l].strip() for l in ("pt", "en", "de")), chave
-    usados = set(re.findall(r'data-t="([a-z_0-9]+)"', (src / "modelo.html").read_text(encoding="utf-8")))
+    usados = set()
+    for f in [src / "moldura.html", *(src / "abas").glob("*.html")]:
+        usados |= set(re.findall(r'data-t="([a-z_0-9]+)"', f.read_text(encoding="utf-8")))
     for f in src.glob("*.js"):
         usados |= set(re.findall(r'\bt\("([a-z_0-9]+)"', f.read_text(encoding="utf-8")))
     faltando = sorted(k for k in usados if k not in textos and not k.endswith("_"))     # "aba_" + id: prefixos montados
@@ -373,3 +375,59 @@ def test_tutorial_abre_no_idioma(pagina, lang, titulo):
     assert "{" not in re.sub(r"<[^>]+>", "", janela.group(1))
     n = len(json.loads(PACOTE.read_text(encoding="utf-8"))["superficies"])
     assert f" {n} " in janela.group(1)
+
+
+# ------------------------------------------------------------------ um app por receita (gerar.APPS)
+
+TABELA_DA_ABA = {"superficie": "tabela-parametros", "agua": "tabela-agua", "borracha": "tabela-borracha", "pendulo": "tabela-pendulo"}
+
+
+@pytest.fixture(scope="module")
+def pagina_do_app(tmp_path_factory):
+    if not PACOTE.exists():
+        pytest.skip("sem o pacote público")
+    pasta = tmp_path_factory.mktemp("apps")
+
+    def montar(app):
+        saida = pasta / f"{app}.html"
+        if not saida.exists():
+            assert gerar.main([str(PACOTE), "--app", app, "-o", str(saida)]) == 0
+        return saida
+    return montar
+
+
+def test_todo_script_esta_na_lista_e_as_dependencias_existem():
+    assert sorted(f.name for f in (RAIZ / "src").glob("*.js")) == sorted(gerar.SCRIPTS)
+    assert {s for lista in gerar.SCRIPTS_DA_ABA.values() for s in lista} <= set(gerar.SCRIPTS)
+    assert gerar.scripts_das_abas(gerar.ABAS) == gerar.SCRIPTS                          # o completo leva tudo
+    with pytest.raises(SystemExit):
+        gerar.scripts_das_abas(["series"])                                              # Séries lê os ajustes de outras abas
+
+
+@pytest.mark.parametrize("app, query", [
+    ("pendulo", "aba=pendulo&sup=8&comparar=12&agua_p=1"),
+    ("agua", "aba=agua&sup=8&comparar=12&perfil=1&nivel=0.1"),
+    ("agua", "aba=agua&sup=8&modo=sob_borracha&pressao=0.5"),
+    ("agua", "aba=agua&sup=8&comparar=12&modo=aquaplanagem&vel=95"),
+    ("agua", "aba=borracha&sup=8&molhado=1&modelo=winkler"),
+])
+def test_app_da_os_mesmos_numeros_que_o_completo(pagina, pagina_do_app, app, query):
+    dom = abrir(pagina_do_app(app), "lang=pt&tutorial&" + query, tempo_ms=30000)
+    abas = gerar.APPS[app]["abas"]
+    assert re.findall(r'<button[^>]*data-aba="(\w+)"', dom) == abas
+    secoes = set(re.findall(r'<section id="tutorial-(\w+)"', dom))
+    assert secoes & set(gerar.ABAS) == set(abas)                                        # tutorial só das abas do app
+    tabela = TABELA_DA_ABA[re.search(r"aba=(\w+)", query).group(1)]
+    achar = lambda d: re.search(rf'<table id="{tabela}">(.*?)</table>', d, re.S).group(1)
+    assert achar(dom).count("<tr>") > 3 and achar(dom) == achar(abrir(pagina, "lang=pt&" + query, tempo_ms=30000))
+
+
+def test_janela_de_escala_refaz_o_pendulo(pagina):
+    """Mudar a janela depois de calcular o pêndulo dá o mesmo que abrir já com ela (os resultados guardados são refeitos)."""
+    sonda = pagina.parent / "sonda_janela.html"
+    sonda.write_text(pagina.read_text(encoding="utf-8").replace(
+        "</body>", "<script>setTimeout(() => definirJanela(2, 0), 3000);</script></body>"), encoding="utf-8")
+    q = "lang=en&aba=pendulo&sup=8"
+    antes, depois, direto = (valor_da_linha(abrir(p, q + e, tempo_ms=30000), "tabela-pendulo", "Edge in contact")
+                             for p, e in ((pagina, ""), (sonda, ""), (pagina, "&jmin=2")))
+    assert depois == direto != antes

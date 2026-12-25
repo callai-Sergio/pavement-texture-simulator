@@ -7,6 +7,11 @@ The built page is kept in the repository (`build/index.html`, current version 1.
 a test checks that it matches what the sources generate. After changing `src/`, rebuild it with `tools/gerar.py`
 and commit it together with the change.
 
+The page is put together from a frame (`src/moldura.html`), one HTML fragment per tab (`src/abas/`) and the scripts each
+tab needs, so smaller pages with only some tabs can be built from the same code (recipes in `APPS`, `tools/gerar.py`):
+`--app completo` (default, the full page), `--app pendulo` and `--app agua` (first cut, not published yet; they go to
+`build/<app>/index.html`, which is not kept in Git).
+
 Tabs:
 
 | Tab | What it shows |

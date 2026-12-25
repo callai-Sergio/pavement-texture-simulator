@@ -324,38 +324,6 @@ footer a { color: inherit; }
         <span class="amostra seca"></span><span data-t="agua_seca"></span>
       </div>
     </div>
-    <div class="faixa" data-aba="borracha">
-      <figure class="quadro">
-        <figcaption data-t="borracha_pneu_titulo"></figcaption>
-        <canvas id="tela-pneu"></canvas>
-      </figure>
-      <figure class="quadro">
-        <figcaption data-t="borracha_corte_titulo"></figcaption>
-        <canvas id="tela-corte"></canvas>
-        <label class="corte-pos"><span data-t="borracha_corte_pos"></span>
-          <input type="range" id="borracha-corte" min="0" max="1" step="0.01" value="0.5">
-        </label>
-      </figure>
-    </div>
-    <div class="faixa quatro" data-aba="filtros">
-      <figure class="quadro">
-        <figcaption data-t="filtros_cadeia_titulo" data-todos></figcaption>
-        <canvas id="tela-cadeia"></canvas>
-      </figure>
-      <figure class="quadro">
-        <figcaption data-t="filtros_perfil_titulo" data-todos></figcaption>
-        <canvas id="tela-perfil"></canvas>
-        <label class="corte-pos"><span data-t="filtros_zoom"></span><select id="filtros-zoom"></select></label>
-      </figure>
-      <figure class="quadro">
-        <figcaption data-t="filtros_espectro_titulo" data-todos></figcaption>
-        <canvas id="tela-espectro"></canvas>
-      </figure>
-      <figure class="quadro">
-        <figcaption data-t="filtros_psd_titulo" data-todos></figcaption>
-        <canvas id="tela-psd"></canvas>
-      </figure>
-    </div>
     <div class="faixa" data-aba="agua" id="faixa-aqua">
       <figure class="quadro">
         <figcaption data-t="aqua_pneu_titulo"></figcaption>
@@ -375,22 +343,41 @@ footer a { color: inherit; }
         </label>
       </figure>
     </div>
-    <div class="faixa uma" data-aba="series">
+
+    <div class="faixa" data-aba="borracha">
       <figure class="quadro">
-        <figcaption data-t="series_grafico_titulo" data-todos></figcaption>
-        <canvas id="tela-series"></canvas>
+        <figcaption data-t="borracha_pneu_titulo"></figcaption>
+        <canvas id="tela-pneu"></canvas>
+      </figure>
+      <figure class="quadro">
+        <figcaption data-t="borracha_corte_titulo"></figcaption>
+        <canvas id="tela-corte"></canvas>
+        <label class="corte-pos"><span data-t="borracha_corte_pos"></span>
+          <input type="range" id="borracha-corte" min="0" max="1" step="0.01" value="0.5">
+        </label>
       </figure>
     </div>
-    <div class="faixa" data-aba="atrito" id="faixa-atrito">
+
+    <div class="faixa quatro" data-aba="filtros">
       <figure class="quadro">
-        <figcaption data-t="atrito_c_titulo" data-todos></figcaption>
-        <canvas id="tela-atrito-c"></canvas>
+        <figcaption data-t="filtros_cadeia_titulo" data-todos></figcaption>
+        <canvas id="tela-cadeia"></canvas>
       </figure>
       <figure class="quadro">
-        <figcaption data-t="atrito_mu_titulo" data-todos></figcaption>
-        <canvas id="tela-atrito-mu"></canvas>
+        <figcaption data-t="filtros_perfil_titulo" data-todos></figcaption>
+        <canvas id="tela-perfil"></canvas>
+        <label class="corte-pos"><span data-t="filtros_zoom"></span><select id="filtros-zoom"></select></label>
+      </figure>
+      <figure class="quadro">
+        <figcaption data-t="filtros_espectro_titulo" data-todos></figcaption>
+        <canvas id="tela-espectro"></canvas>
+      </figure>
+      <figure class="quadro">
+        <figcaption data-t="filtros_psd_titulo" data-todos></figcaption>
+        <canvas id="tela-psd"></canvas>
       </figure>
     </div>
+
     <div class="faixa tres" data-aba="pendulo" id="faixa-pendulo">
       <figure class="quadro">
         <figcaption data-t="pendulo_sapata_titulo"></figcaption>
@@ -407,6 +394,24 @@ footer a { color: inherit; }
       <figure class="quadro">
         <figcaption data-t="pendulo_dispersao_titulo" data-todos></figcaption>
         <canvas id="tela-dispersao"></canvas>
+      </figure>
+    </div>
+
+    <div class="faixa" data-aba="atrito" id="faixa-atrito">
+      <figure class="quadro">
+        <figcaption data-t="atrito_c_titulo" data-todos></figcaption>
+        <canvas id="tela-atrito-c"></canvas>
+      </figure>
+      <figure class="quadro">
+        <figcaption data-t="atrito_mu_titulo" data-todos></figcaption>
+        <canvas id="tela-atrito-mu"></canvas>
+      </figure>
+    </div>
+
+    <div class="faixa uma" data-aba="series">
+      <figure class="quadro">
+        <figcaption data-t="series_grafico_titulo" data-todos></figcaption>
+        <canvas id="tela-series"></canvas>
       </figure>
     </div>
   </section>
@@ -720,26 +725,6 @@ footer a { color: inherit; }
       <p class="sub limite" data-t="pendulo_limite"></p>
     </div>
 
-    <div data-aba="series">
-      <h3 data-t="aba_series"></h3>
-      <p class="sub" data-t="series_explica"></p>
-      <label class="campo empilhado"><span data-t="series_serie"></span>
-        <select id="series-serie">
-          <option value="contato_pressao" data-t="series_contato_pressao"></option>
-          <option value="contato_e" data-t="series_contato_e"></option>
-          <option value="aqua_lamina" data-t="series_aqua_lamina"></option>
-          <option value="aqua_pressao" data-t="series_aqua_pressao"></option>
-          <option value="pendulo_h0" data-t="series_pendulo_h0"></option>
-          <option value="mc_contato" data-t="series_mc_contato"></option>
-        </select>
-      </label>
-      <p class="sub" id="series-fixo"></p>
-      <table id="tabela-series"></table>
-      <p><button id="series-baixar" type="button" data-t="series_baixar"></button> <button id="series-copiar" type="button" data-t="series_copiar"></button></p>
-      <textarea id="series-csv" readonly rows="5" aria-label="CSV"></textarea>
-      <p class="sub limite" data-t="series_limite"></p>
-    </div>
-
     <div data-aba="atrito">
       <h3 data-t="aba_atrito"></h3>
       <p class="sub aviso-l" data-t="atrito_aviso"></p>
@@ -764,6 +749,25 @@ footer a { color: inherit; }
       <p class="sub limite" data-t="atrito_limite"></p>
     </div>
 
+    <div data-aba="series">
+      <h3 data-t="aba_series"></h3>
+      <p class="sub" data-t="series_explica"></p>
+      <label class="campo empilhado"><span data-t="series_serie"></span>
+        <select id="series-serie">
+          <option value="contato_pressao" data-t="series_contato_pressao"></option>
+          <option value="contato_e" data-t="series_contato_e"></option>
+          <option value="aqua_lamina" data-t="series_aqua_lamina"></option>
+          <option value="aqua_pressao" data-t="series_aqua_pressao"></option>
+          <option value="pendulo_h0" data-t="series_pendulo_h0"></option>
+          <option value="mc_contato" data-t="series_mc_contato"></option>
+        </select>
+      </label>
+      <p class="sub" id="series-fixo"></p>
+      <table id="tabela-series"></table>
+      <p><button id="series-baixar" type="button" data-t="series_baixar"></button> <button id="series-copiar" type="button" data-t="series_copiar"></button></p>
+      <textarea id="series-csv" readonly rows="5" aria-label="CSV"></textarea>
+      <p class="sub limite" data-t="series_limite"></p>
+    </div>
     <div id="bloco-mc">
       <h3 data-t="mc_titulo"></h3>
       <label class="campo linha dupla"><span data-t="mc_n"></span>
@@ -2936,6 +2940,14 @@ if (typeof module !== "undefined") {
     posicaoNaFaixa, pontosDaNorma, moduloFracionario, ajustarFracionario, pronyDoFracionario, nnls };
 }
 
+// agua_filme.js – constantes do filme d'água espremido pela borracha, comuns ao pêndulo e ao pneu.
+// 'var' (e não const): no Node, os outros arquivos recebem AGUA_FILME por require, também com var.
+"use strict";
+
+var AGUA_FILME = { hcrit_mm: 0.002, eta_MPa_s: 1.0e-9 };   // altura da microtextura (suposta); η da água a 20 °C = 1,0 mPa·s
+
+if (typeof module !== "undefined") module.exports = { AGUA_FILME };
+
 // pendulo.js – sapata do pêndulo SRT deslizando sobre um perfil real (funções puras; também rodam no Node).
 //
 // A aresta da sapata em contato é uma fileira de elementos de borracha independentes (fundação de Winkler, 2D:
@@ -2961,7 +2973,8 @@ if (typeof module !== "undefined") {
 // atrás, seco (zona de tração). A água não muda a geometria do contato aqui (sem sustentação hidrodinâmica).
 "use strict";
 
-const AGUA_PENDULO = { h0_mm: 0.05, hcrit_mm: 0.002, eta_MPa_s: 1.0e-9 };   // η da água a 20 °C = 1,0 mPa·s
+if (typeof module !== "undefined") var { AGUA_FILME } = require("./agua_filme.js");   // no navegador vem de agua_filme.js
+const AGUA_PENDULO = { h0_mm: 0.05, ...AGUA_FILME };
 
 // Espessura do filme espremido depois de t segundos sob a pressão p (MPa) numa mancha de largura b (mm).
 function filmeEspremido(h0, p, t, b, eta) {
@@ -4724,12 +4737,16 @@ function desenharCurvas(cv, d) {
 
 // nucleo.js – estado da página, dados embutidos e utilidades comuns a todas as abas.
 //
-// Cada aba é um objeto registrado com registrarAba({ id, legenda, renderizar, textos, ligar, lerEndereco, parar }).
+// Cada aba é um objeto registrado com registrarAba({ id, legenda, renderizar, textos, ligar, lerEndereco,
+// aoTrocarSuperficie, aoMudarJanela, parar }).
 // Os ajustes da aba (nível da água, pressão, cortes dos filtros…) ficam em estado.<aba>; o que depende do
 // pavimento fica no CONTEXTO da superfície (ctx), para a comparação lado a lado ter dois contextos: A e B.
 "use strict";
 
 const CINZA = 0.74;
+// Cores da água, iguais às das legendas: ligada à borda (1 = LIGADA), presa (2 = PRESA) e contato que ainda tem filme d'água.
+const COR_AGUA = { 1: [0.24, 0.545, 0.88], 2: [0.60, 0.31, 0.82] };
+const COR_MOLHADO = [0.55, 0.80, 0.97];
 const el = (id) => document.getElementById(id);
 const DADOS = JSON.parse(el("dados").textContent);
 const ABAS = [];
@@ -5033,6 +5050,80 @@ function textoCantos(b, casas, escala) {
   return b ? num(b.canto_min * k, casas) + " – " + num(b.canto_max * k, casas) : estado.mc.n > 0 ? "…" : "–";
 }
 
+// contato_pagina.js – contato da borracha com o pavimento na página: estado da borracha (pressão, E, modelo, água sob o
+// pneu), malha do contato e a solução em fatias de tempo. Comum às abas Borracha, Água (água sob a borracha) e Séries;
+// a física está em contato.js (sólido elástico), borracha.js (molas) e agua_pneu.js (carga levada pela água).
+"use strict";
+
+const NY_C = 64, NX_C = 256;                 // malha do contato (potências de 2 para a FFT): ≈ 0,5 × 0,4 mm
+const ESPESSURA_MM = 5;                       // modelo de molas: k = E / espessura (E = 10 MPa → 2 MPa/mm)
+const MAX_ITER_CONTATO = 600, ORCAMENTO_MS = 22;
+estado.borracha = {
+  preset: "carro", geo: PNEUS.carro, pressao: PNEUS.carro.pressao_MPa, carga: PNEUS.carro.carga_kN, E: 10,
+  modelo: "solido", vista: "pavimento", corte: 0.5,
+  agua: false, lamina: 1, v: 60, sulco: 8, pos: 0.5,       // pos: posição na pegada (0 = entrada, 1 = saída)
+  camada: 0,                                   // (*) espessura da camada finita (mm); 0 = meio-espaço
+};
+
+// Água sob o pneu (null se a pista está seca): velocidade de aquaplanagem e fração da carga levada pela água.
+function aguaPneu(ctx) {
+  const bo = estado.borracha;
+  if (!bo.agua) return null;
+  const vp = velocidadeAquaplanagem(bo.pressao * 1000, bo.sulco, bo.lamina, texturaPeloMPD(ctx.sup.parametros.MPD));
+  return { vp, f: cargaNaAgua(bo.v, vp) };
+}
+let reagendado = false;
+
+// Recorte reduzido à malha do contato e preparado para o modelo de molas (comparação, corte e pegada usam esta malha).
+function gradeContato(ctx) {
+  const b = ctx.borracha || (ctx.borracha = {});
+  if (b.grade) return b.grade;
+  const sup = ctx.sup, z = Float64Array.from(reamostrarMedia(ctx.z, sup.ny, sup.nx, NY_C, NX_C));
+  b.grade = {
+    z, n: z.length, dx: sup.nx * sup.passo_mm / NX_C, dy: sup.ny * sup.passo_mm / NY_C,
+    prep: prepararContato(Float64Array.from(z).sort()), bufP: new Float32Array(ctx.z.length),
+    bufU: new Float32Array(ctx.z.length), pW: new Float64Array(z.length),
+  };
+  b.solver = null; b.chave = "";
+  return b.grade;
+}
+
+// Contato no estado atual dos controles (pressão, E). No sólido, itera dentro do orçamento de tempo e
+// devolve o que tiver; 'pronto' diz se convergiu. Usado também pela água sob a borracha (aba Água).
+function contatoAtual(ctx, modelo, orcamento_ms) {
+  const g = gradeContato(ctx), b = ctx.borracha, bo = estado.borracha, k = bo.E / ESPESSURA_MM, ag = aguaPneu(ctx);
+  const P = ag ? bo.pressao * (1 - ag.f) : bo.pressao;                     // com água: só o que a água não carrega
+  if (P <= 1e-4) {                                                         // aquaplanagem: nenhum contato
+    let zmax = -Infinity; for (let i = 0; i < g.n; i++) zmax = Math.max(zmax, g.z[i]);
+    g.pW.fill(0);
+    const nada = { c: zmax, resumo: resumirContato(g.z, zmax, k), p: g.pW, u: null, pronto: true, k };
+    return { ...nada, winkler: nada };
+  }
+  const cW = cotaDaBorracha(g.prep, P / k), resW = resumirContato(g.z, cW, k);
+  for (let i = 0; i < g.n; i++) g.pW[i] = k * Math.max(g.z[i] - cW, 0);
+  const winkler = { c: cW, resumo: resW, p: g.pW, u: null, pronto: true, k };
+  if (modelo !== "solido") return { ...winkler, winkler };
+  if (!b.solver || b.camada !== bo.camada) {
+    b.solver = criarContato({ z: g.z, nx: NX_C, ny: NY_C, dx: g.dx, dy: g.dy, E_MPa: bo.E, espessura_mm: bo.camada || undefined });
+    b.camada = bo.camada; b.chave = "";
+  }
+  const chave = P + "|" + bo.E;
+  if (chave !== b.chave) { b.solver.definir(P, bo.E); b.chave = chave; }
+  const s = b.solver, t0 = performance.now();
+  while (!s.convergiu && s.iteracoes < MAX_ITER_CONTATO && performance.now() - t0 < orcamento_ms) s.iterar(2);
+  const f = s.campos();
+  return { c: f.c, resumo: f.resumo, p: s.p, u: f.u, pronto: s.convergiu || s.iteracoes >= MAX_ITER_CONTATO, winkler, solver: s };
+}
+
+// Continua o cálculo no próximo quadro, sem travar a página, enquanto algum contexto não convergiu.
+function reagendar(aba) {
+  if (reagendado) return;
+  reagendado = true;
+  // setTimeout (e não requestAnimationFrame): cada fatia é limitada por ORCAMENTO_MS e o navegador desenha entre as
+  // fatias; também avança em navegador sem interface e em aba em segundo plano.
+  setTimeout(() => { reagendado = false; if (estado.aba === aba) renderizar(); }, 0);
+}
+
 // aba_superficie.js – superfície pura, colorida por altura ou em cinza.
 "use strict";
 
@@ -5074,7 +5165,6 @@ registrarAba({
 //           (sob_borracha usa a pressão, o E e o modelo de contato da aba Borracha)
 "use strict";
 
-const COR_AGUA = { 1: [0.24, 0.545, 0.88], 2: [0.60, 0.31, 0.82] };     // LIGADA, PRESA (iguais à legenda)
 const DURACAO_CHUVA_S = 10;
 const COR_CORTE = [0.96, 0.49, 0.13];                                  // linha do perfil no 3D
 estado.agua = { modo: "nivel", nivel: 0, direcao: "x", chuva_mmh: 10, perfil: false, perfil_pos: 0.5 };
@@ -5438,79 +5528,11 @@ function textosAqua() {
 
 const COR_BORRACHA = [0.17, 0.17, 0.19];                                  // face da borracha sem contato
 const PRESSAO_MAX_MPA = 1, DURACAO_CARGA_S = 8;
-const NY_C = 64, NX_C = 256;                 // malha do contato (potências de 2 para a FFT): ≈ 0,5 × 0,4 mm
-const ESPESSURA_MM = 5;                       // modelo de molas: k = E / espessura (E = 10 MPa → 2 MPa/mm)
-const MAX_ITER_CONTATO = 600, ORCAMENTO_MS = 22;
-estado.borracha = {
-  preset: "carro", geo: PNEUS.carro, pressao: PNEUS.carro.pressao_MPa, carga: PNEUS.carro.carga_kN, E: 10,
-  modelo: "solido", vista: "pavimento", corte: 0.5,
-  agua: false, lamina: 1, v: 60, sulco: 8, pos: 0.5,       // pos: posição na pegada (0 = entrada, 1 = saída)
-  camada: 0,                                   // (*) espessura da camada finita (mm); 0 = meio-espaço
-};
 const NIVEIS_RESOLUCAO = [16, 32, 64, 128, 256];   // larguras de malha (no sentido da via) da curva área × resolução
-const COR_MOLHADO = [0.55, 0.80, 0.97];                                   // contato que ainda tem filme d'água
 
 const rA0 = () => estado.A && estado.A.borracha && estado.A.borracha.resumo;
-// Água sob o pneu (null se a pista está seca): velocidade de aquaplanagem e fração da carga levada pela água.
-function aguaPneu(ctx) {
-  const bo = estado.borracha;
-  if (!bo.agua) return null;
-  const vp = velocidadeAquaplanagem(bo.pressao * 1000, bo.sulco, bo.lamina, texturaPeloMPD(ctx.sup.parametros.MPD));
-  return { vp, f: cargaNaAgua(bo.v, vp) };
-}
 const carga = criarAnimacao(), passagem = criarAnimacao();
 const DURACAO_PASSAGEM_S = 5;
-let reagendado = false;
-
-// Recorte reduzido à malha do contato e preparado para o modelo de molas (comparação, corte e pegada usam esta malha).
-function gradeContato(ctx) {
-  const b = ctx.borracha || (ctx.borracha = {});
-  if (b.grade) return b.grade;
-  const sup = ctx.sup, z = Float64Array.from(reamostrarMedia(ctx.z, sup.ny, sup.nx, NY_C, NX_C));
-  b.grade = {
-    z, n: z.length, dx: sup.nx * sup.passo_mm / NX_C, dy: sup.ny * sup.passo_mm / NY_C,
-    prep: prepararContato(Float64Array.from(z).sort()), bufP: new Float32Array(ctx.z.length),
-    bufU: new Float32Array(ctx.z.length), pW: new Float64Array(z.length),
-  };
-  b.solver = null; b.chave = "";
-  return b.grade;
-}
-
-// Contato no estado atual dos controles (pressão, E). No sólido, itera dentro do orçamento de tempo e
-// devolve o que tiver; 'pronto' diz se convergiu. Usado também pela água sob a borracha (aba Água).
-function contatoAtual(ctx, modelo, orcamento_ms) {
-  const g = gradeContato(ctx), b = ctx.borracha, bo = estado.borracha, k = bo.E / ESPESSURA_MM, ag = aguaPneu(ctx);
-  const P = ag ? bo.pressao * (1 - ag.f) : bo.pressao;                     // com água: só o que a água não carrega
-  if (P <= 1e-4) {                                                         // aquaplanagem: nenhum contato
-    let zmax = -Infinity; for (let i = 0; i < g.n; i++) zmax = Math.max(zmax, g.z[i]);
-    g.pW.fill(0);
-    const nada = { c: zmax, resumo: resumirContato(g.z, zmax, k), p: g.pW, u: null, pronto: true, k };
-    return { ...nada, winkler: nada };
-  }
-  const cW = cotaDaBorracha(g.prep, P / k), resW = resumirContato(g.z, cW, k);
-  for (let i = 0; i < g.n; i++) g.pW[i] = k * Math.max(g.z[i] - cW, 0);
-  const winkler = { c: cW, resumo: resW, p: g.pW, u: null, pronto: true, k };
-  if (modelo !== "solido") return { ...winkler, winkler };
-  if (!b.solver || b.camada !== bo.camada) {
-    b.solver = criarContato({ z: g.z, nx: NX_C, ny: NY_C, dx: g.dx, dy: g.dy, E_MPa: bo.E, espessura_mm: bo.camada || undefined });
-    b.camada = bo.camada; b.chave = "";
-  }
-  const chave = P + "|" + bo.E;
-  if (chave !== b.chave) { b.solver.definir(P, bo.E); b.chave = chave; }
-  const s = b.solver, t0 = performance.now();
-  while (!s.convergiu && s.iteracoes < MAX_ITER_CONTATO && performance.now() - t0 < orcamento_ms) s.iterar(2);
-  const f = s.campos();
-  return { c: f.c, resumo: f.resumo, p: s.p, u: f.u, pronto: s.convergiu || s.iteracoes >= MAX_ITER_CONTATO, winkler, solver: s };
-}
-
-// Continua o cálculo no próximo quadro, sem travar a página, enquanto algum contexto não convergiu.
-function reagendar(aba) {
-  if (reagendado) return;
-  reagendado = true;
-  // setTimeout (e não requestAnimationFrame): cada fatia é limitada por ORCAMENTO_MS e o navegador desenha entre as
-  // fatias; também avança em navegador sem interface e em aba em segundo plano.
-  setTimeout(() => { reagendado = false; if (estado.aba === aba) renderizar(); }, 0);
-}
 
 function construirMascara(b, p, escala) {                    // imagem ny × nx do contato (sentido da via na vertical)
   if (!b.mascara) { b.mascara = document.createElement("canvas"); b.mascara.width = NY_C; b.mascara.height = NX_C; }
@@ -5547,8 +5569,8 @@ registrarAba({
     const ag = aguaPneu(ctx);
     let sm = null;
     if (ag) {
-      sm = contatoSecoMolhado(r.p, NX_C, NY_C, { dx: g.dx, h0: Math.max(bo.lamina, 0.01), hcrit: AGUA_PENDULO.hcrit_mm,
-        T: peg.comprimento_mm / (bo.v / 3.6 * 1000), eta: AGUA_PENDULO.eta_MPa_s });
+      sm = contatoSecoMolhado(r.p, NX_C, NY_C, { dx: g.dx, h0: Math.max(bo.lamina, 0.01), hcrit: AGUA_FILME.hcrit_mm,
+        T: peg.comprimento_mm / (bo.v / 3.6 * 1000), eta: AGUA_FILME.eta_MPa_s });
       // Na posição s da pegada (tempo s·T desde a entrada) a mancha está seca se s·T ≥ t_s, ou seja, se seco ≥ 1 − s.
       // Vazios selados (Persson): regiões sem contato cercadas de contato, que não chegam à borda do recorte.
       const limiar = 1 - bo.pos, parede = Float64Array.from(r.p, (v) => (v > 0 ? 1 : 0)), sel = classificarAgua(parede, NX_C, NY_C, 0.5);
@@ -5747,8 +5769,8 @@ function curvasContatoVelocidade() {
       if (P <= 1e-4) { real.push([v, 0]); seco.push([v, 0]); continue; }
       const c = cotaDaBorracha(g.prep, P / k);
       for (let i = 0; i < g.n; i++) pp[i] = k * Math.max(g.z[i] - c, 0);
-      const sm = contatoSecoMolhado(pp, NX_C, NY_C, { dx: g.dx, h0: Math.max(bo.lamina, 0.01), hcrit: AGUA_PENDULO.hcrit_mm,
-        T: v > 0 ? peg.comprimento_mm / (v / 3.6 * 1000) : Infinity, eta: AGUA_PENDULO.eta_MPa_s });
+      const sm = contatoSecoMolhado(pp, NX_C, NY_C, { dx: g.dx, h0: Math.max(bo.lamina, 0.01), hcrit: AGUA_FILME.hcrit_mm,
+        T: v > 0 ? peg.comprimento_mm / (v / 3.6 * 1000) : Infinity, eta: AGUA_FILME.eta_MPa_s });
       real.push([v, sm.fracao_contato * 100]); seco.push([v, sm.fracao_seca * 100]);
     }
     return { nome: nomeDaSuperficie(ctx.sup), cor: ic ? K.serieB : K.destaque, real, seco, vp: ag.vp };
@@ -6027,8 +6049,7 @@ registrarAba({
 estado.pendulo = { E: E_PADRAO_MPA, tan: TAN_PADRAO, pos: 1, x: "frac", agua: false, h0: AGUA_PENDULO.h0_mm, hcrit_um: AGUA_PENDULO.hcrit_mm * 1000,
   visco: "frac", f_reb: SAPATA.f_reb_Hz, tg: FRACIONARIO.tg_C, razao: SAPATA.razao, janela: "3d" };
 estado.ifi = { A: IFI.A, B: IFI.B };
-const FAIXAS_3D = 8;
-const COR_MOLHADO_P = [0.55, 0.80, 0.97];                // contato que ainda tem filme d'água (igual à aba Borracha)                                   // faixas paralelas tiradas do recorte 3D
+const FAIXAS_3D = 8;                                     // faixas paralelas tiradas do recorte 3D
 const queda = criarAnimacao();
 const DURACAO_QUEDA_S = 4;
 const dispersao = { chave: "", res: [], fila: 0, timer: 0 };
@@ -6180,7 +6201,7 @@ function colorirSapata(ctx, sim) {
       }
       for (const i of cols) for (let j = 0; j < ny; j++) {
         const p = kk * (z[j * nx + i] - c), o = (j * nx + i) * 3;
-        if (p > 0 && molhado && !secoEm[j * nx + i]) { rgb[o] = COR_MOLHADO_P[0]; rgb[o + 1] = COR_MOLHADO_P[1]; rgb[o + 2] = COR_MOLHADO_P[2]; }
+        if (p > 0 && molhado && !secoEm[j * nx + i]) { rgb[o] = COR_MOLHADO[0]; rgb[o + 1] = COR_MOLHADO[1]; rgb[o + 2] = COR_MOLHADO[2]; }
         else if (p > 0) corPressao(p / (pmax || 1), rgb, o);
         else if (molhado) { rgb[o] = COR_AGUA[1][0]; rgb[o + 1] = COR_AGUA[1][1]; rgb[o + 2] = COR_AGUA[1][2]; }   // água nos vales
         else { rgb[o] = 0.55; rgb[o + 1] = 0.57; rgb[o + 2] = 0.62; }
@@ -6342,6 +6363,8 @@ registrarAba({
     if (isFinite(v("hcrit"))) pe.hcrit_um = Math.min(Math.max(v("hcrit"), 0.5), 5);
   },
   parar() { queda.parar(); },
+  // Janela de escala nova: os perfis e a dispersão guardados não valem mais.
+  aoMudarJanela() { perfilPendulo.cache = {}; dispersao.chave = ""; },
 });
 
 // aba_atrito.js – atrito de histerese pelo espectro de potência (teoria de Persson) e efeito de selamento no molhado.
@@ -6640,6 +6663,7 @@ function montarTutorial() {
   };
   const trocar = (s) => s.replace(/\{(\w+)\}/g, (m, k) => (k in marcas ? marcas[k] : m));
   for (const secao of TUTORIAL) {
+    if (secao.aba && !ABAS.some((a) => a.id === secao.aba)) continue;          // só as abas que esta página tem
     const sec = document.createElement("section");
     sec.id = "tutorial-" + secao.id;
     const titulo = secao.titulo[idiomaAtual] || secao.titulo.pt;
@@ -6809,8 +6833,7 @@ function mostrarSuperficies(a, b, extras) {
 // Muda a janela de escala global: refaz os contextos (e com eles todos os resultados em cache).
 function definirJanela(min, max) {
   estado.janela = { min, max };
-  if (typeof perfilPendulo === "function") perfilPendulo.cache = {};
-  if (typeof dispersao === "object") dispersao.chave = "";
+  for (const aba of ABAS) if (aba.aoMudarJanela) aba.aoMudarJanela();
   const a = estado.A.indice, b = escolhaB();
   estado.A = null; estado.B = null;
   mostrarSuperficies(a, b);

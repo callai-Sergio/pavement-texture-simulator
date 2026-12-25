@@ -11,6 +11,7 @@ function montarTutorial() {
   };
   const trocar = (s) => s.replace(/\{(\w+)\}/g, (m, k) => (k in marcas ? marcas[k] : m));
   for (const secao of TUTORIAL) {
+    if (secao.aba && !ABAS.some((a) => a.id === secao.aba)) continue;          // só as abas que esta página tem
     const sec = document.createElement("section");
     sec.id = "tutorial-" + secao.id;
     const titulo = secao.titulo[idiomaAtual] || secao.titulo.pt;

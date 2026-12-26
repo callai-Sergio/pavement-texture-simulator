@@ -50,4 +50,22 @@ function contatoSecoMolhado(p, nx, ny, o) {
   return { fracao_contato: contato / n, fracao_seca: somaSeca / n, seco, manchas: manchas.length };
 }
 
-if (typeof module !== "undefined") module.exports = { cargaNaAgua, tempoParaSecar, manchasDeContato, contatoSecoMolhado };
+// Filme espremido numa linha sob a sapata (como no pêndulo): p em ordem de x, com a frente da sapata no fim (o ponto
+// i passou (m − 1 − i)·dx / v segundos sob ela). Cada trecho contíguo com p > 0 é uma mancha de largura b e pressão
+// média pm. → { h (mm, NaN fora do contato), seco (1 onde h ≤ h_crit), manchas: [{ i0, i1, b, pm, t0, t1 }] }
+function filmeNaLinha(p, dx, v_mm_s, h0, hcrit, eta) {
+  const m = p.length, h = new Float64Array(m).fill(NaN), seco = new Uint8Array(m), manchas = [];
+  const filme = (pm, t, b) => (pm > 0 && t > 0 ? 1 / Math.sqrt(1 / (h0 * h0) + 2 * pm * t / ((eta || 1.0e-9) * b * b)) : h0);
+  for (let i0 = 0; i0 < m;) {
+    if (!(p[i0] > 0)) { i0++; continue; }
+    let i1 = i0, sp = 0;
+    while (i1 < m && p[i1] > 0) sp += p[i1++];
+    const b = (i1 - i0) * dx, pm = sp / (i1 - i0);
+    for (let i = i0; i < i1; i++) { h[i] = filme(pm, (m - 1 - i) * dx / v_mm_s, b); seco[i] = h[i] <= hcrit ? 1 : 0; }
+    manchas.push({ i0, i1, b, pm, t0: (m - i1) * dx / v_mm_s, t1: (m - 1 - i0) * dx / v_mm_s });
+    i0 = i1;
+  }
+  return { h, seco, manchas };
+}
+
+if (typeof module !== "undefined") module.exports = { cargaNaAgua, tempoParaSecar, manchasDeContato, contatoSecoMolhado, filmeNaLinha };

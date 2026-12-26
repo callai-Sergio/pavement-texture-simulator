@@ -1,12 +1,13 @@
 // aba_agua.js – lâmina d'água por nível (ligada à borda × presa) e água retida depois do escoamento.
-// Endereço: &modo=nivel|retida|sob_borracha|aquaplanagem &nivel=<mm> &direcao=x|y &chuva=<mm/h>
+// Endereço: &modo=nivel|retida|sob_borracha|aquaplanagem &nivel=<mm> &direcao=x|y &chuva=<mm/h> &perfil=1 &perfil_pos=<0–1>
 //           &pneu=novo|meio|limite|murcho &lamina=<mm> &vel=<km/h>
 //           (sob_borracha usa a pressão, o E e o modelo de contato da aba Borracha)
 "use strict";
 
 const COR_AGUA = { 1: [0.24, 0.545, 0.88], 2: [0.60, 0.31, 0.82] };     // LIGADA, PRESA (iguais à legenda)
 const DURACAO_CHUVA_S = 10;
-estado.agua = { modo: "nivel", nivel: 0, direcao: "x", chuva_mmh: 10 };
+const COR_CORTE = [0.96, 0.49, 0.13];                                  // linha do perfil no 3D
+estado.agua = { modo: "nivel", nivel: 0, direcao: "x", chuva_mmh: 10, perfil: false, perfil_pos: 0.5 };
 estado.aqua = { pneu: "novo", ...PNEUS_AQUA.novo, lamina_mm: 2, v_kmh: 80, fonte: "manual", chuva_mmh: 50, drenagem_m: 7, declividade_pct: 2.5 };
 
 // Lâmina acima da textura deste pavimento: a escolhida, ou a calculada pela chuva (depende da textura de cada um).
@@ -76,6 +77,14 @@ registrarAba({
         mostrado[p] = z[p]; rgb[k] = rgb[k + 1] = rgb[k + 2] = CINZA;
       }
     }
+    if (a.perfil) {                                       // perfil ligado: linha do corte marcada no 3D (laranja, 3 linhas)
+      const j = linhaDoPerfil(sup);
+      for (let jj = Math.max(j - 1, 0); jj <= Math.min(j + 1, sup.ny - 1); jj++)
+        for (let i = 0; i < sup.nx; i++) { const k = (jj * sup.nx + i) * 3; rgb[k] = COR_CORTE[0]; rgb[k + 1] = COR_CORTE[1]; rgb[k + 2] = COR_CORTE[2]; }
+      c_.perfil = perfilDaAgua(z, sup.nx, j, cota, classe);
+      c_.perfil.nivel = classe ? a.nivel : null;
+      if (ctx === contextos()[contextos().length - 1]) desenharPerfisAgua();   // o último contexto: A e B já estão prontos
+    }
     mostrarNaVisao(ctx, mostrado, rgb);
     if (principal) {
       el("agua-abbott").hidden = a.modo !== "nivel";
@@ -89,7 +98,8 @@ registrarAba({
     el("faixa-aqua").hidden = !aqua;
     el("agua-modo").value = a.modo;
     if (aqua) {
-      for (const id of ["agua-sob", "agua-limite", "agua-limite-sob", "agua-controles", "agua-chuva-campo", "agua-tempo-nota", "agua-abbott", "legenda-escoamento"]) el(id).hidden = true;
+      el("faixa-perfil-agua").hidden = true;
+      for (const id of ["agua-perfil-campo", "agua-perfil-nota", "agua-sob", "agua-limite", "agua-limite-sob", "agua-controles", "agua-chuva-campo", "agua-tempo-nota", "agua-abbott", "legenda-escoamento"]) el(id).hidden = true;
       el("legenda-agua").hidden = true;
       el("agua-explica").textContent = t("agua_explica_aquaplanagem");
       textosAqua();
@@ -103,6 +113,11 @@ registrarAba({
     el("agua-tempo-nota").hidden = sob;
     el("legenda-agua").hidden = sob;
     el("legenda-escoamento").hidden = !sob || !visoes.A;
+    el("agua-perfil-campo").hidden = sob;
+    el("agua-perfil").checked = a.perfil;
+    el("agua-perfil-nota").hidden = sob || !a.perfil;
+    el("faixa-perfil-agua").hidden = sob || !a.perfil;
+    el("agua-perfil-pos").value = a.perfil_pos;
     if (sob) { textosSobBorracha(); return; }
     campo.min = lo; campo.max = hi;
     el("agua-explica").textContent = t("agua_explica_" + a.modo);
@@ -149,6 +164,13 @@ registrarAba({
     el("agua-anel").addEventListener("input", (ev) => { estado.outflow.anel_mm = Number(ev.target.value); atualizarTextos(); });
     el("agua-carga-h").addEventListener("input", (ev) => { estado.outflow.h1_mm = Number(ev.target.value); atualizarTextos(); });
     el("agua-intensidade").addEventListener("input", (ev) => { estado.agua.chuva_mmh = Number(ev.target.value); atualizarTextos(); });
+    el("agua-perfil").addEventListener("change", (ev) => { estado.agua.perfil = ev.target.checked; atualizarTextos(); renderizar(); });
+    el("agua-perfil-pos").addEventListener("input", (ev) => { estado.agua.perfil_pos = Number(ev.target.value); renderizar(); });
+    let quadroPerfil = 0;
+    new ResizeObserver(() => {
+      cancelAnimationFrame(quadroPerfil);
+      quadroPerfil = requestAnimationFrame(() => { if (estado.aba === "agua" && estado.agua.perfil && estado.A) desenharPerfisAgua(); });
+    }).observe(el("tela-perfil-agua"));
     el("agua-direcao").addEventListener("change", (ev) => { estado.agua.direcao = ev.target.value; renderizar(); });
     el("agua-pressao").addEventListener("input", (ev) => {
       estado.borracha.pressao = Number(ev.target.value); estado.borracha.preset = "livre"; renderizar();
@@ -172,6 +194,8 @@ registrarAba({
     if (isFinite(num_("drenagem"))) q.drenagem_m = Math.min(Math.max(num_("drenagem"), 1), 30);
     if (isFinite(num_("declividade"))) q.declividade_pct = Math.min(Math.max(num_("declividade"), 0.5), 8);
     if (args.get("direcao") === "y") estado.agua.direcao = "y";
+    if (args.get("perfil") === "1") estado.agua.perfil = true;
+    if (isFinite(num_("perfil_pos"))) estado.agua.perfil_pos = Math.min(Math.max(num_("perfil_pos"), 0), 1);
     const i = Number(args.get("chuva"));
     if (i >= 1 && i <= 100) estado.agua.chuva_mmh = i;
   },
@@ -183,6 +207,23 @@ registrarAba({
   },
   parar() { chuva.parar(); },
 });
+
+// ---------------------------------------------------------------- perfil (corte) com a água
+
+function linhaDoPerfil(sup) { return Math.round(estado.agua.perfil_pos * (sup.ny - 1)); }
+const corCss = (c) => "rgb(" + c.map((v) => Math.round(v * 255)).join(",") + ")";
+
+function desenharPerfisAgua() {
+  const K = coresDoTema();
+  const perfis = contextos().filter((c) => c.agua && c.agua.perfil).map((c) => ({ nome: nomeDaSuperficie(c.sup), cor: c === estado.A ? K.destaque : K.serieB,
+    ...c.agua.perfil, molhado: c.agua.perfil.fracao_molhada }));
+  if (!perfis.length) return;
+  desenharPerfilAgua(el("tela-perfil-agua"), {
+    dx_mm: estado.A.sup.passo_mm, cores: { 1: corCss(COR_AGUA[1]), 2: corCss(COR_AGUA[2]) }, perfis,
+    textos: { escala: t("borracha_corte_escala", { v: "{v}" }), pavimento: t("borracha_corte_pavimento"),
+      nivel: t("agua_perfil_nivel", { v: "{v}" }), molhado: t("agua_perfil_molhado", { p: "{p}" }) },
+  });
+}
 
 // ---------------------------------------------------------------- água sob a borracha (filme fino, Reynolds)
 
@@ -272,7 +313,7 @@ function renderizarAqua(ctx, principal) {
   });
   const laminas = []; for (let l = 0.5; l <= 10.001; l += 0.25) laminas.push(l);
   const curvas = contextos().map((c, i) => ({
-    nome: nomeDaSuperficie(c.sup), cor: i ? K.pressao : K.destaque,
+    nome: nomeDaSuperficie(c.sup), cor: i ? K.serieB : K.destaque,
     pontos: laminas.map((l) => [l, vAquaplanagem(c, l)]), atual: laminaAqua(c) > 0 ? [laminaAqua(c), vAquaplanagem(c)] : null,
   }));
   const finas = laminas.filter((l) => l <= LAMINA_FINA_MM + 1e-9);

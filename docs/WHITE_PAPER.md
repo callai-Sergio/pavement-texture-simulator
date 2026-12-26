@@ -330,15 +330,23 @@ integração numérica da equação de esvaziamento (10⁻⁶). **Não comparado
 - **Janela:** 8 faixas paralelas tiradas do recorte 3D (passo de 0,176 mm), sob a mesma sapata rígida: uma só cota
   equilibra a força somada das faixas. Como opção, um único perfil nativo (0,044 mm). Nos dois casos os 100 mm
   medidos são espelhados até 126 mm.
-- **Borracha:** fileira de elementos de **Zener** (sólido linear padrão; um termo de série de Prony): mola
-  k0 = E0/espessura em paralelo com um braço de Maxwell. O Kelvin–Voigt fica como opção de comparação.
+- **Borracha:** fileira de elementos viscoelásticos descritos por uma **série de Prony** (mola k0 = E0/espessura em
+  paralelo com braços de Maxwell). Por padrão a série reproduz um **Zener fracionário calibrado na tabela de
+  resiliência da norma** (abaixo). O Zener de um ramo (modelo da versão 1.6) e o Kelvin–Voigt ficam como opções de
+  comparação.
 - **Atrito de histerese:** μ_h = Σ p·z′ / Σ p.
 - **Fração de contato:** a fração dos elementos em contato, como indicador de aderência.
 
 **Parâmetros da borracha: faixa normativa (derivada).** E e tan δ deixaram de ser estimativas livres. Passam a ser
 **faixas restringidas pela especificação da borracha da sapata a 20 °C**, definidas num só arquivo
-(`src/parametros_sapata.js`). A fonte da especificação (dureza 55 ± 5; resiliência de 66 a 73 % a 20 °C) está
-marcada **"a conferir no texto vigente (EN 13036-4 / ASTM E303)"**.
+(`src/parametros_sapata.js`). A especificação é a da EN 13036-4 (Tabela 1, borracha 55/57, igual à
+borracha TRL): dureza 55 ± 5 IRHD e resiliência Lüpke em cinco temperaturas (tabela abaixo). A tabela foi conferida
+em duas reproduções independentes (manual Impact AG190; DIT/SA TP345); conferir no texto vigente da norma.
+
+| Temperatura (°C) | 0 | 10 | 20 | 30 | 40 |
+|---|---|---|---|---|---|
+| Resiliência Lüpke (%) | 43–49 | 58–65 | 66–73 | 71–77 | 74–79 |
+| tan δ = −ln R / π (centro) | 0,247 | 0,155 | 0,116 | 0,096 | 0,085 |
 
 | Grandeza | Derivação | Faixa | Padrão |
 |---|---|---|---|
@@ -348,51 +356,75 @@ marcada **"a conferir no texto vigente (EN 13036-4 / ASTM E303)"**.
 O tan δ da faixa vale **na frequência do ensaio de resiliência** (f_reb, **suposta**: 30 Hz por padrão, ajustável), e
 não nas frequências do deslizamento.
 
-**Dependência com a frequência: suposta.** O Zener é calibrado para dar o tan δ da faixa em f_reb (raiz de baixa
-frequência) e o E de Gent em ω → 0. A razão E∞/E0 (padrão 10) é **suposta**. A 2,9 m/s, um comprimento de onda de
-1 mm excita 2,9 kHz; ali o modelo padrão dá tan δ ≈ 0,68 e E′ ≈ 19 MPa. **Essa extrapolação é o ponto mais incerto do
-modelo**: o atrito de histerese médio vai de 0,09 (razão 3) a 0,44 (razão 100). Sem ensaio dinâmico (DMA) da borracha
-da sapata não há como restringi-la, e portanto não há nível C.
+**Dependência com a frequência: Zener fracionário calibrado na tabela inteira.** Pela equivalência
+tempo–temperatura, baixar a temperatura equivale a subir a frequência. Com a WLF universal (C1 = 17,44; C2 = 51,6 K,
+referidas a Tg) cada temperatura da tabela vira uma frequência equivalente a 20 °C: com Tg = −55 °C e f_reb = 30 Hz,
+0 °C corresponde a 650 Hz, 10 °C a 120 Hz, 30 °C a 9 Hz e 40 °C a 3 Hz. O modelo é
 
-**Um efeito contraintuitivo.** tan δ maior em f_reb não dá mais atrito: a calibração aumenta τ, e nas frequências do
-deslizamento o Zener já passou do pico de perda. Os quatro cantos da faixa dão μ_h médio entre 0,27 e 0,30.
+    E*(ω) = E0 + (E∞ − E0) · z / (1 + z),   z = (iωτ0)^α
 
-**Temperatura.** Fixa em 20 °C. O SRT da tabela já vem corrigido pela norma (informação do autor dos dados). O
-deslocamento tempo–temperatura (WLF) **não** faz parte desta versão (fator = 1, sem controle na página).
+com E0 de Gent e **E∞ = 4,3 GPa**, o plateau vítreo da curva DMA de uma sapata de pêndulo publicada por Xiao et al.
+(2023, Int. J. Pavement Eng. 24(2), doi 10.1080/10298436.2022.2027415). α e τ0 são ajustados aos cinco pontos (erro
+RMS em log; grade e refinos, determinístico). No padrão o ajuste dá α = 0,28 e erro RMS de 9 %. O slider de tan δ
+põe as cinco temperaturas na mesma posição relativa das suas faixas.
+
+A série de Prony equivalente tem τ fixos, 2 por década, de 10⁻⁹ a 10³ s (24 termos). Os pesos partem da distribuição
+de Cole–Cole em forma fechada e são corrigidos por mínimos quadrados não negativos contra E′ e E″ exatos de 0,01 Hz a
+10 MHz; o erro fica abaixo de 0,1 % em E′ e em tan δ de 0,1 Hz a 10 MHz.
+
+A 2,9 m/s, um comprimento de onda de 1 mm excita 2,9 kHz. Ali o padrão dá **tan δ ≈ 0,27 e E′ ≈ 6,9 MPa**. A curva
+de Xiao et al., reconstruída da figura, dá tan δ ≈ 0,32 e E′ ≈ 11 MPa (a borracha deles é mais dura: 6,7 MPa contra
+2,97 MPa de Gent). Restam supostos **Tg** (padrão −55 °C, faixa −70 a −40 °C) e **f_reb** (30 Hz). Com eles o μ_h médio
+dos 15 pavimentos vai de 0,062 a 0,087, contra 0,09 a 0,44 com o E∞/E0 de 3 a 100 do Zener de um ramo.
+
+**Por que não o Zener de um ramo.** No flanco de baixa frequência ele cresce ∝ f, enquanto a tabela da norma mostra
+tan δ ∝ f^0,15–0,25. Calibrado em 20 °C com E∞/E0 = 10, ele dá tan δ ≈ 1,4 a 0 °C (resiliência ≈ 1 %), onde a norma
+pede 43 a 49 %, e tan δ ≈ 0,68 a 2,9 kHz. Nenhum valor de E∞/E0 corrige isso. Ele fica como opção de comparação
+(`visco=zener`), com o efeito contraintuitivo já descrito na versão 1.6: tan δ maior em f_reb não dá mais atrito.
+
+**Temperatura do ensaio.** Fixa em 20 °C. O SRT da tabela já vem corrigido pela norma (informação do autor dos
+dados). A WLF serve só para ler a tabela da norma; o ensaio continua a 20 °C.
 
 **Kelvin–Voigt de comparação.** Mesmo E; tan δ definido em f_reb (τ = tan δ/(2π·f_reb)). Ele extrapola tan δ
 linearmente com a frequência e por isso exagera a perda (μ_h médio de 0,76). Serve só para comparação.
 
 **Verificação (nível B).**
 - Gent com Shore 50/55/60 dá 2,46/2,97/3,61 MPa; R ↔ tan δ ida e volta (73 % → 0,100; 66 % → 0,132).
-- tan δ do Zener contra a fórmula analítica e contra o módulo complexo em NumPy; a calibração atinge o alvo em f_reb
-  em 36 combinações; padrões dentro das faixas.
+- Tabela da norma e WLF contra NumPy; módulo do Zener fracionário contra NumPy; o ajuste reproduz os cinco pontos
+  (RMS < 15 %) e é ótimo contra o SciPy (`least_squares`, três partidas); a série de Prony reproduz o modelo exato
+  (< 1 % de 0,1 Hz a 10 MHz); tendências com a posição na faixa, Tg, f_reb, E∞ e E.
+- Zener de um ramo (comparação): tan δ contra a fórmula analítica e contra o módulo complexo em NumPy; a calibração
+  atinge o alvo em f_reb em 36 combinações; padrões dentro das faixas.
 - Zener/Prony em contato total numa senoide contra a solução fechada μ_h = k″(ω)·h²·q·L·b/(2·F), com erro de 2ª ordem
   no passo (menor que 0,2 % no passo fino).
 - Prony sem braços = contato elástico de Winkler; três faixas iguais = um perfil (10⁻⁹).
 - Os testes anteriores (elástico e Kelvin–Voigt com parâmetros explícitos) continuam passando sem alteração.
 
-**Comparação com o SRT medido (refeita com as novas faixas).** Nos 15 pavimentos com SRT (média do trecho; desvio do
-SRT = 9,9):
+**Comparação com o SRT medido (refeita com o Zener fracionário, 2026-12-07).** Nos 15 pavimentos com SRT (média do
+trecho; desvio do SRT = 9,9), 3D com 8 faixas:
 
-| Caso | μ_h: r / erro LOO | Fração de contato: r / erro LOO |
-|---|---|---|
-| 3D, 8 faixas, centro da faixa | −0,45 / 9,4 | 0,47 / 10,4 |
-| 3D, quatro cantos da faixa | −0,45 / 9,4 | 0,43 a 0,50 / 10,1 a 10,7 |
-| Perfil nativo, centro | −0,20 / 11,1 | 0,39 / 11,5 |
-| Razão E∞/E0 de 3 a 100 | −0,36 a −0,49 / 9,2 a 10,0 | 0,43 a 0,53 / 10,1 a 10,4 |
-| Kelvin–Voigt em f_reb | −0,43 / 9,6 | 0,26 / 10,9 |
+| Caso | μ_h médio (mín.–máx.) | μ_h: r / erro LOO | Fração de contato: r / erro LOO |
+|---|---|---|---|
+| Zener fracionário, centro da faixa | 0,075 (0,042–0,170) | −0,30 / 10,4 | 0,55 / 9,9 |
+| Zener fracionário, quatro cantos da faixa | 0,066 a 0,085 | −0,28 a −0,32 / 10,2 a 10,6 | 0,53 a 0,57 / 9,7 a 10,0 |
+| Zener fracionário, Tg −70 / −40 °C | 0,087 / 0,066 | −0,33 / 10,2 e −0,28 / 10,6 | 0,54 / 10,0 e 0,57 / 9,8 |
+| Zener fracionário, f_reb = 100 Hz | 0,062 | −0,29 / 10,6 | 0,54 / 10,0 |
+| Zener de um ramo, E∞/E0 = 10 (versão 1.6) | 0,286 (0,160–0,665) | −0,45 / 9,4 | 0,47 / 10,4 |
 
-"Erro LOO" é o erro deixando um de fora: cada pavimento é previsto por uma reta ajustada sem ele. **A conclusão não
-muda:** em todos os casos o erro fica igual ao desvio do próprio SRT. O modelo **não prevê o SRT**. O sinal da
-correlação da histerese agora é negativo (mais histerese de macrotextura, menos SRT), o que reforça que o SRT destes
-pavimentos não é governado pela histerese na escala resolvida.
+Versão 1.6, para referência: perfil nativo −0,20 / 11,1 (μ_h) e 0,39 / 11,5 (contato); E∞/E0 de 3 a 100: −0,36 a
+−0,49 / 9,2 a 10,0 e 0,43 a 0,53 / 10,1 a 10,4; Kelvin–Voigt −0,43 / 9,6 e 0,26 / 10,9.
+
+"Erro LOO" é o erro deixando um de fora: cada pavimento é previsto por uma reta ajustada sem ele. O μ_h absoluto
+caiu cerca de 3,8 vezes e a ordem dos pavimentos mudou em parte (Spearman 0,55 entre os dois modelos). **A conclusão
+não muda:** o erro fica igual ao desvio do próprio SRT. O modelo **não prevê o SRT**. A correlação da histerese segue
+negativa, o que reforça que o SRT destes pavimentos não é governado pela histerese na escala resolvida.
 
 **Limites.**
 - O recorte 3D tem 100 × 32 mm e passo de 0,176 mm; a janela real é 126 × 76 mm. A superfície SL5 não contém a
   microtextura.
 - Os elementos não têm acoplamento lateral.
-- A dependência da borracha com a frequência é suposta.
+- A dependência da borracha com a frequência vem da tabela da norma com WLF universal, Tg e f_reb supostos; falta
+  um DMA da sapata usada nos ensaios.
 - Não há adesão nem dinâmica do braço.
 - O SRT é a média do trecho, mas o modelo roda sobre um ponto de medição.
 
@@ -592,7 +624,7 @@ textura deforma a borracha na frequência ω = q·v:
     μ = ½ ∫ dq q³ C(q) P(q) ∫ dφ cos φ · Im[ E(q v cos φ) / ((1 − ν²) σ0) ]
     P(q) = erf(1/(2√G)),   G(q) = ⅛ ∫ dq′ q′³ C(q′) ∫ dφ |E(q′ v cos φ)/((1 − ν²) σ0)|²
 
-Entram o espectro do ponto de medição (por padrão o 1D oficial do TextureLab convertido para 2D, de λ = 20 mm a 0,05 mm; como opção, o 2D da superfície SL5; seção 4.9), a borracha da sapata (faixa normativa e Zener, seção 4.5), a
+Entram o espectro do ponto de medição (por padrão o 1D oficial do TextureLab convertido para 2D, de λ = 20 mm a 0,05 mm; como opção, o 2D da superfície SL5; seção 4.9), a borracha da sapata (faixa normativa e Zener fracionário, seção 4.5), a
 velocidade e a pressão nominal σ0 (suposta: 22,2 N sobre 76,2 × 10 mm = 0,029 MPa). O gráfico de μ acumulado × q
 mostra quais comprimentos de onda mandam.
 
@@ -605,10 +637,10 @@ espectro é recalculado na superfície preenchida do recorte e o μ é refeito. 
 razão, que fica entre 0,37 e 0,85 nos 16 pavimentos. Ressalva: na estrada a borracha sela mais poças do que as que
 ficam fechadas num recorte de 32 mm de largura.
 
-**O que os números dizem.** Com os parâmetros padrão e o espectro 1D oficial, μ fica entre 0,6 e 2,2 e a área de contato na menor escala entre
-0,06 e 0,26 %. Os valores absolutos são altos demais para um pêndulo e dependem da dependência suposta da borracha
-com a frequência. Contra o SRT dos 15 pavimentos: r = −0,37 e erro deixando um de fora de 10,0, igual ao desvio do
-SRT (9,9).
+**O que os números dizem.** Com os parâmetros padrão (Zener fracionário) e o espectro 1D oficial, μ fica entre 0,28 e
+1,26 (com o Zener de um ramo da versão 1.6 eram 0,6 a 2,2). Os valores absolutos ainda são altos demais para um
+pêndulo e crescem com a extrapolação do espectro. Contra o SRT dos 15 pavimentos: r = −0,34 e erro deixando um de
+fora de 10,0, igual ao desvio do SRT (9,9); na versão 1.6, r = −0,37 e 10,0.
 
 **Verificação (nível B).**
 - Limite elástico (Im E = 0): μ = 0.
@@ -648,15 +680,16 @@ fixa. Para comparação, o modelo também é avaliado nos cantos da faixa (todas
 
 | Modelo | Parâmetros sorteados | Exemplo (PA 1) |
 |---|---|---|
-| Pêndulo | E e tan δ nas faixas normativas; no molhado, também h0 e h_crit em ±25 % | μ_h = 0,297 [0,281 – 0,319]; cantos 0,278 – 0,322 |
-| Atrito por espectro | E e tan δ nas faixas normativas | μ = 1,78 [1,72 – 1,89]; cantos 1,70 – 1,90 |
+| Pêndulo | E e tan δ nas faixas normativas e Tg de −70 a −40 °C; no molhado, também h0 e h_crit em ±25 % | μ_h = 0,049 [0,036 – 0,062]; cantos 0,025 – 0,075 |
+| Atrito por espectro | E e tan δ nas faixas normativas e Tg de −70 a −40 °C | μ = 1,29 [1,08 – 1,51]; cantos 0,95 – 1,64 |
 | Aquaplanagem | pressão do pneu em ±15 % (suposto) | início a 99 [94 – 102] km/h |
 
 **Rótulo da banda na página:** "variação permitida pela norma da sapata + suposições".
 
-**O que a banda não inclui.** O erro do próprio modelo e a dependência suposta da borracha com a frequência. Esta
-última muda o μ_h várias vezes (seção 4.5), muito mais do que a faixa normativa de E e tan δ, que o move em cerca de
-±7 %. A banda é estreita porque a norma restringe bem E e tan δ em f_reb, não porque o modelo seja preciso.
+**O que a banda não inclui.** O erro do próprio modelo, f_reb e a forma do modelo da borracha. Com o Zener
+fracionário a Tg suposta entra na banda; sem ela, a faixa normativa de E e tan δ move o μ_h do PA 1 de 0,040 a 0,055
+(5 a 95 %). Com o Zener de um ramo da versão 1.6 a banda era 0,281 a 0,319, mas o E∞/E0 suposto, fora da banda, mudava
+o μ_h várias vezes.
 
 **Verificação.** A banda colapsa quando as entradas têm variância zero; com a mesma semente o resultado se repete;
 os percentis são iguais aos do NumPy; o sorteio é uniforme e independente; para função monótona, os cantos contêm a
@@ -732,7 +765,7 @@ mantida e correlação baixa com o original. Na página: abre com `&comparar=S2`
 | **Faixa normativa (derivada)** | E quase estático da borracha da sapata (2,46 a 3,61 MPa, Gent a partir de Shore A 55 ± 5) e tan δ em f_reb (0,100 a 0,132, a partir da resiliência de 66 a 73 %). Fonte da especificação a conferir no texto vigente (EN 13036-4 / ASTM E303) |
 | **Constantes e normas** | geometria e carga do pêndulo (EN 13036-4), viscosidade da água, ETD = 0,2 + 0,8·MPD (ISO 13473-1), filtros (ISO 16610), sulco legal de 1,6 mm |
 | **Ideia não validada (*)** | camada de borracha de espessura finita no contato (derivação conferida nos limites) |
-| **Suposto (ajustável na página)** | constantes A e B do pêndulo na curva IFI, dimensões do outflow meter virtual, espessura da camada de borracha, pressão nominal σ0 e extrapolação de C(q) no atrito por espectro, E da borracha do pneu, dependência da borracha da sapata com a frequência (f_reb e E∞/E0 do Zener), pressão e carga dos pneus de exemplo, filme d'água inicial h0, altura da microtextura h_crit, intensidade da chuva, comprimento de drenagem e declividade |
+| **Suposto (ajustável na página)** | constantes A e B do pêndulo na curva IFI, dimensões do outflow meter virtual, espessura da camada de borracha, pressão nominal σ0 e extrapolação de C(q) no atrito por espectro, E da borracha do pneu, Tg e f_reb da borracha da sapata (para ler a tabela da norma; E∞/E0 só no Zener de um ramo de comparação), pressão e carga dos pneus de exemplo, filme d'água inicial h0, altura da microtextura h_crit, intensidade da chuva, comprimento de drenagem e declividade |
 | **Sintético (gerado na página)** | gêmeo gaussiano e IAAFT do recorte (mesmo espectro); parâmetros pela regra da seção 4.14 (iguais aos de A, calculados no gêmeo ou, no MPD, por razão) |
 | **Ilustrativo** | desenho do pneu na água (fração molhada), cores e exagero vertical do 3D, animações |
 | **Comparado com campo** | pêndulo × SRT e atrito por espectro × SRT: **não preveem** (seções 4.5, 4.6 e 4.10) |
@@ -750,14 +783,14 @@ o teto de cada item: **nível B no máximo**, isto é, o código resolve correta
 | Referência autoafim do contato, seção 4.3 | A ∝ p com κ entre a teoria e as soluções numéricas | rodar a superfície de referência do Contact-Mechanics Challenge, não disponível offline |
 | Outflow meter virtual, seção 4.4 | placas paralelas: forma fechada e integração numérica | conferir as dimensões na ASTM E2380 e comparar com tempos medidos; o modelo não tem inércia |
 | Curva IFI, seção 4.11 | caso feito à mão; fórmulas | conferir as constantes A e B do pêndulo; comparar com atrito medido a 60 km/h |
-| Pêndulo (Zener, faixas normativas), seção 4.5 | soluções fechadas; calibração do Zener | DMA da borracha da sapata; SRT no mesmo ponto da textura. Hoje não prevê o SRT |
+| Pêndulo (Zener fracionário, faixas normativas), seção 4.5 | soluções fechadas; ajuste à tabela da norma; Prony contra o modelo exato | DMA da borracha da sapata; SRT no mesmo ponto da textura. Hoje não prevê o SRT |
 | Pêndulo molhado, seção 4.6 | filme espremido contra integração numérica | mostra onde a água fica; não é um modelo de atrito molhado |
 | Aquaplanagem, seção 4.7 | equação conferida no relatório original | ensaios de perda de rotação nestes pavimentos; o asfalto poroso drena por dentro |
 | Pista molhada no pneu, seção 4.8 | filme espremido, manchas, limites | a divisão da carga por (V/Vp)² é uma aproximação de primeira ordem não medida |
-| Faixas normativas da sapata | Gent e resiliência conferidos numericamente | **conferir a especificação no texto vigente (EN 13036-4 / ASTM E303)** |
+| Faixas normativas da sapata | Gent, resiliência e tabela de 0 a 40 °C conferidos numericamente; tabela conferida em duas reproduções | **conferir a especificação no texto vigente (EN 13036-4 / ASTM E303)** |
 
-Itens que seguem **supostos** e dominam os valores absolutos: a dependência da borracha com a frequência (f_reb e
-E∞/E0), a extrapolação do espectro além do medido, a altura da microtextura e a pressão nominal σ0.
+Itens que seguem **supostos** e dominam os valores absolutos: a extrapolação do espectro além do medido, a altura da
+microtextura, a pressão nominal σ0 e, em menor grau, a Tg e o f_reb usados para ler a tabela da borracha.
 
 ## 7. Como reproduzir
 

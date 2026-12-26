@@ -201,16 +201,22 @@ def test_zener_tendencias_e_kv_definido_em_f_reb():
     z = _rugoso(4000, 0.044, seed=3)
     js = node("""
       const pf = { z: Float64Array.from(e.z), passo: 0.044 };
-      const zen = (o) => P.simularPendulo(pf, { borracha: S.borrachaSapata(o) });
+      const zen = (o) => P.simularPendulo(pf, { borracha: S.borrachaSapata({ modelo: "zener1", ...o }) });
+      const frac = (o) => P.simularPendulo(pf, { borracha: S.borrachaSapata(o) });
       const braco = (E) => P.simularPendulo(pf, { borracha: { E0: 3, termos: [{ E, tau: 2e-5 }] } }).mu_h;   // τ fixo, braço mais forte
       const kv = P.criarPendulo(pf, { E_MPa: 3, tan_delta: 0.116, f_reb_Hz: 30 });
       console.log(JSON.stringify({ t0: zen({ tan_delta: 0 }).mu_h, t1: braco(3), t2: braco(12),
         mole: zen({ E_MPa: 2.5 }).frac_contato, duro: zen({ E_MPa: 3.6 }).frac_contato, tau_kv: kv.tau,
-        f10: zen({ tan_delta: 0.10 }).mu_h, f13: zen({ tan_delta: 0.13 }).mu_h }));
+        f10: zen({ tan_delta: 0.10 }).mu_h, f13: zen({ tan_delta: 0.13 }).mu_h,
+        q10: frac({ tan_delta: 0.10 }).mu_h, q13: frac({ tan_delta: 0.13 }).mu_h, qmole: frac({ E_MPa: 2.5 }).frac_contato,
+        qduro: frac({ E_MPa: 3.6 }).frac_contato, qpad: frac({}).mu_h, zpad: zen({}).mu_h }));
     """, {"z": z})
     assert abs(js["t0"]) < 0.01 and js["t0"] < js["t1"] < js["t2"]          # sem perda, sem histerese; braço mais forte, mais atrito
-    # tan δ maior EM f_reb não garante mais atrito: τ cresce e, nas frequências do deslizamento (kHz), o Zener já
-    # passou do pico de tan δ. Os dois cantos da faixa dão valores da mesma ordem (documentado no white paper).
+    # Zener de um ramo (comparação): tan δ maior EM f_reb não garante mais atrito, porque τ cresce e, nas frequências do
+    # deslizamento (kHz), ele já passou do pico de tan δ. Os dois cantos da faixa dão valores da mesma ordem.
     assert js["f10"] > 0 and js["f13"] > 0 and 0.5 < js["f13"] / js["f10"] < 2
     assert js["mole"] > js["duro"]
+    # Zener fracionário (padrão): mais perda na norma dá mais μ_h; borracha mais mole, mais contato.
+    assert 0 < js["q10"] < js["q13"] and js["qmole"] > js["qduro"]
+    assert js["qpad"] < js["zpad"]                                           # tan δ menor a kHz que no Zener de E∞/E0 = 10
     assert js["tau_kv"] == pytest.approx(0.116 / (2 * np.pi * 30))          # KV: tan δ = ω·τ definido em f_reb

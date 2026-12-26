@@ -61,7 +61,8 @@ def test_pacote_so_tem_campos_permitidos(pacote):
             assert len(m["q"]) == len(m["C"]) and len(m.get("q1d", [])) == len(m.get("C1d", []))
             assert all(isinstance(v, (int, float)) for v in m["q"] + m["C"] + m.get("q1d", []) + m.get("C1d", []))
         if s.get("srt") is not None:
-            assert set(s["srt"]) == {"media"} and isinstance(s["srt"]["media"], int)    # só a média do trecho
+            assert set(s["srt"]) == {"media", "min", "max"} and all(isinstance(v, int) for v in s["srt"].values())   # só o resumo do trecho
+            assert s["srt"]["min"] <= s["srt"]["media"] <= s["srt"]["max"]
     nomes = [s["nome"] for s in pacote["superficies"]]
     assert len(nomes) == len(set(nomes))
 

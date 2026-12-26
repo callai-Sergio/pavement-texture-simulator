@@ -136,3 +136,62 @@ function desenharCurvaAqua(cv, d) {
   for (const [txt, cor] of leg) { ctx.fillStyle = cor; ctx.fillText(txt, x, 14); x += ctx.measureText(txt).width + 10; }
   ctx.font = "10.5px Montserrat, system-ui, sans-serif";
 }
+
+// Perfil (corte na linha escolhida) com a água: pavimento, água ligada à borda / presa e a linha do nível.
+// d: { dx_mm, cores: { 1: css, 2: css }, perfis: [{ nome, z, topo, classe, nivel (número ou null), molhado }],
+//      textos: { escala, pavimento, nivel ("{v}"), molhado ("{p}") } }. Com dois perfis (comparação), um acima do outro.
+function desenharPerfilAgua(cv, d) {
+  const q = preparar2D(cv);
+  if (!q || !d.perfis.length) return;
+  const { ctx, W, H } = q, K = coresDoTema(), k = d.perfis.length, mE = 30, mD = 10, mT = 8, mB = 20;
+  let zmin = Infinity, zmax = -Infinity, n = 0;
+  for (const p of d.perfis) {
+    n = Math.max(n, p.z.length);
+    for (let i = 0; i < p.z.length; i++) { zmin = Math.min(zmin, p.z[i]); zmax = Math.max(zmax, p.z[i], p.topo[i]); }
+    if (p.nivel !== null && isFinite(p.nivel)) zmax = Math.max(zmax, p.nivel);
+  }
+  const total = (n - 1) * d.dx_mm, sx = (W - mE - mD) / total, faixaH = (H - mT - mB) / k;
+  const ymin = zmin - 0.1, ymax = zmax + 0.25, sy = (faixaH - 6) / (ymax - ymin);
+  const X = (i) => mE + i * d.dx_mm * sx;
+  d.perfis.forEach((p, b) => {
+    const base = mT + (b + 1) * faixaH, Y = (v) => base - (v - ymin) * sy, m = p.z.length;
+    for (const cl of [1, 2]) {                                 // água: cada trecho entre dois pontos molhados da mesma classe
+      ctx.beginPath();
+      for (let i = 0; i + 1 < m; i++) {
+        if (p.classe[i] !== cl && p.classe[i + 1] !== cl) continue;
+        const t0 = p.classe[i] === cl ? p.topo[i] : p.z[i], t1 = p.classe[i + 1] === cl ? p.topo[i + 1] : p.z[i + 1];
+        ctx.moveTo(X(i), Y(t0)); ctx.lineTo(X(i + 1) + 0.5, Y(t1)); ctx.lineTo(X(i + 1) + 0.5, Y(p.z[i + 1]) + 1); ctx.lineTo(X(i), Y(p.z[i]) + 1); ctx.closePath();
+      }
+      ctx.fillStyle = d.cores[cl]; ctx.fill();
+    }
+    ctx.beginPath(); ctx.moveTo(X(0), base);                    // pavimento por cima da base da água (esconde as emendas)
+    for (let i = 0; i < m; i++) ctx.lineTo(X(i), Y(p.z[i]));
+    ctx.lineTo(X(m - 1), base); ctx.closePath(); ctx.fillStyle = K.pavimento; ctx.fill();
+    ctx.strokeStyle = K.suave; ctx.lineWidth = 1; ctx.beginPath();
+    for (let i = 0; i < m; i++) (i ? ctx.lineTo : ctx.moveTo).call(ctx, X(i), Y(p.z[i]));
+    ctx.stroke();
+    const yTexto = base - faixaH + 16;
+    if (p.nivel !== null && isFinite(p.nivel)) {                // linha do nível (modo nível)
+      ctx.setLineDash([5, 4]); ctx.strokeStyle = d.cores[1]; ctx.beginPath(); ctx.moveTo(X(0), Y(p.nivel)); ctx.lineTo(X(m - 1), Y(p.nivel)); ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.textAlign = "left"; ctx.fillStyle = k > 1 && p.cor ? p.cor : K.texto;     // na comparação, na cor do pavimento
+    const partes = [];
+    if (k > 1) partes.push(p.nome);
+    if (p.nivel !== null && isFinite(p.nivel)) partes.push(d.textos.nivel.replace("{v}", num(p.nivel, 2)));
+    partes.push(d.textos.molhado.replace("{p}", num(p.molhado * 100, 0)));
+    ctx.fillText(partes.join(" · "), mE + 6, yTexto);
+    if (b === k - 1) { ctx.fillStyle = K.texto; ctx.fillText(d.textos.pavimento, mE + 6, base - 6); }
+    if (b === k - 1) {                                          // barra de 1 mm (ou da altura toda, se menor) na vertical
+      const h = Math.min(1, ymax - ymin);
+      ctx.strokeStyle = K.suave; ctx.beginPath(); ctx.moveTo(8, Y(ymin + h)); ctx.lineTo(8, Y(ymin)); ctx.stroke();
+      ctx.save(); ctx.translate(20, Y(ymin + h / 2)); ctx.rotate(-Math.PI / 2); ctx.fillStyle = K.suave; ctx.textAlign = "center";
+      ctx.fillText(num(h, h < 1 ? 1 : 0) + " mm", 0, 0); ctx.restore();
+    }
+  });
+  ctx.fillStyle = K.suave; ctx.strokeStyle = K.suave; ctx.lineWidth = 1; ctx.textAlign = "center";
+  for (let mm = 0; mm <= total + 1e-6; mm += 20) {
+    ctx.beginPath(); ctx.moveTo(X(mm / d.dx_mm), H - mB); ctx.lineTo(X(mm / d.dx_mm), H - mB + 4); ctx.stroke();
+    ctx.fillText(String(mm), X(mm / d.dx_mm), H - 5);
+  }
+  ctx.textAlign = "right"; ctx.fillText(d.textos.escala.replace("{v}", (sy / sx).toFixed(1)), W - mD, H - mB - 6);
+}

@@ -97,14 +97,15 @@ def test_srt_liga_por_tipo_e_data_e_nao_copia_nada_da_tabela():
                "superficies": [{"nome": c["nome_publico"]} for c in chave]}
     novo = srt.acrescentar(publico, chave, _tabela_srt())
     s = {x["nome"]: x["srt"] for x in novo["superficies"]}
-    assert s["PA 1"] == {"media": 44}
-    assert s["SMA 1"] == {"media": 52}
-    assert s["ISO 1"] == {"media": 62}           # 4 dias de diferença, único ISO próximo
+    assert s["PA 1"]["media"] == 44
+    assert s["SMA 1"]["media"] == 52
+    assert s["ISO 1"]["media"] == 62           # 4 dias de diferença, único ISO próximo
     assert s["ISO 2"] is None                              # nenhum ISO a menos de 10 dias: sem SRT
     texto = json.dumps(novo)
     for proibido in ["XX", "2001", "Road", "State", "\"1\"", "Z0"]:
         assert proibido not in texto, proibido
-    assert all(set(x["srt"]) == {"media"} for x in novo["superficies"] if x["srt"])   # nada por ponto
+    assert all(set(x["srt"]) == {"media", "min", "max"} for x in novo["superficies"] if x["srt"])   # nada por ponto
+    assert all(x["srt"]["min"] <= x["srt"]["media"] <= x["srt"]["max"] for x in novo["superficies"] if x["srt"])
     assert "srt" not in publico["superficies"][0]           # não altera a entrada
 
 

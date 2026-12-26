@@ -88,7 +88,7 @@ registrarAba({
     // 'tirado' é mostrado sobre a própria forma (exagerada) para se ver; a banda é a superfície que fica.
     mostrarNaVisao(ctx, f.mostrar === "banda" ? campo : Float32Array.from(campo, (v) => v * (f.mostrar === "tirado_s" ? 5 : 1)), rgb);
     if (!principal) return;
-    const K = coresDoTema(), cores = (cx) => (cx === estado.A ? K.destaque : K.pressao);
+    const K = coresDoTema(), cores = (cx) => (cx === estado.A ? K.destaque : K.serieB);
     const comPerfis = contextos().map((cx) => ({ cx, cc: calcularFiltros(cx), pp: perfisDe(cx) }));
     const comA = comPerfis.filter((o) => o.pp.A), comN = comPerfis.filter((o) => o.pp.nativo);
     const faixaA = faixaDe(comA.flatMap(({ cc, pp }) => { const k = Math.min(f.faixa - 1, pp.A.limpo.length - 1); return [pp.A.limpo[k], cc.lp[k]]; }));

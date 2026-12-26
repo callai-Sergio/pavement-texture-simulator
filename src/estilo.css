@@ -8,6 +8,8 @@
   --texto: #2b3d41; --suave: #566768; --borda: #dcd7c9; --titulo: #ff7300;
   --destaque: #ff7300; --ativo: #2b3d41; --sobre-ativo: #ffffff; --foco: #2b3d41; --palco: #f4f3ef;
   --erro: #b42318; --agua: #3d8be0; --pressao: #e8742a; --serie: #2f6fbf;
+  /* Comparação: cor de cada pavimento (A = --serie, B = --serie-b), no 3D e em todos os gráficos. */
+  --serie-b: #a8336b; --sobre-serie: #ffffff;
   --display: "Bison", "Oswald", "Arial Narrow", sans-serif; --sans: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
   --raio-peca: 12px; --raio-cartao: 16px;
 }
@@ -17,6 +19,7 @@
     --texto: #f4f3ef; --suave: #dcd7c9; --borda: #566768; --titulo: #f4f3ef;
     --ativo: #f4f3ef; --sobre-ativo: #2b3d41; --foco: #ff7300; --palco: #2b3d41;
     --erro: #ff8a80; --agua: #5aa2ee; --pressao: #f58c2b; --serie: #7fb2ee;
+    --serie-b: #ef8fbd; --sobre-serie: #2b3d41;
     color-scheme: dark;
   }
 }
@@ -93,6 +96,11 @@ main { flex: 1; min-height: 0; display: flex; }
   background: var(--cartao); border: 1px solid var(--borda); border-radius: 8px; pointer-events: none;
 }
 .rotulo.a { right: auto; left: calc(50% - 10px); transform: translateX(-100%); }
+/* Na comparação: etiqueta e moldura de cada vista na cor do pavimento (a mesma dos gráficos). */
+.vista3d.dupla .rotulo { background: var(--serie-b); border-color: var(--serie-b); color: var(--sobre-serie); }
+.vista3d.dupla .rotulo.a { background: var(--serie); border-color: var(--serie); }
+.vista3d.dupla #tela3d { outline: 2px solid var(--serie); outline-offset: -2px; }
+.vista3d.dupla #tela3d-b { outline: 2px solid var(--serie-b); outline-offset: -2px; }
 .vista3d:not(.dupla) .rotulo.a { display: none; }
 th { text-align: right; font-weight: 700; font-size: 12px; color: var(--suave); padding: 2px 0 4px 8px; white-space: nowrap; }
 .dica { position: absolute; left: 12px; top: 8px; margin: 0; font-size: 12px; color: var(--suave); pointer-events: none; }
@@ -160,7 +168,7 @@ footer a { color: inherit; }
 /* Na comparação: de qual pavimento é o gráfico. */
 .quadro figcaption[data-de]::after {
   content: attr(data-de); margin-left: 8px; padding: 1px 8px; border-radius: 8px; white-space: nowrap;
-  font: 700 11px/1.5 var(--sans); letter-spacing: .02em; background: var(--ativo); color: var(--sobre-ativo);
+  font: 700 11px/1.5 var(--sans); letter-spacing: .02em; background: var(--serie); color: var(--sobre-serie);
 }
 #trocar { padding: 6px 10px; line-height: 1; }
 .quadro canvas { flex: 1 1 0; height: 0; min-height: 0; width: 100%; display: block; }
@@ -217,4 +225,30 @@ footer a { color: inherit; }
   .dica-toque { display: inline; }
   select, button { min-height: 36px; }
   input[type=range] { height: 28px; }
+}
+
+/* Tutorial: botão "?" no cabeçalho e janela por cima da página. */
+.botao-tutorial { font-weight: 600; font-size: 13px; padding: 5px 12px; }
+.botao-tutorial span[aria-hidden] { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 2px;
+  border-radius: 50%; background: var(--ativo); color: var(--sobre-ativo); font-size: 12px; font-weight: 700; }
+.tutorial { padding: 0; border: 1px solid var(--borda); border-radius: var(--raio-cartao); background: var(--cartao); color: var(--texto);
+  width: min(760px, calc(100vw - 24px)); max-height: calc(100vh - 48px); overflow: hidden; }
+.tutorial::backdrop { background: rgba(43, 61, 65, .55); }
+.tutorial-caixa { display: flex; flex-direction: column; max-height: calc(100vh - 48px); }
+.tutorial-topo { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 24px 10px; }
+.tutorial-topo h2 { font-size: 24px; }
+.tutorial-topo button { padding: 4px 10px; line-height: 1.2; }
+.tutorial-indice { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 0 24px 12px; border-bottom: 1px solid var(--borda); font-size: 12.5px; }
+.tutorial-indice a { color: var(--suave); text-decoration: underline; text-underline-offset: 2px; }
+.tutorial-indice a:hover { color: var(--texto); }
+.tutorial-corpo { overflow-y: auto; padding: 0 24px 20px; }
+.tutorial-corpo h3 { margin: 20px 0 6px; color: var(--titulo); }
+.tutorial-corpo dl { margin: 0; }
+.tutorial-corpo dt { font-weight: 600; margin-top: 8px; }
+.tutorial-corpo dd { margin: 2px 0 0; color: var(--texto); }
+.tutorial-corpo .sub { margin-top: 20px; color: var(--suave); }
+.tutorial-corpo a { color: inherit; }
+@media (max-width: 700px) {
+  .tutorial-topo, .tutorial-indice, .tutorial-corpo { padding-left: 14px; padding-right: 14px; }
+  .tutorial-topo h2 { font-size: 20px; }
 }

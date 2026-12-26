@@ -65,3 +65,20 @@ def test_limites_de_seco_molhado_e_carga_na_agua():
     assert r["inf"]["fracao_seca"] == pytest.approx(contato)
     assert 0 <= r["meio"]["fracao_seca"] <= contato
     assert (r["c0"], r["cvp"], r["cmeio"], r["cacima"]) == (0, 1, 0.25, 1)
+
+
+def test_filme_na_linha_igual_ao_do_pendulo():
+    """filmeNaLinha (usada no 3D do pêndulo e no gráfico do filme) dá o mesmo filme que a simulação, faixa por faixa."""
+    rng = np.random.default_rng(11)
+    perfil = (rng.normal(size=900).cumsum() * 0.02).tolist()
+    r = node("""const pf = P.prepararPerfilPendulo(e.z, 0.05), o = { E_MPa: 3, tan_delta: 0.1, f_reb_Hz: 30, agua: { h0_mm: 0.05, hcrit_mm: 0.002 } };
+      const s = P.criarPendulo(pf, o); s.avancar(400);
+      const p = Array.from(s.p.subarray(0, s.m)), f = A.filmeNaLinha(p, s.dx, P.PENDULO.v_mm_s, 0.05, 0.002, P.AGUA_PENDULO.eta_MPa_s);
+      console.log(JSON.stringify({ hs: Array.from(s.hf.subarray(0, s.m)).map((v) => (isFinite(v) ? v : null)),
+        hl: Array.from(f.h).map((v) => (isFinite(v) ? v : null)), ss: Array.from(s.seco.subarray(0, s.m)), sl: Array.from(f.seco),
+        n: f.manchas.length, b: f.manchas.reduce((a, m) => a + m.b, 0), toca: p.filter((v) => v > 0).length, dx: s.dx }));""", {"z": perfil})
+    hs = np.array([np.nan if v is None else v for v in r["hs"]], float)
+    hl = np.array([np.nan if v is None else v for v in r["hl"]], float)
+    assert np.array_equal(np.isnan(hs), np.isnan(hl)) and np.allclose(hs[~np.isnan(hs)], hl[~np.isnan(hl)], rtol=1e-12)
+    assert r["ss"] == r["sl"]
+    assert r["n"] > 0 and r["b"] == pytest.approx(r["toca"] * r["dx"])    # as manchas cobrem todo o contato

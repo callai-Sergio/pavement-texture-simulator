@@ -83,6 +83,10 @@ def test_pendulo_mostra_srt_e_o_ajuste(pagina):
     assert numero(valor_da_linha(dom, "tabela-pendulo", "Measured SRT, section mean")[0]) > 20
     previsto = valor_da_linha(dom, "tabela-pendulo", "SRT from the fit")[0]
     assert 20 < numero(previsto) < 100                                    # todos os pavimentos foram calculados
+    norma = re.search(r'id="pendulo-norma"[^>]*>([^<]*)<', dom)              # Zener fracionário: ajuste às 5 temperaturas
+    assert norma and norma.group(1).count(" Hz)") == 5 and "RMS" in norma.group(1)
+    z1 = abrir(pagina, "lang=en&aba=pendulo&sup=12&visco=zener", tempo_ms=15000)
+    assert re.search(r'id="pendulo-zener1-aviso"(?![^>]*hidden)', z1) and re.search(r'id="pendulo-tg-campo"[^>]*hidden', z1)
     dom4 = abrir(pagina, "lang=en&aba=pendulo&sup=15", tempo_ms=15000)    # ISO 4: sem pêndulo
     assert "not measured" in valor_da_linha(dom4, "tabela-pendulo", "Measured SRT, section mean")[0]
 
@@ -207,6 +211,35 @@ def test_pendulo_molhado_mostra_contato_seco(pagina):
     assert 0 <= seco <= contato
 
 
+def test_agua_perfil_aparece_e_some(pagina):
+    com = abrir(pagina, "lang=en&aba=agua&sup=8&perfil=1&perfil_pos=0.3&comparar=12")
+    assert re.search(r'id="faixa-perfil-agua"(?![^>]*hidden)', com)
+    assert re.search(r'id="agua-perfil-nota"(?![^>]*hidden)', com)
+    sem = abrir(pagina, "lang=en&aba=agua&sup=8")
+    assert re.search(r'id="faixa-perfil-agua"[^>]*hidden', sem)
+    sob = abrir(pagina, "lang=en&aba=agua&sup=8&perfil=1&modo=aquaplanagem")             # só nos modos nível e retida
+    assert re.search(r'id="faixa-perfil-agua"[^>]*hidden', sob)
+
+
+def test_pendulo_molhado_mostra_o_filme_espremido(pagina):
+    dom = abrir(pagina, "lang=en&aba=pendulo&sup=8&agua_p=1", tempo_ms=30000)
+    faixa = re.search(r'<div class="([^"]*)"[^>]*id="faixa-pendulo"', dom)
+    assert re.search(r'id="quadro-filme"(?![^>]*hidden)', dom) and faixa and "quatro" in faixa.group(1).split()
+    seco = abrir(pagina, "lang=en&aba=pendulo&sup=8", tempo_ms=15000)
+    assert re.search(r'id="quadro-filme"[^>]*hidden', seco)
+
+
+def test_borracha_molhada_posicao_na_pegada_e_selamento(pagina):
+    valores = {}
+    for s in (0, 0.3, 1):
+        dom = abrir(pagina, f"lang=en&aba=borracha&sup=3&molhado=1&pressao=0.8&modelo=winkler&pos_pegada={s}", tempo_ms=15000)
+        valores[s] = numero(valor_da_linha(dom, "tabela-borracha", "Dry contact at")[0])
+        contato = numero(valor_da_linha(dom, "tabela-borracha", "Real contact, share")[0])
+        selado = numero(valor_da_linha(dom, "tabela-borracha", "Void sealed by the rubber")[0])
+        assert 0 <= selado <= 100
+    assert valores[0] == 0 and valores[0] <= valores[0.3] <= valores[1] <= contato
+
+
 def test_aquaplanagem_dos_dois_pavimentos(pagina):
     dom = abrir(pagina, "lang=en&aba=agua&modo=aquaplanagem&sup=8&comparar=12&vel=95")
     pa, iso = (numero(v) for v in valor_da_linha(dom, "tabela-agua", "Hydroplaning onset"))
@@ -327,3 +360,16 @@ def test_gemeo_sintetico_e_psi(pagina):
     assert re.search(r'<optgroup[^>]*id="grupo-sintetica"[^>]*label="Same spectrum', dom)
     borr = abrir(pagina, "lang=en&aba=borracha&sup=8")
     assert re.search(r'id="borracha-pressao-valor"[^>]*>\d\.\d\d MPa \(\d+ psi\)<', borr)
+
+
+@pytest.mark.parametrize("lang,titulo", [("pt", "Como usar o simulador"), ("en", "How to use the simulator"), ("de", "So funktioniert der Simulator")])
+def test_tutorial_abre_no_idioma(pagina, lang, titulo):
+    """&tutorial abre a janela do tutorial: título no idioma, uma seção por item de TUTORIAL, marcas trocadas."""
+    dom = abrir(pagina, f"lang={lang}&aba=pendulo&tutorial")
+    janela = re.search(r'<dialog id="tutorial"[^>]*>(.*?)</dialog>', dom, re.S)
+    assert janela and re.search(r'<dialog id="tutorial"[^>]*\sopen', dom)
+    assert titulo in janela.group(1)
+    assert len(re.findall(r'<section id="tutorial-', janela.group(1))) == 12
+    assert "{" not in re.sub(r"<[^>]+>", "", janela.group(1))
+    n = len(json.loads(PACOTE.read_text(encoding="utf-8"))["superficies"])
+    assert f" {n} " in janela.group(1)

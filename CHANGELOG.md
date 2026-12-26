@@ -9,9 +9,18 @@ com o SRT medido (pêndulo e Persson) **não** o preveem.
 
 ## Próxima versão (branch `feat/sapata-zener-fracionario`)
 
+**App Pêndulo SRT, versão 0.1** (26/12/2026; página própria, `tools/gerar.py --app pendulo`, ainda não publicada)
+- Primeira versão do app só do pêndulo, separado do simulador completo. Modelos, pavimentos e números são os mesmos.
+- Guias Seco e Molhado no lugar da caixa "Superfície molhada".
+- Ajustes da borracha e do perfil recolhidos em "Avançado", com os mesmos valores iniciais.
+- Tutorial próprio, só com o que o app tem, e nota de alterações no rodapé ("Versão 0.1 · O que mudou").
+- Continuam só no simulador completo: curva IFI, incerteza (Monte Carlo), gêmeo sintético e as abas Superfície, Água,
+  Borracha, Filtros, Atrito e Séries. O simulador completo continua existindo; nele só a legenda do gráfico "Ao longo do
+  percurso" mudou: encolhe mais antes de cortar o texto quando a coluna é estreita.
+
 **Preparação para dividir em apps** (só organização do código; a página não muda)
 - `tools/gerar.py --app completo|pendulo|agua`: cada app é uma lista de abas, com os scripts e os trechos de HTML de cada
-  uma. As páginas `pendulo` e `agua` são só o recorte das abas de hoje, ainda sem tela própria e sem publicação.
+  uma. A página `agua` é só o recorte das abas de hoje, ainda sem tela própria e sem publicação.
 - `modelo.html` virou `moldura.html` mais `src/abas/<aba>.palco.html` e `<aba>.painel.html`.
 - O contato da borracha usado por várias abas saiu de `aba_borracha.js` para `contato_pagina.js`; as cores da água foram
   para `nucleo.js` e as constantes do filme d'água para `agua_filme.js`.

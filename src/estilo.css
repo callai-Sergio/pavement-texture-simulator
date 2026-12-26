@@ -252,3 +252,16 @@ footer a { color: inherit; }
   .tutorial-topo, .tutorial-indice, .tutorial-corpo { padding-left: 14px; padding-right: 14px; }
   .tutorial-topo h2 { font-size: 20px; }
 }
+
+/* Blocos recolhidos dos apps (Avançado, Sobre o modelo). */
+.recolhido { margin: 16px 0 0; border: 1px solid var(--borda); border-radius: var(--raio-peca); padding: 0 12px; }
+.recolhido summary { padding: 10px 0; cursor: pointer; font-weight: 600; font-size: 13px; }
+.recolhido[open] { padding-bottom: 8px; }
+.recolhido .campo.linha.dupla > span { white-space: normal; }
+.recolhido h3:first-of-type { margin-top: 8px; }
+
+/* Notas de alteração: botão no rodapé. */
+.botao-notas { border: 0; padding: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 2px; }
+@media (pointer: coarse) { .botao-notas { min-height: 36px; text-align: left; } }
+.notas-lista { margin: 0; padding-left: 18px; }
+.notas-lista li { margin: 4px 0; }

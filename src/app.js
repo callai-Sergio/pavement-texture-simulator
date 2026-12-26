@@ -4,6 +4,11 @@
 //           (cada aba lê os seus próprios parâmetros: ver o cabeçalho de aba_*.js)
 "use strict";
 
+// Guias do cabeçalho: uma por aba, ou as do app (APP.guias: { id, aba, texto, ativa(), ativar() }), que podem dividir uma aba.
+if (!APP.gemeos) TIPOS_SINTETICOS.length = 0;            // app sem gêmeo sintético
+const GUIAS = APP.guias || ABAS.map((a) => ({ id: a.id, aba: a.id, texto: "aba_" + a.id }));
+function guiaAtual() { return GUIAS.find((g) => g.aba === estado.aba && (!g.ativa || g.ativa())); }
+
 function renderizar() {
   const aba = abaAtual();
   for (const ctx of contextos()) aba.renderizar(ctx, ctx === estado.A);
@@ -27,7 +32,7 @@ function atualizarTextos() {
     passo: num(sup.passo_mm, 3), nx: sup.nx, ny: sup.ny,
   });
   el("exagero-valor").textContent = num(estado.exagero, 1) + "×";
-  el("bloco-mc").hidden = !["pendulo", "atrito", "agua", "series"].includes(estado.aba) || (estado.aba === "agua" && estado.agua.modo !== "aquaplanagem");
+  el("bloco-mc").hidden = !APP.monteCarlo || !["pendulo", "atrito", "agua", "series"].includes(estado.aba) || (estado.aba === "agua" && estado.agua.modo !== "aquaplanagem");
   el("mc-n").value = estado.mc.n; el("mc-n-valor").textContent = estado.mc.n > 0 ? String(estado.mc.n) : t("mc_desligado");
   el("rodape").textContent = t("rodape", { projeto: DADOS.projeto, versao: DADOS.versao_nucleo || "?", n: DADOS.superficies.length });
   el("rotulo-a").textContent = nomeDaSuperficie(sup);
@@ -37,7 +42,7 @@ function atualizarTextos() {
     if (comparando) f.dataset.de = nomeDaSuperficie(sup); else delete f.dataset.de;
   }
   el("trocar").hidden = !comparando || !!estado.B.sup.sintetica;
-  { const g = el("grupo-sintetica"), sint = comparando && estado.B.sup.sintetica, nota = el("nota-sintetica");
+  if (TIPOS_SINTETICOS.length) { const g = el("grupo-sintetica"), sint = comparando && estado.B.sup.sintetica, nota = el("nota-sintetica");
     g.label = t("sint_grupo");
     for (const o of g.children) o.textContent = t("sint_opcao_" + o.value);
     nota.hidden = !sint && !estado.gerando;
@@ -55,15 +60,17 @@ function atualizarTextos() {
   }
 
   for (const b of el("abas").children) {
-    b.textContent = t("aba_" + b.dataset.aba);
-    b.setAttribute("aria-selected", String(b.dataset.aba === estado.aba));
+    b.textContent = t(GUIAS.find((g) => g.id === b.dataset.aba).texto);
+    b.setAttribute("aria-selected", String(b.dataset.aba === guiaAtual().id));
   }
   for (const x of document.querySelectorAll("[data-aba]:not(button)")) x.hidden = x.dataset.aba !== estado.aba;
+  for (const x of document.querySelectorAll("[data-guia]")) x.hidden = x.dataset.guia !== guiaAtual().id;
   for (const x of document.querySelectorAll(".legenda")) x.hidden = true;
   const legenda = abaAtual().legenda;
   if (legenda && visoes.A) el(legenda).hidden = false;
   for (const b of el("idiomas").children) b.setAttribute("aria-pressed", String(b.dataset.idioma === idiomaAtual));
   abaAtual().textos();
+  textosDasNotas();
 }
 
 function mostrarAba(id) {
@@ -146,17 +153,17 @@ function iniciar() {
   });
   const grupo = Object.assign(document.createElement("optgroup"), { id: "grupo-sintetica" });
   for (const tipo of TIPOS_SINTETICOS) grupo.appendChild(new Option(tipo, tipo));
-  comp.appendChild(grupo);
+  if (TIPOS_SINTETICOS.length) comp.appendChild(grupo);
   sel.addEventListener("change", () => mostrarSuperficies(Number(sel.value), escolhaB()));
   comp.addEventListener("change", () => mostrarSuperficies(estado.A.indice, comp.value === "" ? null : TIPOS_SINTETICOS.includes(comp.value) ? comp.value : Number(comp.value)));
   el("trocar").addEventListener("click", () => { if (estado.B && !estado.B.sup.sintetica) mostrarSuperficies(estado.B.indice, estado.A.indice); });
 
-  for (const a of ABAS) {
+  for (const g of GUIAS) {
     const b = document.createElement("button");
     b.type = "button";
-    b.dataset.aba = a.id;
+    b.dataset.aba = g.id;
     b.setAttribute("role", "tab");
-    b.addEventListener("click", () => mostrarAba(a.id));
+    b.addEventListener("click", () => { if (g.ativar) g.ativar(); mostrarAba(g.aba); });
     el("abas").appendChild(b);
   }
   for (const l of IDIOMAS) {
@@ -190,6 +197,7 @@ function iniciar() {
   definirIdioma(idiomaInicial());
   const aba = ABAS.find((a) => a.id === args.get("aba"));
   if (aba) estado.aba = aba.id;
+  else if (!ABAS.some((a) => a.id === estado.aba)) estado.aba = ABAS[0].id;      // app sem a aba Superfície
   for (const a of ABAS) if (a.lerEndereco) a.lerEndereco(args);
   { const jm = parseFloat(args.get("jmin")), jx = parseFloat(args.get("jmax"));
     if (jm > 0) estado.janela.min = Math.min(Math.max(jm, 0.3), 5);

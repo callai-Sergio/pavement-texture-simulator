@@ -10,7 +10,7 @@ function montarTutorial() {
     iaaft: TIPOS_SINTETICOS.includes("S3") ? t("tutorial_iaaft") : "",
   };
   const trocar = (s) => s.replace(/\{(\w+)\}/g, (m, k) => (k in marcas ? marcas[k] : m));
-  for (const secao of TUTORIAL) {
+  for (const secao of APP.tutorial || TUTORIAL) {
     if (secao.aba && !ABAS.some((a) => a.id === secao.aba)) continue;          // só as abas que esta página tem
     const sec = document.createElement("section");
     sec.id = "tutorial-" + secao.id;
@@ -46,7 +46,7 @@ function abrirTutorial() {
   el("tutorial-indice").setAttribute("aria-label", t("tutorial_indice"));
   montarTutorial();
   if (janela.showModal) janela.showModal(); else janela.setAttribute("open", "");
-  const alvo = el("tutorial-" + estado.aba);
+  const alvo = el("tutorial-" + guiaAtual().id);
   el("tutorial-corpo").scrollTop = 0;
   if (alvo && estado.aba !== "superficie") alvo.scrollIntoView({ block: "start" });
 }

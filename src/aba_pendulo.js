@@ -169,6 +169,23 @@ function colorirSapata(ctx, sim) {
   mostrarNaVisao(ctx, z, rgb);
 }
 
+// Curva IFI: constantes A e B e tabela com Sp e F60.
+function textosIFI() {
+  el("ifi-a").value = estado.ifi.A; el("ifi-a-valor").textContent = num(estado.ifi.A, 4);
+  el("ifi-b").value = estado.ifi.B; el("ifi-b-valor").textContent = num(estado.ifi.B, 4);
+  const ti = el("tabela-ifi"), I = (f, casas) => deCadaUm((c) => (c.sup.srt ? f(curvaIFI(c.sup.parametros.MPD, c.sup.srt.media, estado.ifi)) : t("pendulo_sem_srt")), casas);
+  cabecalho(ti);
+  linha(ti, t("ifi_r_sp"), I((c) => c.sp, 0), "km/h");
+  linha(ti, t("ifi_r_f60"), I((c) => c.F60, 2), "");
+}
+
+// Seco × molhado: muda também o eixo da comparação com o SRT (contato seco só existe com água).
+function definirAgua(molhado) {
+  const pe = estado.pendulo;
+  pe.agua = molhado;
+  if (molhado) pe.x = "seco"; else if (pe.x === "seco") pe.x = "frac";
+}
+
 registrarAba({
   id: "pendulo",
   legenda: "legenda-pressao",
@@ -194,6 +211,7 @@ registrarAba({
       });
     }
     desenharDispersaoAtual();
+    if (!el("grafico-ifi")) return;                                    // o app do pêndulo não tem a curva IFI
     const K = coresDoTema();                                           // curva IFI: do MPD oficial e do SRT medido
     desenharCurvas(el("grafico-ifi"), { x: t("ifi_eixo_x"), y: "F", yMin: 0, nota: t("pendulo_sem_srt"),
       series: contextos().filter((c) => c.sup.srt).map((c) => ({ nome: nomeDaSuperficie(c.sup), cor: c === estado.A ? K.destaque : K.serieB,
@@ -228,7 +246,7 @@ registrarAba({
     el("pendulo-pos").value = pe.pos;
     el("pendulo-x").value = eixoX();
     el("pendulo-x-seco").hidden = el("pendulo-x-seco").disabled = !pe.agua;
-    el("pendulo-agua").checked = pe.agua;
+    if (el("pendulo-agua")) el("pendulo-agua").checked = pe.agua;      // no app do pêndulo são duas guias, sem a caixa
     el("pendulo-agua-controles").hidden = !pe.agua;
     el("quadro-filme").hidden = !pe.agua;
     el("faixa-pendulo").classList.toggle("tres", !pe.agua);
@@ -239,12 +257,7 @@ registrarAba({
     el("pendulo-hcrit-valor").textContent = num(pe.hcrit_um, 2) + " µm";
     el("pendulo-soltar").textContent = t(queda.ativa ? "agua_pausar" : "pendulo_soltar");
     el("leg-pmax").textContent = t("pendulo_relativa");
-    el("ifi-a").value = estado.ifi.A; el("ifi-a-valor").textContent = num(estado.ifi.A, 4);
-    el("ifi-b").value = estado.ifi.B; el("ifi-b-valor").textContent = num(estado.ifi.B, 4);
-    const ti = el("tabela-ifi"), I = (f, casas) => deCadaUm((c) => (c.sup.srt ? f(curvaIFI(c.sup.parametros.MPD, c.sup.srt.media, estado.ifi)) : t("pendulo_sem_srt")), casas);
-    cabecalho(ti);
-    linha(ti, t("ifi_r_sp"), I((c) => c.sp, 0), "km/h");
-    linha(ti, t("ifi_r_f60"), I((c) => c.F60, 2), "");
+    if (el("grafico-ifi")) textosIFI();
     const tb = el("tabela-pendulo"), aj = ajusteSRT();
     cabecalho(tb);
     const R = (f, casas) => deCadaUm((ctx) => (ctx.pendulo && ctx.pendulo.resumo ? f(ctx.pendulo.resumo, ctx) : null), casas);
@@ -271,10 +284,12 @@ registrarAba({
         return [r.mu_h, r.frac_contato, r.frac_seco || 0];
       });
     };
-    linha(tb, "μ_h: " + t("mc_r_banda"), deCadaUm((ctx) => { const b = mc(ctx); return textoBanda(b && b[0], 3); }), "");
-    linha(tb, "μ_h: " + t("mc_r_cantos"), deCadaUm((ctx) => { const b = mc(ctx); return textoCantos(b && b[0], 3); }), "");
-    linha(tb, t("pendulo_r_frac") + ": " + t("mc_r_banda"), deCadaUm((ctx) => { const b = mc(ctx); return textoBanda(b && b[1], 1, 100); }), "%");
-    if (pe.agua) linha(tb, t("pendulo_r_seco") + ": " + t("mc_r_banda"), deCadaUm((ctx) => { const b = mc(ctx); return textoBanda(b && b[2], 1, 100); }), "%");
+    if (APP.monteCarlo) {
+      linha(tb, "μ_h: " + t("mc_r_banda"), deCadaUm((ctx) => { const b = mc(ctx); return textoBanda(b && b[0], 3); }), "");
+      linha(tb, "μ_h: " + t("mc_r_cantos"), deCadaUm((ctx) => { const b = mc(ctx); return textoCantos(b && b[0], 3); }), "");
+      linha(tb, t("pendulo_r_frac") + ": " + t("mc_r_banda"), deCadaUm((ctx) => { const b = mc(ctx); return textoBanda(b && b[1], 1, 100); }), "%");
+      if (pe.agua) linha(tb, t("pendulo_r_seco") + ": " + t("mc_r_banda"), deCadaUm((ctx) => { const b = mc(ctx); return textoBanda(b && b[2], 1, 100); }), "%");
+    }
     linha(tb, t("pendulo_r_previsto"), deCadaUm((ctx) => (aj && ctx.indice in aj.prev ? aj.prev[ctx.indice] : null), 0), "SRT");
   },
   ligar() {
@@ -287,10 +302,12 @@ registrarAba({
     el("pendulo-tg").addEventListener("input", (ev) => { pe.tg = Number(ev.target.value); renderizar(); });
     el("pendulo-tan").addEventListener("input", (ev) => { pe.tan = Number(ev.target.value); renderizar(); });
     el("pendulo-pos").addEventListener("input", (ev) => { queda.parar(); pe.pos = Number(ev.target.value); renderizar(); });
-    el("ifi-a").addEventListener("input", (ev) => { estado.ifi.A = Number(ev.target.value); renderizar(); });
-    el("ifi-b").addEventListener("input", (ev) => { estado.ifi.B = Number(ev.target.value); renderizar(); });
+    if (el("grafico-ifi")) {
+      el("ifi-a").addEventListener("input", (ev) => { estado.ifi.A = Number(ev.target.value); renderizar(); });
+      el("ifi-b").addEventListener("input", (ev) => { estado.ifi.B = Number(ev.target.value); renderizar(); });
+    }
     el("pendulo-x").addEventListener("change", (ev) => { pe.x = ev.target.value; renderizar(); });
-    el("pendulo-agua").addEventListener("change", (ev) => { pe.agua = ev.target.checked; if (pe.agua) pe.x = "seco"; else if (pe.x === "seco") pe.x = "frac"; atualizarTextos(); renderizar(); });
+    if (el("pendulo-agua")) el("pendulo-agua").addEventListener("change", (ev) => { definirAgua(ev.target.checked); atualizarTextos(); renderizar(); });
     el("pendulo-h0").addEventListener("input", (ev) => { pe.h0 = Number(ev.target.value); renderizar(); });
     el("pendulo-hcrit").addEventListener("input", (ev) => { pe.hcrit_um = Number(ev.target.value); renderizar(); });
     el("pendulo-soltar").addEventListener("click", () => {

@@ -115,7 +115,7 @@ function desenharPercurso(cv, d) {
   if (d.mostrarMu) { ctx.fillStyle = K.pressao; ctx.textAlign = "right"; for (const m of [-muMax, 0, muMax]) ctx.fillText(m.toFixed(2), mE - 3, Ym(m)); }
   ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
   const itens = [[d.textos.frac, K.destaque], ...(seco ? [[d.textos.seco, rgbPressao(0.75)]] : []), ...(d.mostrarMu ? [[d.textos.mu, K.pressao]] : [])];
-  for (let px = 10.5; px >= 8; px -= 0.5) {             // a legenda encolhe até caber na largura
+  for (let px = 10.5; px >= 7; px -= 0.5) {             // a legenda encolhe até caber na largura
     ctx.font = px + "px Montserrat, system-ui, sans-serif";
     if (itens.reduce((s, [txt]) => s + ctx.measureText(txt).width + 12, 0) <= W - 8) break;
   }

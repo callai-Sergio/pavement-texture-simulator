@@ -1,0 +1,98 @@
+    <div data-aba="agua">
+      <h3 data-t="aba_agua"></h3>
+      <label class="campo empilhado"><span data-t="agua_modo"></span>
+        <select id="agua-modo">
+          <option value="nivel" data-t="agua_modo_nivel"></option>
+          <option value="retida" data-t="agua_modo_retida"></option>
+          <option value="sob_borracha" data-t="agua_modo_sob_borracha"></option>
+          <option value="aquaplanagem" data-t="agua_modo_aquaplanagem"></option>
+        </select>
+      </label>
+      <p class="sub" id="agua-explica"></p>
+      <div id="agua-controles">
+        <label class="campo linha"><span data-t="agua_nivel"></span>
+          <input type="range" id="agua-nivel" step="0.01">
+          <output id="agua-nivel-valor" class="largo"></output>
+        </label>
+        <button id="agua-chuva" type="button"></button>
+      </div>
+      <label class="campo linha dupla" id="agua-chuva-campo"><span data-t="agua_intensidade"></span>
+        <input type="range" id="agua-intensidade" min="1" max="100" step="1">
+        <output id="agua-intensidade-valor" class="largo"></output>
+      </label>
+      <label class="campo marcar" id="agua-perfil-campo"><input type="checkbox" id="agua-perfil"><span data-t="agua_perfil"></span></label>
+      <p class="sub" id="agua-perfil-nota" data-t="agua_perfil_nota" hidden></p>
+      <div id="agua-sob" hidden>
+        <label class="campo linha dupla"><span data-t="borracha_pressao"></span>
+          <input type="range" id="agua-pressao" min="0.02" max="1" step="0.01">
+          <output id="agua-pressao-valor" class="largo"></output>
+        </label>
+        <label class="campo empilhado"><span data-t="agua_direcao"></span>
+          <select id="agua-direcao">
+            <option value="x" data-t="agua_direcao_x"></option>
+            <option value="y" data-t="agua_direcao_y"></option>
+          </select>
+        </label>
+        <p class="sub" id="agua-sob-borracha"></p>
+        <h3 data-t="agua_outflow_titulo"></h3>
+        <label class="campo linha dupla"><span data-t="agua_outflow_anel"></span>
+          <input type="range" id="agua-anel" min="3" max="30" step="1"><output id="agua-anel-valor" class="largo"></output>
+        </label>
+        <label class="campo linha dupla"><span data-t="agua_outflow_carga"></span>
+          <input type="range" id="agua-carga-h" min="60" max="400" step="10"><output id="agua-carga-h-valor" class="largo"></output>
+        </label>
+        <p class="sub" data-t="agua_outflow_nota"></p>
+      </div>
+      <div id="agua-aqua" hidden>
+        <p class="sub aviso-l" id="aqua-avisos" hidden></p>
+        <label class="campo empilhado"><span data-t="aqua_pneu"></span>
+          <select id="aqua-pneu">
+            <option value="novo" data-t="aqua_pneu_novo"></option>
+            <option value="meio" data-t="aqua_pneu_meio"></option>
+            <option value="limite" data-t="aqua_pneu_limite"></option>
+            <option value="murcho" data-t="aqua_pneu_murcho"></option>
+            <option value="livre" data-t="aqua_pneu_livre"></option>
+          </select>
+        </label>
+        <label class="campo linha dupla"><span data-t="aqua_pressao"></span>
+          <input type="range" id="aqua-pressao" min="1.2" max="3.5" step="0.1"><output id="aqua-pressao-valor" class="largo"></output>
+        </label>
+        <label class="campo linha dupla"><span data-t="aqua_sulco"></span>
+          <input type="range" id="aqua-sulco" min="0" max="10" step="0.1"><output id="aqua-sulco-valor" class="largo"></output>
+        </label>
+        <label class="campo empilhado"><span data-t="aqua_fonte"></span>
+          <select id="aqua-fonte">
+            <option value="manual" data-t="aqua_fonte_manual"></option>
+            <option value="chuva" data-t="aqua_fonte_chuva"></option>
+          </select>
+        </label>
+        <label class="campo linha dupla" id="aqua-lamina-campo"><span data-t="aqua_lamina"></span>
+          <input type="range" id="aqua-lamina" min="0.5" max="10" step="0.1"><output id="aqua-lamina-valor" class="largo"></output>
+        </label>
+        <div id="aqua-chuva-controles" hidden>
+          <label class="campo linha dupla"><span data-t="agua_intensidade"></span>
+            <input type="range" id="aqua-chuva" min="5" max="200" step="5"><output id="aqua-chuva-valor" class="largo"></output>
+          </label>
+          <label class="campo linha dupla"><span data-t="aqua_drenagem"></span>
+            <input type="range" id="aqua-drenagem" min="1" max="30" step="0.5"><output id="aqua-drenagem-valor" class="largo"></output>
+          </label>
+          <label class="campo linha dupla"><span data-t="aqua_declividade"></span>
+            <input type="range" id="aqua-declividade" min="0.5" max="8" step="0.1"><output id="aqua-declividade-valor" class="largo"></output>
+          </label>
+          <p class="sub" data-t="aqua_chuva_nota"></p>
+        </div>
+        <label class="campo linha dupla"><span data-t="aqua_velocidade"></span>
+          <input type="range" id="aqua-velocidade" min="20" max="160" step="1"><output id="aqua-velocidade-valor" class="largo"></output>
+        </label>
+      </div>
+      <table id="tabela-agua"></table>
+      <p class="sub" id="agua-tempo-nota" data-t="agua_tempo_nota"></p>
+      <div id="agua-abbott">
+        <h3 data-t="agua_abbott"></h3>
+        <canvas id="grafico-agua" class="grafico" width="288" height="180"></canvas>
+        <p class="sub" data-t="agua_abbott_nota"></p>
+      </div>
+      <p class="sub limite" id="agua-limite" data-t="agua_limite"></p>
+      <p class="sub limite" id="agua-limite-sob" data-t="agua_limite_sob"></p>
+      <p class="sub limite" id="agua-limite-aqua" data-t="aqua_limite" hidden></p>
+    </div>

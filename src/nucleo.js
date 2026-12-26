@@ -1,11 +1,15 @@
 // nucleo.js – estado da página, dados embutidos e utilidades comuns a todas as abas.
 //
-// Cada aba é um objeto registrado com registrarAba({ id, legenda, renderizar, textos, ligar, lerEndereco, parar }).
+// Cada aba é um objeto registrado com registrarAba({ id, legenda, renderizar, textos, ligar, lerEndereco,
+// aoTrocarSuperficie, aoMudarJanela, parar }).
 // Os ajustes da aba (nível da água, pressão, cortes dos filtros…) ficam em estado.<aba>; o que depende do
 // pavimento fica no CONTEXTO da superfície (ctx), para a comparação lado a lado ter dois contextos: A e B.
 "use strict";
 
 const CINZA = 0.74;
+// Cores da água, iguais às das legendas: ligada à borda (1 = LIGADA), presa (2 = PRESA) e contato que ainda tem filme d'água.
+const COR_AGUA = { 1: [0.24, 0.545, 0.88], 2: [0.60, 0.31, 0.82] };
+const COR_MOLHADO = [0.55, 0.80, 0.97];
 const el = (id) => document.getElementById(id);
 const DADOS = JSON.parse(el("dados").textContent);
 const ABAS = [];

@@ -109,8 +109,7 @@ function mostrarSuperficies(a, b, extras) {
 // Muda a janela de escala global: refaz os contextos (e com eles todos os resultados em cache).
 function definirJanela(min, max) {
   estado.janela = { min, max };
-  if (typeof perfilPendulo === "function") perfilPendulo.cache = {};
-  if (typeof dispersao === "object") dispersao.chave = "";
+  for (const aba of ABAS) if (aba.aoMudarJanela) aba.aoMudarJanela();
   const a = estado.A.indice, b = escolhaB();
   estado.A = null; estado.B = null;
   mostrarSuperficies(a, b);

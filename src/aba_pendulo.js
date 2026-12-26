@@ -7,8 +7,7 @@
 estado.pendulo = { E: E_PADRAO_MPA, tan: TAN_PADRAO, pos: 1, x: "frac", agua: false, h0: AGUA_PENDULO.h0_mm, hcrit_um: AGUA_PENDULO.hcrit_mm * 1000,
   visco: "frac", f_reb: SAPATA.f_reb_Hz, tg: FRACIONARIO.tg_C, razao: SAPATA.razao, janela: "3d" };
 estado.ifi = { A: IFI.A, B: IFI.B };
-const FAIXAS_3D = 8;
-const COR_MOLHADO_P = [0.55, 0.80, 0.97];                // contato que ainda tem filme d'água (igual à aba Borracha)                                   // faixas paralelas tiradas do recorte 3D
+const FAIXAS_3D = 8;                                     // faixas paralelas tiradas do recorte 3D
 const queda = criarAnimacao();
 const DURACAO_QUEDA_S = 4;
 const dispersao = { chave: "", res: [], fila: 0, timer: 0 };
@@ -160,7 +159,7 @@ function colorirSapata(ctx, sim) {
       }
       for (const i of cols) for (let j = 0; j < ny; j++) {
         const p = kk * (z[j * nx + i] - c), o = (j * nx + i) * 3;
-        if (p > 0 && molhado && !secoEm[j * nx + i]) { rgb[o] = COR_MOLHADO_P[0]; rgb[o + 1] = COR_MOLHADO_P[1]; rgb[o + 2] = COR_MOLHADO_P[2]; }
+        if (p > 0 && molhado && !secoEm[j * nx + i]) { rgb[o] = COR_MOLHADO[0]; rgb[o + 1] = COR_MOLHADO[1]; rgb[o + 2] = COR_MOLHADO[2]; }
         else if (p > 0) corPressao(p / (pmax || 1), rgb, o);
         else if (molhado) { rgb[o] = COR_AGUA[1][0]; rgb[o + 1] = COR_AGUA[1][1]; rgb[o + 2] = COR_AGUA[1][2]; }   // água nos vales
         else { rgb[o] = 0.55; rgb[o + 1] = 0.57; rgb[o + 2] = 0.62; }
@@ -322,4 +321,6 @@ registrarAba({
     if (isFinite(v("hcrit"))) pe.hcrit_um = Math.min(Math.max(v("hcrit"), 0.5), 5);
   },
   parar() { queda.parar(); },
+  // Janela de escala nova: os perfis e a dispersão guardados não valem mais.
+  aoMudarJanela() { perfilPendulo.cache = {}; dispersao.chave = ""; },
 });

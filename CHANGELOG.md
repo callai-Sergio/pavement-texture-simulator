@@ -9,6 +9,13 @@ com o SRT medido (pêndulo e Persson) **não** o preveem.
 
 ## Próxima versão (branch `feat/sapata-zener-fracionario`)
 
+**Preparação para dividir em apps** (só organização do código; a página não muda)
+- `tools/gerar.py --app completo|pendulo|agua`: cada app é uma lista de abas, com os scripts e os trechos de HTML de cada
+  uma. As páginas `pendulo` e `agua` são só o recorte das abas de hoje, ainda sem tela própria e sem publicação.
+- `modelo.html` virou `moldura.html` mais `src/abas/<aba>.palco.html` e `<aba>.painel.html`.
+- O contato da borracha usado por várias abas saiu de `aba_borracha.js` para `contato_pagina.js`; as cores da água foram
+  para `nucleo.js` e as constantes do filme d'água para `agua_filme.js`.
+
 **Tutorial** (botão "? Tutorial" no cabeçalho)
 - Janela com um tutorial curto em PT/EN/DE: o que é o simulador, de onde vêm os dados (medição, recorte, parâmetros
   oficiais, SRT), o topo da página, cada aba, o painel lateral e um glossário (MPD, Abbott, g-factor, Sq, C(q), Hurst,

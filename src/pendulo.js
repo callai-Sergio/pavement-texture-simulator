@@ -23,7 +23,8 @@
 // atrás, seco (zona de tração). A água não muda a geometria do contato aqui (sem sustentação hidrodinâmica).
 "use strict";
 
-const AGUA_PENDULO = { h0_mm: 0.05, hcrit_mm: 0.002, eta_MPa_s: 1.0e-9 };   // η da água a 20 °C = 1,0 mPa·s
+if (typeof module !== "undefined") var { AGUA_FILME } = require("./agua_filme.js");   // no navegador vem de agua_filme.js
+const AGUA_PENDULO = { h0_mm: 0.05, ...AGUA_FILME };
 
 // Espessura do filme espremido depois de t segundos sob a pressão p (MPa) numa mancha de largura b (mm).
 function filmeEspremido(h0, p, t, b, eta) {

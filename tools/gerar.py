@@ -3,7 +3,9 @@
 gerar.py – Monta o HTML autônomo do simulador (abre com duplo clique, sem servidor e sem internet) a partir
 do pacote de superfícies. Nada é carregado de fora: CSS, JavaScript e dados vão embutidos na página.
 
-    python tools/gerar.py [dados/superficies_publicas.json] [-o build/index.html]
+    python tools/gerar.py [dados/superficies_publicas.json] [--app completo|pendulo|agua] [-o build/index.html]
+
+Cada app é uma lista de abas (APPS); os scripts e os trechos de HTML que entram na página saem dela.
 
 Por segurança só aceita pacote anonimizado (tools/anonimizar.py); para uso pessoal com nomes reais
 use --permitir-nomes-reais e NÃO publique o resultado.
@@ -18,9 +20,53 @@ RAIZ = Path(__file__).resolve().parent.parent
 MODELO = RAIZ / "src"
 # Ordem de inclusão na página: modelos puros (também rodam no Node), núcleo, abas (na ordem das abas) e a página.
 SCRIPTS = ["i18n.js", "i18n_filtros.js", "i18n_pendulo.js", "i18n_tutorial.js", "gl.js", "agua.js", "borracha.js", "contato.js", "pneu.js",
-           "filtros.js", "parametros_sapata.js", "pendulo.js", "escoamento.js", "aquaplanagem.js", "agua_pneu.js", "psd.js", "sinteticas.js", "atrito_psd.js", "ifi.js", "incerteza.js", "desenho_borracha.js", "desenho_filtros.js",
-           "desenho_pendulo.js", "desenho_aqua.js", "desenho_curvas.js",
-           "nucleo.js", "aba_superficie.js", "aba_agua.js", "aba_borracha.js", "aba_filtros.js", "aba_pendulo.js", "aba_atrito.js", "aba_series.js", "tutorial.js", "app.js"]
+           "filtros.js", "parametros_sapata.js", "agua_filme.js", "pendulo.js", "escoamento.js", "aquaplanagem.js", "agua_pneu.js", "psd.js",
+           "sinteticas.js", "atrito_psd.js", "ifi.js", "incerteza.js", "desenho_borracha.js", "desenho_filtros.js",
+           "desenho_pendulo.js", "desenho_aqua.js", "desenho_curvas.js", "nucleo.js", "contato_pagina.js",
+           "aba_superficie.js", "aba_agua.js", "aba_borracha.js", "aba_filtros.js", "aba_pendulo.js", "aba_atrito.js", "aba_series.js",
+           "tutorial.js", "app.js"]
+# O que cada aba usa além dos scripts comuns (os que não aparecem em nenhuma linha daqui entram em todas as páginas).
+_CONTATO = ["borracha.js", "aquaplanagem.js", "agua_pneu.js", "contato_pagina.js"]
+SCRIPTS_DA_ABA = {
+    "superficie": ["aba_superficie.js"],
+    "agua": ["agua.js", "escoamento.js", "desenho_aqua.js", "aba_agua.js", *_CONTATO],
+    "borracha": ["agua.js", "agua_filme.js", "desenho_aqua.js", "aba_borracha.js", *_CONTATO],
+    "filtros": ["atrito_psd.js", "desenho_filtros.js", "aba_filtros.js"],
+    "pendulo": ["borracha.js", "parametros_sapata.js", "agua_filme.js", "pendulo.js", "agua_pneu.js", "ifi.js", "desenho_pendulo.js", "aba_pendulo.js"],
+    "atrito": ["agua.js", "atrito_psd.js", "aba_atrito.js"],
+    "series": [*_CONTATO, "aba_series.js"],
+}
+ABAS = list(SCRIPTS_DA_ABA)                                  # ordem das abas na página
+# Abas que leem os ajustes de outra: só entram junto com ela.
+ABA_EXIGE = {"atrito": ["pendulo"], "series": ["agua", "pendulo"]}
+# Cada app: as abas e os campos de cada superfície que ele não usa (saem da página).
+APPS = {
+    "completo": {"abas": ABAS, "sem_campos": []},
+    "pendulo": {"abas": ["superficie", "pendulo"], "sem_campos": []},
+    "agua": {"abas": ["superficie", "agua", "borracha"], "sem_campos": ["perfis"]},
+}
+
+
+def scripts_das_abas(abas: list) -> list:
+    """Scripts da página com estas abas, na ordem de inclusão."""
+    for aba in abas:
+        falta = [a for a in ABA_EXIGE.get(aba, []) if a not in abas]
+        if falta:
+            raise SystemExit(f"A aba {aba} usa os ajustes de {', '.join(falta)}: inclua também.")
+    de_abas = {s for lista in SCRIPTS_DA_ABA.values() for s in lista}
+    usados = {s for aba in abas for s in SCRIPTS_DA_ABA[aba]}
+    return [s for s in SCRIPTS if s not in de_abas or s in usados]
+
+
+def html_das_abas(abas: list) -> str:
+    """moldura.html com os trechos das abas: abas/<aba>.palco.html (gráficos) e abas/<aba>.painel.html (controles)."""
+    html = (MODELO / "moldura.html").read_text(encoding="utf-8")
+    for marca, parte in (("<!--{{PALCO}}-->\n", "palco"), ("<!--{{PAINEL}}-->\n", "painel")):
+        if marca not in html:
+            raise SystemExit(f"moldura.html sem a marca {marca.strip()}")
+        arquivos = [MODELO / "abas" / f"{aba}.{parte}.html" for aba in ABAS if aba in abas]      # a aba Superfície não tem
+        html = html.replace(marca, "\n".join(f.read_text(encoding="utf-8") for f in arquivos if f.exists()))
+    return html
 
 
 MARCA = MODELO / "marca"
@@ -40,19 +86,22 @@ def css_das_fontes() -> str:
         f'src: url({_data_uri(MARCA / arquivo, "font/woff2")}) format("woff2"); }}' for familia, arquivo, pesos in FONTES)
 
 
-def montar_html(dados: dict) -> str:
-    html = (MODELO / "modelo.html").read_text(encoding="utf-8")
+def montar_html(dados: dict, app: str = "completo") -> str:
+    abas, fora = APPS[app]["abas"], set(APPS[app]["sem_campos"])
+    if fora:
+        dados = {**dados, "superficies": [{k: v for k, v in s.items() if k not in fora} for s in dados["superficies"]]}
+    html = html_das_abas(abas)
     css = css_das_fontes() + "\n" + (MODELO / "estilo.css").read_text(encoding="utf-8")
     for marca, arquivo in ASSINATURAS.items():
         if marca not in html:
-            raise SystemExit(f"modelo.html sem a marca {marca}")
+            raise SystemExit(f"moldura.html sem a marca {marca}")
         html = html.replace(marca, _data_uri(MARCA / arquivo, "image/svg+xml"))
-    js = "\n".join((MODELO / s).read_text(encoding="utf-8") for s in SCRIPTS)
+    js = "\n".join((MODELO / s).read_text(encoding="utf-8") for s in scripts_das_abas(abas))
     # "</" dentro de <script> fecharia a tag; em JSON a barra pode ser escapada sem mudar o valor.
     carga = json.dumps(dados, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     for marca, texto in (("/*{{CSS}}*/", css), ("/*{{JS}}*/", js), ("{{DADOS}}", carga)):
         if marca not in html:
-            raise SystemExit(f"modelo.html sem a marca {marca}")
+            raise SystemExit(f"moldura.html sem a marca {marca}")
         html = html.replace(marca, texto)
     return html
 
@@ -60,19 +109,21 @@ def montar_html(dados: dict) -> str:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("pacote", type=Path, nargs="?", default=RAIZ / "dados" / "superficies_publicas.json")
-    ap.add_argument("-o", "--saida", type=Path, default=RAIZ / "build" / "index.html")
+    ap.add_argument("--app", choices=list(APPS), default="completo", help="qual página montar (padrão: completo)")
+    ap.add_argument("-o", "--saida", type=Path, help="padrão: build/index.html (completo) ou build/<app>/index.html")
     ap.add_argument("--permitir-nomes-reais", action="store_true",
                     help="aceita pacote não anonimizado (só para uso pessoal; não publicar)")
     args = ap.parse_args(argv)
+    saida = args.saida or RAIZ / "build" / ("" if args.app == "completo" else args.app) / "index.html"
 
     dados = json.loads(args.pacote.read_text(encoding="utf-8"))
     if dados.get("formato") != "texturelab-superficies" or dados.get("versao_formato") != 1:
         raise SystemExit("Pacote não é texturelab-superficies versão 1.")
     if not dados.get("anonimizado") and not args.permitir_nomes_reais:
         raise SystemExit("Pacote não anonimizado: rode tools/anonimizar.py (ou use --permitir-nomes-reais).")
-    args.saida.parent.mkdir(parents=True, exist_ok=True)
-    args.saida.write_text(montar_html(dados), encoding="utf-8")
-    print(f"{args.saida}  ({args.saida.stat().st_size / 1e6:.1f} MB, {len(dados['superficies'])} superfícies)")
+    saida.parent.mkdir(parents=True, exist_ok=True)
+    saida.write_text(montar_html(dados, args.app), encoding="utf-8")
+    print(f"{saida}  ({saida.stat().st_size / 1e6:.1f} MB, {len(dados['superficies'])} superfícies)")
     return 0
 
 

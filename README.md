@@ -10,7 +10,7 @@ and commit it together with the change.
 The page is put together from a frame (`src/moldura.html`), one HTML fragment per tab (`src/abas/`) and the scripts each
 tab needs, so smaller pages with only some tabs can be built from the same code (recipes in `APPS`, `tools/gerar.py`):
 `--app completo` (default, the full page), `--app pendulo` (SRT pendulum app: Dry and Wet tabs, its own panel, tutorial and
-change notes in `src/apps/`; not published yet) and `--app agua` (first cut, not published yet; both go to
+change notes in `src/apps/`) and `--app agua` (water on the pavement: rain and puddles, under the tyre, hydroplaning; both go to
 `build/<app>/index.html`, which is not kept in Git).
 
 Tabs:

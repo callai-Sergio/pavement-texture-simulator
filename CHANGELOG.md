@@ -9,6 +9,23 @@ com o SRT medido (pêndulo e Persson) **não** o preveem.
 
 ## Próxima versão (branch `feat/sapata-zener-fracionario`)
 
+**App Água no pavimento, versão 0.1** (27/12/2026; página própria, `tools/gerar.py --app agua`, ainda não publicada)
+- Primeira versão do app só da água, separado do simulador completo. Modelos e pavimentos são os mesmos.
+- Três guias (Chuva e poças, Sob o pneu, Aquaplanagem) no lugar da lista "Modo" e da caixa de pista molhada.
+- Pneu, lâmina d'água e velocidade são escolhidos uma vez e valem para as duas guias do pneu. No simulador completo
+  continuam valores separados.
+- A lâmina calculada pela chuva vale também para o contato sob o pneu. A lâmina inicial é de 2,5 mm, dentro da faixa
+  dos ensaios.
+- Tutorial próprio, só com o que o app tem, e nota de alterações no rodapé ("Versão 0.1 · O que mudou").
+- Continuam só no simulador completo: borracha seca em detalhe, pneu de caminhão, incerteza (Monte Carlo), gêmeo
+  sintético e as abas Superfície, Filtros, Pêndulo, Atrito e Séries.
+
+**Correções no simulador completo**
+- Água sob a borracha e outflow meter: o contato é sempre o da borracha parada. Antes, com a pista molhada ligada na aba
+  Borracha, a carga levada pela água reduzia o contato e mudava o tempo sem avisar (SMA 4: 35 s virava 18 s).
+- Água sob a borracha: mudar a espessura da camada de borracha (aba Borracha) refaz o escoamento.
+- Nomes compridos de controles quebram em duas linhas, em vez de criar rolagem lateral no painel.
+
 **App Pêndulo SRT, versão 0.1** (26/12/2026; página própria, `tools/gerar.py --app pendulo`, ainda não publicada)
 - Primeira versão do app só do pêndulo, separado do simulador completo. Modelos, pavimentos e números são os mesmos.
 - Guias Seco e Molhado no lugar da caixa "Superfície molhada".
@@ -21,7 +38,7 @@ com o SRT medido (pêndulo e Persson) **não** o preveem.
 
 **Preparação para dividir em apps** (só organização do código; a página não muda)
 - `tools/gerar.py --app completo|pendulo|agua`: cada app é uma lista de abas, com os scripts e os trechos de HTML de cada
-  uma. A página `agua` é só o recorte das abas de hoje, ainda sem tela própria e sem publicação.
+  uma.
 - `modelo.html` virou `moldura.html` mais `src/abas/<aba>.palco.html` e `<aba>.painel.html`.
 - O contato da borracha usado por várias abas saiu de `aba_borracha.js` para `contato_pagina.js`; as cores da água foram
   para `nucleo.js` e as constantes do filme d'água para `agua_filme.js`.

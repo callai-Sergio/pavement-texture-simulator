@@ -3,8 +3,6 @@
 // Endereço: os da aba Pêndulo (aba_pendulo.js); &agua_p=1 abre na guia Molhado.
 "use strict";
 
-const SIMULADOR_COMPLETO = "https://callai-sergio.github.io/pavement-texture-simulator/build/";
-
 Object.assign(TEXTOS, {
   titulo: { pt: "– pêndulo SRT", en: "– SRT pendulum", de: "– SRT-Pendel" },
   aba_seco: { pt: "Seco", en: "Dry", de: "Trocken" },

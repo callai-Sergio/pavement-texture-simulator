@@ -3,17 +3,22 @@
 A single, self-contained web page (no server, no internet, no install) that lets you play with real
 measured pavement surfaces in 3D. Open `build/index.html` in a browser.
 
-The built page is kept in the repository (`build/index.html`, current version 1.6), so it can be downloaded directly;
-a test checks that it matches what the sources generate. After changing `src/`, rebuild it with `tools/gerar.py`
-and commit it together with the change.
+Two smaller apps are built from the same code, models and data, each about one question:
+
+| App | Page | Contents |
+|---|---|---|
+| SRT pendulum | [build/pendulo/](https://callai-sergio.github.io/pavement-texture-simulator/build/pendulo/) | the British pendulum slider on the pavement, dry and wet |
+| Water on the pavement | [build/agua/](https://callai-sergio.github.io/pavement-texture-simulator/build/agua/) | rain and puddles, water under the tyre, hydroplaning |
+| Full simulator (1.7) | [build/](https://callai-sergio.github.io/pavement-texture-simulator/build/) | all tabs below |
+
+The built pages are kept in the repository, so they can be downloaded directly; a test checks that they match what the
+sources generate. After changing `src/`, rebuild them with `tools/gerar.py --todos` and commit them together with the change.
 
 The page is put together from a frame (`src/moldura.html`), one HTML fragment per tab (`src/abas/`) and the scripts each
-tab needs, so smaller pages with only some tabs can be built from the same code (recipes in `APPS`, `tools/gerar.py`):
-`--app completo` (default, the full page), `--app pendulo` (SRT pendulum app: Dry and Wet tabs, its own panel, tutorial and
-change notes in `src/apps/`) and `--app agua` (water on the pavement: rain and puddles, under the tyre, hydroplaning; both go to
-`build/<app>/index.html`, which is not kept in Git).
+tab needs, so the smaller apps are built from the same code (recipes in `APPS`, `tools/gerar.py`; their panel, tutorial and
+change notes are in `src/apps/`).
 
-Tabs:
+Tabs of the full simulator:
 
 | Tab | What it shows |
 |---|---|
@@ -41,7 +46,7 @@ Languages: PT, EN, DE (`?lang=en`).
 ## Build
 
 ```bash
-python tools/gerar.py                    # dados/superficies_publicas.json -> build/index.html
+python tools/gerar.py --todos            # dados/superficies_publicas.json -> build/index.html, build/pendulo/, build/agua/
 ```
 
 Needs only Python 3 for the build. Tests: `pytest` with NumPy and SciPy; Node.js runs the JavaScript models and
@@ -67,7 +72,7 @@ names to the real measurements is kept privately and is not part of this reposit
 ```
 ANDROID_HOME=<SDK with build-tools;35.0.0 and platforms;android-34> \
 ANDROID_KEYSTORE=<signing keystore, outside the repository> ANDROID_KEYSTORE_PASS_FILE=<file with its password> \
-android/build_apk.sh        # -> build/texturelab-simulador.apk (Android 7.0 or newer)
+android/build_apk.sh [completo|pendulo|agua]    # -> build/texturelab-<app>.apk (Android 7.0 or newer)
 ```
 
 Keep the signing key private and backed up: without it an installed app can no longer be updated.

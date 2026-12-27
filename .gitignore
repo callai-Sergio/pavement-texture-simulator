@@ -1,6 +1,10 @@
-# build/: só a página montada vai para o Git (o app e o legado ficam fora)
+# build/: só as páginas montadas vão para o Git (os APKs e o legado ficam fora)
 build/*
 !build/index.html
+!build/pendulo/
+!build/agua/
+build/*/*
+!build/*/index.html
 __pycache__/
 .pytest_cache/
 *.pyc

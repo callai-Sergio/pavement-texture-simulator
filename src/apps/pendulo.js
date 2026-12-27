@@ -90,13 +90,13 @@ const APP = {
   // Notas de alteração do app, da mais nova para a mais antiga; o CHANGELOG.md tem a mesma lista.
   notas: [
     {
-      versao: "0.1", data: [2026, 12, 26],
+      versao: "0.1", data: [2026, 12, 27],
       pt: [
         "Primeira versão do app só do pêndulo SRT, separado do simulador completo. Modelos, pavimentos e números são os mesmos.",
         "Guias Seco e Molhado no lugar da caixa “Superfície molhada”.",
         "No celular, a posição da sapata e “Soltar o pêndulo” ficam logo abaixo do 3D.",
         "Ajustes da borracha e do perfil recolhidos em “Avançado”, com os mesmos valores iniciais.",
-        "Tutorial próprio, só com o que o app tem.",
+        "Tutorial próprio, só com o que o app tem, e links para os outros apps ao lado das guias.",
         "Continuam só no simulador completo: curva IFI, incerteza (Monte Carlo), gêmeo sintético e as abas Superfície, Água, Borracha, Filtros, Atrito e Séries.",
       ],
       en: [
@@ -104,7 +104,7 @@ const APP = {
         "Dry and Wet tabs instead of the “Wet surface” checkbox.",
         "On a phone, the slider position and “Release the pendulum” sit right below the 3D view.",
         "Rubber and profile settings folded under “Advanced”, with the same initial values.",
-        "Its own tutorial, covering only what the app has.",
+        "Its own tutorial, covering only what the app has, and links to the other apps next to the tabs.",
         "Still only in the full simulator: IFI curve, uncertainty (Monte Carlo), synthetic twin and the Surface, Water, Rubber, Filters, Friction and Series tabs.",
       ],
       de: [
@@ -112,7 +112,7 @@ const APP = {
         "Reiter Trocken und Nass statt des Kästchens „Nasse Oberfläche“.",
         "Auf dem Handy stehen die Gleiterposition und „Pendel loslassen“ direkt unter der 3D-Ansicht.",
         "Einstellungen zu Gummi und Profil unter „Erweitert“ eingeklappt, mit denselben Anfangswerten.",
-        "Eigene Anleitung, nur zu dem, was die App enthält.",
+        "Eigene Anleitung, nur zu dem, was die App enthält, und Links zu den anderen Apps neben den Reitern.",
         "Weiterhin nur im vollständigen Simulator: IFI-Kurve, Unsicherheit (Monte Carlo), synthetischer Zwilling und die Reiter Oberfläche, Wasser, Gummi, Filter, Reibung und Serien.",
       ],
     },

@@ -69,9 +69,11 @@ input[type=range] { accent-color: var(--destaque); }
 .idiomas button[aria-pressed=true] { background: var(--ativo); border-color: var(--ativo); color: var(--sobre-ativo); }
 
 .abas {
-  display: flex; gap: 4px; padding: 0 24px; background: var(--cartao);
-  border-bottom: 1px solid var(--borda); overflow-x: auto;
+  flex: 1 1 auto; min-width: 0; display: flex; gap: 4px; padding: 0 24px; overflow-x: auto;
 }
+.barra-abas { display: flex; flex-wrap: wrap; align-items: center; background: var(--cartao); border-bottom: 1px solid var(--borda); }
+.outros { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 6px 24px; font-size: 12.5px; color: var(--suave); }
+.outros a { color: var(--texto); text-underline-offset: 2px; }
 .abas button {
   border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none;
   padding: 12px 14px 9px; white-space: nowrap; color: var(--suave); font-size: 16px;
@@ -210,6 +212,7 @@ footer a { color: inherit; }
   header .campo > span { flex: 0 0 34%; }
   header .campo > select { flex: 1; min-width: 0; }
   .abas { padding: 0 8px; }
+  .outros { padding: 6px 16px 8px; }
   .abas button { padding: 11px 9px 8px; font-size: 15px; }
   .painel { padding: 20px 16px 24px; }
   h2 { font-size: 32px; }

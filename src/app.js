@@ -69,6 +69,10 @@ function atualizarTextos() {
   for (const x of document.querySelectorAll(".legenda")) x.hidden = true;
   const legenda = abaAtual().legenda;
   if (legenda && visoes.A) el(legenda).hidden = false;
+  for (const a of document.querySelectorAll("#outros-apps a")) {      // os outros apps abrem no mesmo idioma e pavimento
+    a.hidden = a.dataset.app === APP.id;
+    a.search = "?lang=" + idiomaAtual + "&sup=" + A.indice;
+  }
   for (const b of el("idiomas").children) b.setAttribute("aria-pressed", String(b.dataset.idioma === idiomaAtual));
   abaAtual().textos();
   if (APP.textos) APP.textos();

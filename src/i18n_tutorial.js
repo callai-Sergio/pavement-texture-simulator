@@ -9,7 +9,6 @@ Object.assign(TEXTOS, {
   notas_botao: { pt: "Versão {v} · O que mudou", en: "Version {v} · What changed", de: "Version {v} · Was sich geändert hat" },
   notas_titulo: { pt: "O que mudou", en: "What changed", de: "Was sich geändert hat" },
   notas_versao: { pt: "Versão {v} · {data}", en: "Version {v} · {data}", de: "Version {v} · {data}" },
-  notas_completo: { pt: "Abrir o simulador completo", en: "Open the full simulator", de: "Vollständigen Simulator öffnen" },
   tutorial_fechar: { pt: "Fechar", en: "Close", de: "Schließen" },
   tutorial_indice: { pt: "Ir para", en: "Go to", de: "Springen zu" },
   tutorial_iaaft: {

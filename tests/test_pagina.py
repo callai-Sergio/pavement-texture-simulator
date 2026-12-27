@@ -117,14 +117,25 @@ def test_todos_os_textos_existem_nos_tres_idiomas():
     corpo = "global.TEXTOS = undefined;\n" + "\n".join(
         f.read_text(encoding="utf-8").replace("const TEXTOS", "global.TEXTOS").replace("const IDIOMAS", "global.IDIOMAS")
         .replace("const UNIDADES", "global.UNIDADES").replace("let idiomaAtual", "global.idiomaAtual") for f in arquivos)
-    corpo += "\nconsole.log(JSON.stringify(TEXTOS));"
-    r = subprocess.run([node, "-e", "const location = {search: ''};\n" + corpo], capture_output=True, text=True, timeout=30)
+    corpo += "\nconst estado = {pendulo: {}}, definirAgua = () => {}, NOTAS = {};\n"
+    corpo += "\n".join("{" + f.read_text(encoding="utf-8") + "\nNOTAS[APP.id] = [APP.notas || [], APP.tutorial || []]; }"
+                       for f in sorted((src / "apps").glob("*.js")))
+    corpo += "\nconsole.log(JSON.stringify({textos: TEXTOS, notas: NOTAS}));"
+    r = subprocess.run([node, "-"], input="const location = {search: ''};\n" + corpo, capture_output=True, text=True, timeout=30)
     assert r.returncode == 0, r.stderr
-    textos = json.loads(r.stdout)
+    textos, notas = json.loads(r.stdout).values()
     for chave, v in textos.items():
         assert set(v) >= {"pt", "en", "de"} and all(v[l].strip() for l in ("pt", "en", "de")), chave
+    mudancas = (RAIZ / "CHANGELOG.md").read_text(encoding="utf-8")
+    for app, (lista, tutorial) in notas.items():
+        for nota in lista:                                                             # nota de alteração: igual nos 3 idiomas
+            assert len(nota["pt"]) == len(nota["en"]) == len(nota["de"]) > 0, (app, nota["versao"])
+        assert not lista or f"versão {lista[0]['versao']}" in mudancas, (app, "sem a versão no CHANGELOG.md")
+        for secao in tutorial:
+            assert all(set(item) == {"pt", "en", "de"} for item in secao["itens"]), (app, secao["id"])
+    assert set(notas) >= {"completo", "pendulo"} and notas["pendulo"][0]
     usados = set()
-    for f in [src / "moldura.html", *(src / "abas").glob("*.html")]:
+    for f in [src / "moldura.html", *(p for d in ("abas", "partes", "apps") for p in (src / d).glob("*.html"))]:
         usados |= set(re.findall(r'data-t="([a-z_0-9]+)"', f.read_text(encoding="utf-8")))
     for f in src.glob("*.js"):
         usados |= set(re.findall(r'\bt\("([a-z_0-9]+)"', f.read_text(encoding="utf-8")))
@@ -134,7 +145,7 @@ def test_todos_os_textos_existem_nos_tres_idiomas():
 
 SONDA_CELULAR = """<script>
 setTimeout(() => {
-  const r = {largura: innerWidth, rolagem: document.documentElement.scrollWidth, toque: null,
+  const r = {largura: innerWidth, rolagem: document.documentElement.scrollWidth, toque: null, comandos: el("comandos") && el("comandos").previousElementSibling.id,
              vistas: [...document.querySelectorAll("#tela3d, #caixa-b:not([hidden]) #tela3d-b")].map((c) => c.clientHeight + "x" + c.clientWidth)};
   try {
     const lig = new URLSearchParams(location.search).get("ligar_comparacao");     // liga a comparação depois de abrir
@@ -161,6 +172,10 @@ setTimeout(() => {
 @pytest.mark.parametrize("query", ["aba=filtros&sup=8", "aba=borracha&sup=8&comparar=12", "aba=pendulo&sup=12",
                                    "aba=superficie&sup=0&ligar_comparacao=7"])
 def test_celular_390px_sem_rolagem_lateral_e_com_toque(pagina, query):
+    conferir_celular(pagina, query)
+
+
+def conferir_celular(pagina, query):
     """A página num iframe de 390 px (o Chrome sem interface não abre janela com menos de 500 px)."""
     sonda = pagina.parent / "sonda.html"
     sonda.write_text(pagina.read_text(encoding="utf-8").replace("</body>", SONDA_CELULAR), encoding="utf-8")
@@ -180,6 +195,7 @@ def test_celular_390px_sem_rolagem_lateral_e_com_toque(pagina, query):
     assert res["largura"] == 390 and res["rolagem"] <= 390, res
     assert res["toque"] == {"aproximou": True, "girou": True}, res
     assert len(set(res["vistas"])) == 1, res          # na comparação as duas vistas 3D têm o mesmo tamanho (mesmo zoom aparente)
+    return res
 
 
 def test_agua_tempo_de_chuva_ate_a_lamina(pagina):
@@ -397,7 +413,9 @@ def pagina_do_app(tmp_path_factory):
 
 
 def test_todo_script_esta_na_lista_e_as_dependencias_existem():
-    assert sorted(f.name for f in (RAIZ / "src").glob("*.js")) == sorted(gerar.SCRIPTS)
+    assert sorted(["apps/completo.js", *(f.name for f in (RAIZ / "src").glob("*.js"))]) == sorted(gerar.SCRIPTS)
+    configs = {r.get("config", "apps/completo.js") for r in gerar.APPS.values()}
+    assert configs == {f"apps/{f.name}" for f in (RAIZ / "src" / "apps").glob("*.js")}
     assert {s for lista in gerar.SCRIPTS_DA_ABA.values() for s in lista} <= set(gerar.SCRIPTS)
     assert gerar.scripts_das_abas(gerar.ABAS) == gerar.SCRIPTS                          # o completo leva tudo
     with pytest.raises(SystemExit):
@@ -405,7 +423,6 @@ def test_todo_script_esta_na_lista_e_as_dependencias_existem():
 
 
 @pytest.mark.parametrize("app, query", [
-    ("pendulo", "aba=pendulo&sup=8&comparar=12&agua_p=1"),
     ("agua", "aba=agua&sup=8&comparar=12&perfil=1&nivel=0.1"),
     ("agua", "aba=agua&sup=8&modo=sob_borracha&pressao=0.5"),
     ("agua", "aba=agua&sup=8&comparar=12&modo=aquaplanagem&vel=95"),
@@ -420,6 +437,50 @@ def test_app_da_os_mesmos_numeros_que_o_completo(pagina, pagina_do_app, app, que
     tabela = TABELA_DA_ABA[re.search(r"aba=(\w+)", query).group(1)]
     achar = lambda d: re.search(rf'<table id="{tabela}">(.*?)</table>', d, re.S).group(1)
     assert achar(dom).count("<tr>") > 3 and achar(dom) == achar(abrir(pagina, "lang=pt&" + query, tempo_ms=30000))
+
+
+@pytest.mark.parametrize("query, guia", [("sup=8", "seco"), ("sup=8&comparar=12&agua_p=1", "molhado"),
+                                         ("aba=superficie&sup=8&comparar=S2", "seco")])     # aba e gêmeo que o app não tem
+def test_app_do_pendulo_da_os_numeros_do_completo(pagina, pagina_do_app, query, guia):
+    dom = abrir(pagina_do_app("pendulo"), "lang=pt&tutorial&" + query, tempo_ms=30000)
+    assert re.findall(r'<button[^>]*data-aba="(\w+)"[^>]*aria-selected="(\w+)"', dom) == [
+        ("seco", str(guia == "seco").lower()), ("molhado", str(guia == "molhado").lower())]
+    linhas = lambda d: [re.sub(r"<[^>]+>", "|", tr) for tr in re.findall(
+        r"<tr>(.*?)</tr>", re.search(r'<table id="tabela-pendulo">(.*?)</table>', d, re.S).group(1), re.S)]
+    do_app = linhas(dom)
+    query = query.replace("aba=superficie&", "").replace("&comparar=S2", "")
+    do_completo = linhas(abrir(pagina, "lang=pt&aba=pendulo&" + query, tempo_ms=30000))
+    sem_banda = [x for x in do_completo if "[5 % – 95 %]" not in x and "cantos da faixa" not in x]
+    assert len(do_app) > 4 and do_app == sem_banda
+    assert not re.search(r"Monte Carlo|gêmeo|\{", re.search(r'<dialog id="tutorial"[^>]*>(.*?)</dialog>', dom, re.S).group(1))
+    assert 'id="grafico-ifi"' not in dom and 'id="grupo-sintetica"' not in dom
+
+
+def test_app_do_pendulo_troca_de_guia_como_abrir_nela(pagina_do_app):
+    app = pagina_do_app("pendulo")
+    sonda = app.parent / "sonda_guia.html"
+    sonda.write_text(app.read_text(encoding="utf-8").replace("</body>", """<script>
+setTimeout(() => document.querySelector('button[data-aba="molhado"]').click(), 2000);</script></body>"""), encoding="utf-8")
+    painel = lambda d: re.search(r'<aside class="painel">(.*?)</aside>', d, re.S).group(1)
+    clicado, direto = (abrir(p, "lang=pt&sup=8" + e, tempo_ms=30000) for p, e in ((sonda, ""), (app, "&agua_p=1")))
+    assert painel(clicado) == painel(direto) and "Parte do contato que secou" in painel(direto)
+
+
+@pytest.mark.parametrize("lang, titulo", [("pt", "O que mudou"), ("en", "What changed"), ("de", "Was sich geändert hat")])
+def test_app_do_pendulo_tem_nota_de_alteracoes(pagina, pagina_do_app, lang, titulo):
+    app = pagina_do_app("pendulo")
+    sonda = app.parent / f"sonda_notas_{lang}.html"
+    sonda.write_text(app.read_text(encoding="utf-8").replace(
+        "</body>", '<script>setTimeout(() => el("notas-abrir").click(), 2000);</script></body>'), encoding="utf-8")
+    janela = re.search(r'<dialog id="notas"[^>]*\sopen[^>]*>(.*?)</dialog>', abrir(sonda, f"lang={lang}"), re.S).group(1)
+    assert titulo in janela and "0.1" in janela and janela.count("<li>") >= 5 and "2026" in janela
+    if lang == "pt":
+        assert 'id="notas-abrir"' not in abrir(pagina, "lang=pt")                     # a página completa segue como era
+
+
+@pytest.mark.parametrize("query", ["sup=12", "sup=8&comparar=12&agua_p=1"])
+def test_app_do_pendulo_no_celular(pagina_do_app, query):
+    assert conferir_celular(pagina_do_app("pendulo"), query)["comandos"] == "vista3d"      # botão logo abaixo do 3D
 
 
 def test_janela_de_escala_refaz_o_pendulo(pagina):

@@ -267,7 +267,7 @@ function mostrarNaVisao(ctx, alturas, rgb) {
 // ---------------------------------------------------------------- incerteza (Monte Carlo) sem travar a página
 // bandaMC devolve o resumo quando pronto (ou null enquanto calcula; ao terminar, os textos são refeitos).
 // f: (parâmetros sorteados) → número ou lista de números. Resultado: lista de { mediana, p5, p95, canto_min, canto_max }.
-estado.mc = { n: 60 };
+estado.mc = { n: APP.monteCarlo ? 60 : 0 };
 const filaMC = [];
 let mcAgendado = false;
 function bandaMC(ctx, nome, chave, faixas, f) {

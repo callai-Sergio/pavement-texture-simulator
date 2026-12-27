@@ -262,6 +262,22 @@ footer a { color: inherit; }
   .tutorial-topo h2 { font-size: 20px; }
 }
 
+/* Blocos recolhidos dos apps (Avançado, Sobre o modelo). */
+.recolhido { margin: 16px 0 0; border: 1px solid var(--borda); border-radius: var(--raio-peca); padding: 0 12px; }
+.recolhido summary { padding: 10px 0; cursor: pointer; font-weight: 600; font-size: 13px; }
+.recolhido[open] { padding-bottom: 8px; }
+.recolhido .campo.linha.dupla > span { white-space: normal; }
+.recolhido h3:first-of-type { margin-top: 8px; }
+
+/* Comandos principais do app: no painel; em tela estreita, logo abaixo do 3D (app.js). */
+.palco > #comandos { padding: 8px 16px 14px; border-top: 1px solid var(--borda); background: var(--cartao); }
+
+/* Notas de alteração: botão no rodapé. */
+.botao-notas { border: 0; padding: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 2px; }
+@media (pointer: coarse) { .botao-notas { min-height: 36px; text-align: left; } }
+.notas-lista { margin: 0; padding-left: 18px; }
+.notas-lista li { margin: 4px 0; }
+
 </style>
 </head>
 <body>
@@ -1524,6 +1540,10 @@ Object.assign(TEXTOS, {
 Object.assign(TEXTOS, {
   tutorial_botao: { pt: "Tutorial", en: "Tutorial", de: "Anleitung" },
   tutorial_titulo: { pt: "Como usar o simulador", en: "How to use the simulator", de: "So funktioniert der Simulator" },
+  notas_botao: { pt: "Versão {v} · O que mudou", en: "Version {v} · What changed", de: "Version {v} · Was sich geändert hat" },
+  notas_titulo: { pt: "O que mudou", en: "What changed", de: "Was sich geändert hat" },
+  notas_versao: { pt: "Versão {v} · {data}", en: "Version {v} · {data}", de: "Version {v} · {data}" },
+  notas_completo: { pt: "Abrir o simulador completo", en: "Open the full simulator", de: "Vollständigen Simulator öffnen" },
   tutorial_fechar: { pt: "Fechar", en: "Close", de: "Schließen" },
   tutorial_indice: { pt: "Ir para", en: "Go to", de: "Springen zu" },
   tutorial_iaaft: {
@@ -1792,6 +1812,21 @@ const TUTORIAL = [
     ],
   },
 ];
+
+// Seção do tutorial para reaproveitar num app: inteira, ou só os itens com estes termos (em PT).
+function secaoDoTutorial(id, termos) {
+  const s = TUTORIAL.find((x) => x.id === id);
+  return termos ? { ...s, itens: termos.map((k) => s.itens.find((i) => i.pt[0] === k)) } : s;
+}
+
+// apps/completo.js – o que a página completa (Laboratório) tem: tudo. Cada app tem o seu arquivo em apps/ com o mesmo APP:
+//   monteCarlo, gemeos  se a página mostra a incerteza por Monte Carlo e os gêmeos sintéticos
+//   guias               guias do cabeçalho, se não forem as abas (ver app.js)
+//   tutorial            seções do tutorial, se não forem as de i18n_tutorial.js
+//   notas               notas de alteração mostradas no rodapé (ver notas.js)
+"use strict";
+
+const APP = { id: "completo", monteCarlo: true, gemeos: true };
 
 // gl.js – vista 3D de uma superfície em grade (WebGL 2 puro, sem bibliotecas).
 // Eixos do mundo: x = sentido da via (mm), y = largura (mm), z = altura (mm), z para cima.
@@ -4340,7 +4375,7 @@ function desenharPercurso(cv, d) {
   if (d.mostrarMu) { ctx.fillStyle = K.pressao; ctx.textAlign = "right"; for (const m of [-muMax, 0, muMax]) ctx.fillText(m.toFixed(2), mE - 3, Ym(m)); }
   ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
   const itens = [[d.textos.frac, K.destaque], ...(seco ? [[d.textos.seco, rgbPressao(0.75)]] : []), ...(d.mostrarMu ? [[d.textos.mu, K.pressao]] : [])];
-  for (let px = 10.5; px >= 8; px -= 0.5) {             // a legenda encolhe até caber na largura
+  for (let px = 10.5; px >= 7; px -= 0.5) {             // a legenda encolhe até caber na largura
     ctx.font = px + "px Montserrat, system-ui, sans-serif";
     if (itens.reduce((s, [txt]) => s + ctx.measureText(txt).width + 12, 0) <= W - 8) break;
   }
@@ -5004,7 +5039,7 @@ function mostrarNaVisao(ctx, alturas, rgb) {
 // ---------------------------------------------------------------- incerteza (Monte Carlo) sem travar a página
 // bandaMC devolve o resumo quando pronto (ou null enquanto calcula; ao terminar, os textos são refeitos).
 // f: (parâmetros sorteados) → número ou lista de números. Resultado: lista de { mediana, p5, p95, canto_min, canto_max }.
-estado.mc = { n: 60 };
+estado.mc = { n: APP.monteCarlo ? 60 : 0 };
 const filaMC = [];
 let mcAgendado = false;
 function bandaMC(ctx, nome, chave, faixas, f) {
@@ -6211,6 +6246,23 @@ function colorirSapata(ctx, sim) {
   mostrarNaVisao(ctx, z, rgb);
 }
 
+// Curva IFI: constantes A e B e tabela com Sp e F60.
+function textosIFI() {
+  el("ifi-a").value = estado.ifi.A; el("ifi-a-valor").textContent = num(estado.ifi.A, 4);
+  el("ifi-b").value = estado.ifi.B; el("ifi-b-valor").textContent = num(estado.ifi.B, 4);
+  const ti = el("tabela-ifi"), I = (f, casas) => deCadaUm((c) => (c.sup.srt ? f(curvaIFI(c.sup.parametros.MPD, c.sup.srt.media, estado.ifi)) : t("pendulo_sem_srt")), casas);
+  cabecalho(ti);
+  linha(ti, t("ifi_r_sp"), I((c) => c.sp, 0), "km/h");
+  linha(ti, t("ifi_r_f60"), I((c) => c.F60, 2), "");
+}
+
+// Seco × molhado: muda também o eixo da comparação com o SRT (contato seco só existe com água).
+function definirAgua(molhado) {
+  const pe = estado.pendulo;
+  pe.agua = molhado;
+  if (molhado) pe.x = "seco"; else if (pe.x === "seco") pe.x = "frac";
+}
+
 registrarAba({
   id: "pendulo",
   legenda: "legenda-pressao",
@@ -6236,6 +6288,7 @@ registrarAba({
       });
     }
     desenharDispersaoAtual();
+    if (!el("grafico-ifi")) return;                                    // o app do pêndulo não tem a curva IFI
     const K = coresDoTema();                                           // curva IFI: do MPD oficial e do SRT medido
     desenharCurvas(el("grafico-ifi"), { x: t("ifi_eixo_x"), y: "F", yMin: 0, nota: t("pendulo_sem_srt"),
       series: contextos().filter((c) => c.sup.srt).map((c) => ({ nome: nomeDaSuperficie(c.sup), cor: c === estado.A ? K.destaque : K.serieB,
@@ -6270,7 +6323,7 @@ registrarAba({
     el("pendulo-pos").value = pe.pos;
     el("pendulo-x").value = eixoX();
     el("pendulo-x-seco").hidden = el("pendulo-x-seco").disabled = !pe.agua;
-    el("pendulo-agua").checked = pe.agua;
+    if (el("pendulo-agua")) el("pendulo-agua").checked = pe.agua;      // no app do pêndulo são duas guias, sem a caixa
     el("pendulo-agua-controles").hidden = !pe.agua;
     el("quadro-filme").hidden = !pe.agua;
     el("faixa-pendulo").classList.toggle("tres", !pe.agua);
@@ -6281,12 +6334,7 @@ registrarAba({
     el("pendulo-hcrit-valor").textContent = num(pe.hcrit_um, 2) + " µm";
     el("pendulo-soltar").textContent = t(queda.ativa ? "agua_pausar" : "pendulo_soltar");
     el("leg-pmax").textContent = t("pendulo_relativa");
-    el("ifi-a").value = estado.ifi.A; el("ifi-a-valor").textContent = num(estado.ifi.A, 4);
-    el("ifi-b").value = estado.ifi.B; el("ifi-b-valor").textContent = num(estado.ifi.B, 4);
-    const ti = el("tabela-ifi"), I = (f, casas) => deCadaUm((c) => (c.sup.srt ? f(curvaIFI(c.sup.parametros.MPD, c.sup.srt.media, estado.ifi)) : t("pendulo_sem_srt")), casas);
-    cabecalho(ti);
-    linha(ti, t("ifi_r_sp"), I((c) => c.sp, 0), "km/h");
-    linha(ti, t("ifi_r_f60"), I((c) => c.F60, 2), "");
+    if (el("grafico-ifi")) textosIFI();
     const tb = el("tabela-pendulo"), aj = ajusteSRT();
     cabecalho(tb);
     const R = (f, casas) => deCadaUm((ctx) => (ctx.pendulo && ctx.pendulo.resumo ? f(ctx.pendulo.resumo, ctx) : null), casas);
@@ -6313,10 +6361,12 @@ registrarAba({
         return [r.mu_h, r.frac_contato, r.frac_seco || 0];
       });
     };
-    linha(tb, "μ_h: " + t("mc_r_banda"), deCadaUm((ctx) => { const b = mc(ctx); return textoBanda(b && b[0], 3); }), "");
-    linha(tb, "μ_h: " + t("mc_r_cantos"), deCadaUm((ctx) => { const b = mc(ctx); return textoCantos(b && b[0], 3); }), "");
-    linha(tb, t("pendulo_r_frac") + ": " + t("mc_r_banda"), deCadaUm((ctx) => { const b = mc(ctx); return textoBanda(b && b[1], 1, 100); }), "%");
-    if (pe.agua) linha(tb, t("pendulo_r_seco") + ": " + t("mc_r_banda"), deCadaUm((ctx) => { const b = mc(ctx); return textoBanda(b && b[2], 1, 100); }), "%");
+    if (APP.monteCarlo) {
+      linha(tb, "μ_h: " + t("mc_r_banda"), deCadaUm((ctx) => { const b = mc(ctx); return textoBanda(b && b[0], 3); }), "");
+      linha(tb, "μ_h: " + t("mc_r_cantos"), deCadaUm((ctx) => { const b = mc(ctx); return textoCantos(b && b[0], 3); }), "");
+      linha(tb, t("pendulo_r_frac") + ": " + t("mc_r_banda"), deCadaUm((ctx) => { const b = mc(ctx); return textoBanda(b && b[1], 1, 100); }), "%");
+      if (pe.agua) linha(tb, t("pendulo_r_seco") + ": " + t("mc_r_banda"), deCadaUm((ctx) => { const b = mc(ctx); return textoBanda(b && b[2], 1, 100); }), "%");
+    }
     linha(tb, t("pendulo_r_previsto"), deCadaUm((ctx) => (aj && ctx.indice in aj.prev ? aj.prev[ctx.indice] : null), 0), "SRT");
   },
   ligar() {
@@ -6329,10 +6379,12 @@ registrarAba({
     el("pendulo-tg").addEventListener("input", (ev) => { pe.tg = Number(ev.target.value); renderizar(); });
     el("pendulo-tan").addEventListener("input", (ev) => { pe.tan = Number(ev.target.value); renderizar(); });
     el("pendulo-pos").addEventListener("input", (ev) => { queda.parar(); pe.pos = Number(ev.target.value); renderizar(); });
-    el("ifi-a").addEventListener("input", (ev) => { estado.ifi.A = Number(ev.target.value); renderizar(); });
-    el("ifi-b").addEventListener("input", (ev) => { estado.ifi.B = Number(ev.target.value); renderizar(); });
+    if (el("grafico-ifi")) {
+      el("ifi-a").addEventListener("input", (ev) => { estado.ifi.A = Number(ev.target.value); renderizar(); });
+      el("ifi-b").addEventListener("input", (ev) => { estado.ifi.B = Number(ev.target.value); renderizar(); });
+    }
     el("pendulo-x").addEventListener("change", (ev) => { pe.x = ev.target.value; renderizar(); });
-    el("pendulo-agua").addEventListener("change", (ev) => { pe.agua = ev.target.checked; if (pe.agua) pe.x = "seco"; else if (pe.x === "seco") pe.x = "frac"; atualizarTextos(); renderizar(); });
+    if (el("pendulo-agua")) el("pendulo-agua").addEventListener("change", (ev) => { definirAgua(ev.target.checked); atualizarTextos(); renderizar(); });
     el("pendulo-h0").addEventListener("input", (ev) => { pe.h0 = Number(ev.target.value); renderizar(); });
     el("pendulo-hcrit").addEventListener("input", (ev) => { pe.hcrit_um = Number(ev.target.value); renderizar(); });
     el("pendulo-soltar").addEventListener("click", () => {
@@ -6662,7 +6714,7 @@ function montarTutorial() {
     iaaft: TIPOS_SINTETICOS.includes("S3") ? t("tutorial_iaaft") : "",
   };
   const trocar = (s) => s.replace(/\{(\w+)\}/g, (m, k) => (k in marcas ? marcas[k] : m));
-  for (const secao of TUTORIAL) {
+  for (const secao of APP.tutorial || TUTORIAL) {
     if (secao.aba && !ABAS.some((a) => a.id === secao.aba)) continue;          // só as abas que esta página tem
     const sec = document.createElement("section");
     sec.id = "tutorial-" + secao.id;
@@ -6698,7 +6750,7 @@ function abrirTutorial() {
   el("tutorial-indice").setAttribute("aria-label", t("tutorial_indice"));
   montarTutorial();
   if (janela.showModal) janela.showModal(); else janela.setAttribute("open", "");
-  const alvo = el("tutorial-" + estado.aba);
+  const alvo = el("tutorial-" + guiaAtual().id);
   el("tutorial-corpo").scrollTop = 0;
   if (alvo && estado.aba !== "superficie") alvo.scrollIntoView({ block: "start" });
 }
@@ -6722,11 +6774,51 @@ function fecharTutorial() {
   };
 })();
 
+// notas.js – notas de alteração do app (APP.notas): botão no rodapé com a versão e janela com a lista por versão.
+// A página completa não tem notas próprias (as dela estão no CHANGELOG.md) e fica sem o botão.
+"use strict";
+
+function criarNotas() {
+  const criar = (tag, props) => Object.assign(document.createElement(tag), props);
+  const janela = criar("dialog", { id: "notas", className: "tutorial" }), caixa = criar("div", { className: "tutorial-caixa" });
+  const topo = criar("div", { className: "tutorial-topo" }), corpo = criar("div", { className: "tutorial-corpo", id: "notas-corpo" });
+  const titulo = criar("h2", { id: "notas-titulo" }), fechar = criar("button", { type: "button", id: "notas-fechar", textContent: "✕" });
+  janela.setAttribute("aria-labelledby", "notas-titulo");
+  topo.append(titulo, fechar); caixa.append(topo, corpo); janela.append(caixa); document.body.append(janela);
+  const botao = criar("button", { type: "button", id: "notas-abrir", className: "botao-notas" });
+  el("rodape").after(botao);
+  botao.addEventListener("click", () => janela.showModal());
+  fechar.addEventListener("click", () => janela.close());
+  janela.addEventListener("click", (ev) => { if (ev.target === janela) janela.close(); });            // clique no fundo
+
+  return function textosDasNotas() {
+    botao.textContent = t("notas_botao", { v: APP.notas[0].versao });
+    titulo.textContent = t("notas_titulo");
+    fechar.title = t("tutorial_fechar"); fechar.setAttribute("aria-label", t("tutorial_fechar"));
+    corpo.textContent = "";
+    for (const nota of APP.notas) {
+      const [a, m, d] = nota.data, data = new Date(a, m - 1, d).toLocaleDateString(idiomaAtual === "en" ? "en-GB" : idiomaAtual, { day: "numeric", month: "long", year: "numeric" });
+      const lista = criar("ul", { className: "notas-lista" });
+      for (const texto of nota[idiomaAtual] || nota.pt) lista.append(criar("li", { textContent: texto }));
+      corpo.append(criar("h3", { textContent: t("notas_versao", { v: nota.versao, data }) }), lista);
+    }
+    const p = criar("p", { className: "sub" });
+    p.append(criar("a", { href: SIMULADOR_COMPLETO, target: "_blank", rel: "noopener", textContent: t("notas_completo") }));
+    corpo.append(p);
+  };
+}
+const textosDasNotas = APP.notas ? criarNotas() : () => {};
+
 // app.js – página: seletor de pavimento, comparação lado a lado, abas, idiomas e painel comum.
 // Endereço: ?lang=pt|en|de &aba=superficie|agua|borracha|filtros|pendulo &sup=<índice> &comparar=<índice>|S2|S3 (gêmeo sintético de sup)
 //           &tutorial (abre com o tutorial)
 //           (cada aba lê os seus próprios parâmetros: ver o cabeçalho de aba_*.js)
 "use strict";
+
+// Guias do cabeçalho: uma por aba, ou as do app (APP.guias: { id, aba, texto, ativa(), ativar() }), que podem dividir uma aba.
+if (!APP.gemeos) TIPOS_SINTETICOS.length = 0;            // app sem gêmeo sintético
+const GUIAS = APP.guias || ABAS.map((a) => ({ id: a.id, aba: a.id, texto: "aba_" + a.id }));
+function guiaAtual() { return GUIAS.find((g) => g.aba === estado.aba && (!g.ativa || g.ativa())); }
 
 function renderizar() {
   const aba = abaAtual();
@@ -6751,7 +6843,7 @@ function atualizarTextos() {
     passo: num(sup.passo_mm, 3), nx: sup.nx, ny: sup.ny,
   });
   el("exagero-valor").textContent = num(estado.exagero, 1) + "×";
-  el("bloco-mc").hidden = !["pendulo", "atrito", "agua", "series"].includes(estado.aba) || (estado.aba === "agua" && estado.agua.modo !== "aquaplanagem");
+  el("bloco-mc").hidden = !APP.monteCarlo || !["pendulo", "atrito", "agua", "series"].includes(estado.aba) || (estado.aba === "agua" && estado.agua.modo !== "aquaplanagem");
   el("mc-n").value = estado.mc.n; el("mc-n-valor").textContent = estado.mc.n > 0 ? String(estado.mc.n) : t("mc_desligado");
   el("rodape").textContent = t("rodape", { projeto: DADOS.projeto, versao: DADOS.versao_nucleo || "?", n: DADOS.superficies.length });
   el("rotulo-a").textContent = nomeDaSuperficie(sup);
@@ -6761,7 +6853,7 @@ function atualizarTextos() {
     if (comparando) f.dataset.de = nomeDaSuperficie(sup); else delete f.dataset.de;
   }
   el("trocar").hidden = !comparando || !!estado.B.sup.sintetica;
-  { const g = el("grupo-sintetica"), sint = comparando && estado.B.sup.sintetica, nota = el("nota-sintetica");
+  if (TIPOS_SINTETICOS.length) { const g = el("grupo-sintetica"), sint = comparando && estado.B.sup.sintetica, nota = el("nota-sintetica");
     g.label = t("sint_grupo");
     for (const o of g.children) o.textContent = t("sint_opcao_" + o.value);
     nota.hidden = !sint && !estado.gerando;
@@ -6779,15 +6871,17 @@ function atualizarTextos() {
   }
 
   for (const b of el("abas").children) {
-    b.textContent = t("aba_" + b.dataset.aba);
-    b.setAttribute("aria-selected", String(b.dataset.aba === estado.aba));
+    b.textContent = t(GUIAS.find((g) => g.id === b.dataset.aba).texto);
+    b.setAttribute("aria-selected", String(b.dataset.aba === guiaAtual().id));
   }
   for (const x of document.querySelectorAll("[data-aba]:not(button)")) x.hidden = x.dataset.aba !== estado.aba;
+  for (const x of document.querySelectorAll("[data-guia]")) x.hidden = x.dataset.guia !== guiaAtual().id;
   for (const x of document.querySelectorAll(".legenda")) x.hidden = true;
   const legenda = abaAtual().legenda;
   if (legenda && visoes.A) el(legenda).hidden = false;
   for (const b of el("idiomas").children) b.setAttribute("aria-pressed", String(b.dataset.idioma === idiomaAtual));
   abaAtual().textos();
+  textosDasNotas();
 }
 
 function mostrarAba(id) {
@@ -6860,6 +6954,18 @@ function corDeFundo() {
   return [(v >> 16) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
 }
 
+// Comandos principais de um app (#comandos): no painel; em tela estreita, onde o painel fica depois dos gráficos, vão para
+// logo abaixo do 3D, para a animação ser vista ao tocar no botão.
+function posicionarComandos() {
+  const bloco = el("comandos"), estreita = matchMedia("(max-width: 820px)");
+  if (!bloco) return;
+  const lugar = document.createComment("comandos");
+  bloco.before(lugar);
+  const mover = () => (estreita.matches ? el("vista3d") : lugar).after(bloco);
+  estreita.addEventListener("change", mover);
+  mover();
+}
+
 function iniciar() {
   const args = new URLSearchParams(location.search);
   const sel = el("sel-superficie"), comp = el("sel-comparar");
@@ -6870,17 +6976,17 @@ function iniciar() {
   });
   const grupo = Object.assign(document.createElement("optgroup"), { id: "grupo-sintetica" });
   for (const tipo of TIPOS_SINTETICOS) grupo.appendChild(new Option(tipo, tipo));
-  comp.appendChild(grupo);
+  if (TIPOS_SINTETICOS.length) comp.appendChild(grupo);
   sel.addEventListener("change", () => mostrarSuperficies(Number(sel.value), escolhaB()));
   comp.addEventListener("change", () => mostrarSuperficies(estado.A.indice, comp.value === "" ? null : TIPOS_SINTETICOS.includes(comp.value) ? comp.value : Number(comp.value)));
   el("trocar").addEventListener("click", () => { if (estado.B && !estado.B.sup.sintetica) mostrarSuperficies(estado.B.indice, estado.A.indice); });
 
-  for (const a of ABAS) {
+  for (const g of GUIAS) {
     const b = document.createElement("button");
     b.type = "button";
-    b.dataset.aba = a.id;
+    b.dataset.aba = g.id;
     b.setAttribute("role", "tab");
-    b.addEventListener("click", () => mostrarAba(a.id));
+    b.addEventListener("click", () => { if (g.ativar) g.ativar(); mostrarAba(g.aba); });
     el("abas").appendChild(b);
   }
   for (const l of IDIOMAS) {
@@ -6899,6 +7005,7 @@ function iniciar() {
   el("mc-n").addEventListener("input", (ev) => { estado.mc.n = Number(ev.target.value); atualizarTextos(); });
   el("reiniciar").addEventListener("click", () => visoes.A && visoes.A.reiniciarVista());
   for (const a of ABAS) if (a.ligar) a.ligar();
+  posicionarComandos();
 
   try { visoes.A = criarVisao3D(el("tela3d")); } catch (e) { visoes.A = null; mostrarErro(e); }
   if (!visoes.A) el("sem-webgl").hidden = false;
@@ -6914,6 +7021,7 @@ function iniciar() {
   definirIdioma(idiomaInicial());
   const aba = ABAS.find((a) => a.id === args.get("aba"));
   if (aba) estado.aba = aba.id;
+  else if (!ABAS.some((a) => a.id === estado.aba)) estado.aba = ABAS[0].id;      // app sem a aba Superfície
   for (const a of ABAS) if (a.lerEndereco) a.lerEndereco(args);
   { const jm = parseFloat(args.get("jmin")), jx = parseFloat(args.get("jmax"));
     if (jm > 0) estado.janela.min = Math.min(Math.max(jm, 0.3), 5);

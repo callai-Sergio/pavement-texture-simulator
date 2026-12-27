@@ -6,6 +6,10 @@
 Object.assign(TEXTOS, {
   tutorial_botao: { pt: "Tutorial", en: "Tutorial", de: "Anleitung" },
   tutorial_titulo: { pt: "Como usar o simulador", en: "How to use the simulator", de: "So funktioniert der Simulator" },
+  notas_botao: { pt: "Versão {v} · O que mudou", en: "Version {v} · What changed", de: "Version {v} · Was sich geändert hat" },
+  notas_titulo: { pt: "O que mudou", en: "What changed", de: "Was sich geändert hat" },
+  notas_versao: { pt: "Versão {v} · {data}", en: "Version {v} · {data}", de: "Version {v} · {data}" },
+  notas_completo: { pt: "Abrir o simulador completo", en: "Open the full simulator", de: "Vollständigen Simulator öffnen" },
   tutorial_fechar: { pt: "Fechar", en: "Close", de: "Schließen" },
   tutorial_indice: { pt: "Ir para", en: "Go to", de: "Springen zu" },
   tutorial_iaaft: {
@@ -274,3 +278,9 @@ const TUTORIAL = [
     ],
   },
 ];
+
+// Seção do tutorial para reaproveitar num app: inteira, ou só os itens com estes termos (em PT).
+function secaoDoTutorial(id, termos) {
+  const s = TUTORIAL.find((x) => x.id === id);
+  return termos ? { ...s, itens: termos.map((k) => s.itens.find((i) => i.pt[0] === k)) } : s;
+}

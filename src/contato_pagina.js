@@ -17,9 +17,12 @@ estado.borracha = {
 function aguaPneu(ctx) {
   const bo = estado.borracha;
   if (!bo.agua) return null;
-  const vp = velocidadeAquaplanagem(bo.pressao * 1000, bo.sulco, bo.lamina, texturaPeloMPD(ctx.sup.parametros.MPD));
+  const lamina = laminaSobPneu(ctx);
+  const vp = lamina > 0 ? velocidadeAquaplanagem(bo.pressao * 1000, bo.sulco, lamina, texturaPeloMPD(ctx.sup.parametros.MPD)) : Infinity;
   return { vp, f: cargaNaAgua(bo.v, vp) };
 }
+// Lâmina acima da textura: a da aba Borracha, ou a da função laminaDe (app da água: pode vir da chuva, uma por pavimento).
+function laminaSobPneu(ctx) { const bo = estado.borracha; return bo.laminaDe ? bo.laminaDe(ctx) : bo.lamina; }
 let reagendado = false;
 
 // Recorte reduzido à malha do contato e preparado para o modelo de molas (comparação, corte e pegada usam esta malha).
@@ -37,9 +40,10 @@ function gradeContato(ctx) {
 }
 
 // Contato no estado atual dos controles (pressão, E). No sólido, itera dentro do orçamento de tempo e
-// devolve o que tiver; 'pronto' diz se convergiu. Usado também pela água sob a borracha (aba Água).
-function contatoAtual(ctx, modelo, orcamento_ms) {
-  const g = gradeContato(ctx), b = ctx.borracha, bo = estado.borracha, k = bo.E / ESPESSURA_MM, ag = aguaPneu(ctx);
+// devolve o que tiver; 'pronto' diz se convergiu. Usado também pela água sob a borracha (aba Água), que é um ensaio
+// parado: com 'parada' a água não carrega nada, mesmo com a pista molhada ligada na aba Borracha.
+function contatoAtual(ctx, modelo, orcamento_ms, parada) {
+  const g = gradeContato(ctx), b = ctx.borracha, bo = estado.borracha, k = bo.E / ESPESSURA_MM, ag = parada ? null : aguaPneu(ctx);
   const P = ag ? bo.pressao * (1 - ag.f) : bo.pressao;                     // com água: só o que a água não carrega
   if (P <= 1e-4) {                                                         // aquaplanagem: nenhum contato
     let zmax = -Infinity; for (let i = 0; i < g.n; i++) zmax = Math.max(zmax, g.z[i]);

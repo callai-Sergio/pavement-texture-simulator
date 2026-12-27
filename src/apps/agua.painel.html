@@ -1,0 +1,70 @@
+    <div id="comandos">
+      <div data-guia="chuva">
+        <label class="campo empilhado"><span data-t="app_ver"></span>
+          <select id="agua-modo">
+            <option value="nivel" data-t="agua_modo_nivel"></option>
+            <option value="retida" data-t="agua_modo_retida"></option>
+          </select>
+        </label>
+<!--{{parte agua_nivel}}-->
+      </div>
+      <div data-guia="pneu">
+        <label class="campo empilhado"><span data-t="app_ver"></span>
+          <select id="app-vista">
+            <option value="contato" data-t="app_vista_contato"></option>
+            <option value="escoamento" data-t="app_vista_escoamento"></option>
+          </select>
+        </label>
+      </div>
+      <div id="app-velocidade">
+<!--{{parte aqua_velocidade}}-->
+      </div>
+      <div data-aba="borracha">
+<!--{{parte borracha_passagem}}-->
+      </div>
+    </div>
+    <p class="sub" id="agua-explica" data-aba="agua"></p>
+    <div data-aba="borracha">
+      <p class="sub" data-t="app_contato_explica"></p>
+      <p class="sub estado-calculo" id="borracha-estado"></p>
+    </div>
+    <div data-guia="chuva">
+<!--{{parte agua_chuva}}-->
+    </div>
+    <div id="app-pneu">
+      <h3 data-t="app_pneu"></h3>
+      <p class="sub" data-t="app_pneu_nota"></p>
+<!--{{parte aqua_pneu}}-->
+    </div>
+    <div data-aba="agua">
+      <div id="agua-sob" hidden>
+<!--{{parte agua_sob}}-->
+      </div>
+    </div>
+    <h3 data-t="app_resultado"></h3>
+    <div data-aba="agua">
+<!--{{parte agua_resultado}}-->
+    </div>
+    <div data-aba="borracha">
+      <table id="tabela-borracha"></table>
+<!--{{parte borracha_velocidade}}-->
+    </div>
+    <p class="sub aviso-l" data-t="app_aviso"></p>
+    <div data-guia="pneu">
+      <details class="recolhido" id="avancado">
+        <summary data-t="app_avancado"></summary>
+<!--{{parte borracha_ajustes}}-->
+      </details>
+    </div>
+    <details class="recolhido" id="sobre-modelo">
+      <summary data-t="app_sobre"></summary>
+      <div data-aba="agua">
+        <p class="sub" id="app-outflow-nota" data-t="agua_outflow_nota"></p>
+<!--{{parte agua_limites}}-->
+      </div>
+      <div data-aba="borracha">
+        <p class="sub" data-t="borracha_agua_nota"></p>
+        <p class="sub" data-t="borracha_pos_nota"></p>
+        <p class="sub" data-t="borracha_limite"></p>
+      </div>
+    </details>

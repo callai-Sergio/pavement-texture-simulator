@@ -117,7 +117,7 @@ def test_todos_os_textos_existem_nos_tres_idiomas():
     corpo = "global.TEXTOS = undefined;\n" + "\n".join(
         f.read_text(encoding="utf-8").replace("const TEXTOS", "global.TEXTOS").replace("const IDIOMAS", "global.IDIOMAS")
         .replace("const UNIDADES", "global.UNIDADES").replace("let idiomaAtual", "global.idiomaAtual") for f in arquivos)
-    corpo += "\nconst estado = {pendulo: {}}, definirAgua = () => {}, NOTAS = {};\n"
+    corpo += "\nconst estado = {pendulo: {}, agua: {}}, definirAgua = () => {}, NOTAS = {};\n"
     corpo += "\n".join("{" + f.read_text(encoding="utf-8") + "\nNOTAS[APP.id] = [APP.notas || [], APP.tutorial || []]; }"
                        for f in sorted((src / "apps").glob("*.js")))
     corpo += "\nconsole.log(JSON.stringify({textos: TEXTOS, notas: NOTAS}));"
@@ -130,10 +130,11 @@ def test_todos_os_textos_existem_nos_tres_idiomas():
     for app, (lista, tutorial) in notas.items():
         for nota in lista:                                                             # nota de alteração: igual nos 3 idiomas
             assert len(nota["pt"]) == len(nota["en"]) == len(nota["de"]) > 0, (app, nota["versao"])
-        assert not lista or f"versão {lista[0]['versao']}" in mudancas, (app, "sem a versão no CHANGELOG.md")
+        nome = {"pendulo": "App Pêndulo SRT", "agua": "App Água no pavimento"}.get(app)
+        assert not lista or f"**{nome}, versão {lista[0]['versao']}**" in mudancas, (app, "sem a versão no CHANGELOG.md")
         for secao in tutorial:
             assert all(set(item) == {"pt", "en", "de"} for item in secao["itens"]), (app, secao["id"])
-    assert set(notas) >= {"completo", "pendulo"} and notas["pendulo"][0]
+    assert set(notas) == {"completo", "pendulo", "agua"} and notas["pendulo"][0] and notas["agua"][0]
     usados = set()
     for f in [src / "moldura.html", *(p for d in ("abas", "partes", "apps") for p in (src / d).glob("*.html"))]:
         usados |= set(re.findall(r'data-t="([a-z_0-9]+)"', f.read_text(encoding="utf-8")))
@@ -422,21 +423,64 @@ def test_todo_script_esta_na_lista_e_as_dependencias_existem():
         gerar.scripts_das_abas(["series"])                                              # Séries lê os ajustes de outras abas
 
 
-@pytest.mark.parametrize("app, query", [
-    ("agua", "aba=agua&sup=8&comparar=12&perfil=1&nivel=0.1"),
-    ("agua", "aba=agua&sup=8&modo=sob_borracha&pressao=0.5"),
-    ("agua", "aba=agua&sup=8&comparar=12&modo=aquaplanagem&vel=95"),
-    ("agua", "aba=borracha&sup=8&molhado=1&modelo=winkler"),
+def guia_marcada(dom):
+    return re.findall(r'<button[^>]*data-aba="(\w+)"[^>]*aria-selected="true"', dom)
+
+
+@pytest.mark.parametrize("query, guia", [
+    ("aba=agua&sup=8&comparar=12&perfil=1&nivel=0.1", "chuva"),
+    ("aba=agua&sup=8&modo=retida", "chuva"),
+    ("aba=agua&sup=8&modo=sob_borracha&pressao=0.3", "pneu"),
+    ("aba=agua&sup=8&comparar=12&modo=aquaplanagem&lamina=3&vel=95&pneu=meio", "aquaplanagem"),
+    ("aba=borracha&sup=8&comparar=12&molhado=1&modelo=winkler&lamina=3&vel=50&sulco=4", "pneu"),
 ])
-def test_app_da_os_mesmos_numeros_que_o_completo(pagina, pagina_do_app, app, query):
-    dom = abrir(pagina_do_app(app), "lang=pt&tutorial&" + query, tempo_ms=30000)
-    abas = gerar.APPS[app]["abas"]
-    assert re.findall(r'<button[^>]*data-aba="(\w+)"', dom) == abas
-    secoes = set(re.findall(r'<section id="tutorial-(\w+)"', dom))
-    assert secoes & set(gerar.ABAS) == set(abas)                                        # tutorial só das abas do app
+def test_app_da_agua_da_os_numeros_do_completo(pagina, pagina_do_app, query, guia):
+    dom = abrir(pagina_do_app("agua"), "lang=pt&tutorial&" + query, tempo_ms=30000)
+    assert guia_marcada(dom) == [guia]
     tabela = TABELA_DA_ABA[re.search(r"aba=(\w+)", query).group(1)]
-    achar = lambda d: re.search(rf'<table id="{tabela}">(.*?)</table>', d, re.S).group(1)
+    achar = lambda d: re.sub(r"<tr><td>Início com a pressão em ±15 %.*?</tr>", "",               # linha do Monte Carlo
+                             re.search(rf'<table id="{tabela}">(.*?)</table>', d, re.S).group(1))
     assert achar(dom).count("<tr>") > 3 and achar(dom) == achar(abrir(pagina, "lang=pt&" + query, tempo_ms=30000))
+    tutorial = re.search(r'<dialog id="tutorial"[^>]*>(.*?)</dialog>', dom, re.S).group(1)
+    assert not re.search(r"Monte Carlo|gêmeo|aba Borracha|\{", tutorial)
+    assert "aba Borracha" not in re.search(r'<aside class="painel">(.*?)</aside>', dom, re.S).group(1)
+
+
+def test_app_da_agua_um_so_pneu_para_as_duas_guias(pagina_do_app):
+    """Pneu, velocidade e a lâmina calculada pela chuva dão a mesma velocidade de aquaplanagem nas duas guias."""
+    q = "lang=pt&sup=8&comparar=3&pneu=limite&vel=70&fonte=chuva&chuva_aqua=120&declividade=1"
+    contato, aqua = (abrir(pagina_do_app("agua"), f"{q}&{e}", tempo_ms=30000) for e in ("aba=borracha&modelo=winkler", "modo=aquaplanagem"))
+    rotulo = "Início da aquaplanagem"
+    vp = [numero(v) for v in valor_da_linha(contato, "tabela-borracha", rotulo)]
+    assert vp == [numero(v) for v in valor_da_linha(aqua, "tabela-agua", rotulo)] and len(vp) == 2
+
+
+def test_app_da_agua_guias_e_vista_lembrada(pagina_do_app):
+    app = pagina_do_app("agua")
+    sonda = app.parent / "sonda_guias_agua.html"
+    sonda.write_text(app.read_text(encoding="utf-8").replace("</body>", """<script>
+const clicar = (g) => document.querySelector('button[data-aba="' + g + '"]').click(), visto = [];
+const ver = () => visto.push(guiaAtual().id + ":" + estado.aba + ":" + estado.agua.modo);
+setTimeout(() => {
+  const vista = el("app-vista"), modo = el("agua-modo");
+  modo.value = "retida"; modo.dispatchEvent(new Event("change")); ver();
+  clicar("pneu"); ver();
+  vista.value = "escoamento"; vista.dispatchEvent(new Event("change")); ver();
+  clicar("aquaplanagem"); ver(); clicar("chuva"); ver(); clicar("pneu"); ver();
+  vista.value = "contato"; vista.dispatchEvent(new Event("change")); ver();
+  document.body.dataset.visto = visto.join(" ");
+}, 1500);</script></body>"""), encoding="utf-8")
+    visto = re.search(r'data-visto="([^"]*)"', abrir(sonda, "lang=pt&modelo=winkler", tempo_ms=30000)).group(1).split()
+    assert visto == ["chuva:agua:retida", "pneu:borracha:retida", "pneu:agua:sob_borracha", "aquaplanagem:agua:aquaplanagem",
+                     "chuva:agua:retida", "pneu:agua:sob_borracha", "pneu:borracha:retida"]
+
+
+def test_outflow_nao_depende_da_pista_molhada(pagina):
+    """O ensaio é parado: a pista molhada da aba Borracha não pode mudar o escoamento sob a borracha (aba Água)."""
+    q = "lang=pt&aba=agua&modo=sob_borracha&sup=3"
+    seco, molhado = (re.search(r'<table id="tabela-agua">(.*?)</table>', abrir(pagina, q + e, tempo_ms=30000), re.S).group(1)
+                     for e in ("", "&molhado=1&vel=60"))
+    assert "Tempo de escoamento virtual" in seco and seco == molhado
 
 
 @pytest.mark.parametrize("query, guia", [("sup=8", "seco"), ("sup=8&comparar=12&agua_p=1", "molhado"),
@@ -467,9 +511,10 @@ setTimeout(() => document.querySelector('button[data-aba="molhado"]').click(), 2
 
 
 @pytest.mark.parametrize("lang, titulo", [("pt", "O que mudou"), ("en", "What changed"), ("de", "Was sich geändert hat")])
-def test_app_do_pendulo_tem_nota_de_alteracoes(pagina, pagina_do_app, lang, titulo):
-    app = pagina_do_app("pendulo")
-    sonda = app.parent / f"sonda_notas_{lang}.html"
+@pytest.mark.parametrize("nome", ["pendulo", "agua"])
+def test_app_tem_nota_de_alteracoes(pagina, pagina_do_app, lang, titulo, nome):
+    app = pagina_do_app(nome)
+    sonda = app.parent / f"sonda_notas_{nome}_{lang}.html"
     sonda.write_text(app.read_text(encoding="utf-8").replace(
         "</body>", '<script>setTimeout(() => el("notas-abrir").click(), 2000);</script></body>'), encoding="utf-8")
     janela = re.search(r'<dialog id="notas"[^>]*\sopen[^>]*>(.*?)</dialog>', abrir(sonda, f"lang={lang}"), re.S).group(1)
@@ -478,9 +523,10 @@ def test_app_do_pendulo_tem_nota_de_alteracoes(pagina, pagina_do_app, lang, titu
         assert 'id="notas-abrir"' not in abrir(pagina, "lang=pt")                     # a página completa segue como era
 
 
-@pytest.mark.parametrize("query", ["sup=12", "sup=8&comparar=12&agua_p=1"])
-def test_app_do_pendulo_no_celular(pagina_do_app, query):
-    assert conferir_celular(pagina_do_app("pendulo"), query)["comandos"] == "vista3d"      # botão logo abaixo do 3D
+@pytest.mark.parametrize("nome, query", [("pendulo", "sup=12"), ("pendulo", "sup=8&comparar=12&agua_p=1"), ("agua", "sup=12&perfil=1"),
+                                         ("agua", "sup=8&comparar=12&aba=borracha"), ("agua", "sup=8&modo=aquaplanagem&fonte=chuva")])
+def test_app_no_celular(pagina_do_app, nome, query):
+    assert conferir_celular(pagina_do_app(nome), query)["comandos"] == "vista3d"      # botão logo abaixo do 3D
 
 
 def test_janela_de_escala_refaz_o_pendulo(pagina):

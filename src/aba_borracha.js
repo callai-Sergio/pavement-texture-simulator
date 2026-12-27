@@ -49,7 +49,7 @@ registrarAba({
     const ag = aguaPneu(ctx);
     let sm = null;
     if (ag) {
-      sm = contatoSecoMolhado(r.p, NX_C, NY_C, { dx: g.dx, h0: Math.max(bo.lamina, 0.01), hcrit: AGUA_FILME.hcrit_mm,
+      sm = contatoSecoMolhado(r.p, NX_C, NY_C, { dx: g.dx, h0: Math.max(laminaSobPneu(ctx), 0.01), hcrit: AGUA_FILME.hcrit_mm,
         T: peg.comprimento_mm / (bo.v / 3.6 * 1000), eta: AGUA_FILME.eta_MPa_s });
       // Na posição s da pegada (tempo s·T desde a entrada) a mancha está seca se s·T ≥ t_s, ou seja, se seco ≥ 1 − s.
       // Vazios selados (Persson): regiões sem contato cercadas de contato, que não chegam à borda do recorte.
@@ -87,16 +87,18 @@ registrarAba({
     }
     mostrarNaVisao(ctx, mostrado, rgb);
     if (!principal) return;
-    desenharAbbott(el("grafico-borracha"), ctx, r.c, true, "--pressao", estado.B);
-    desenharResolucao();
+    if (el("grafico-borracha")) {                                        // o app da água não tem estes dois gráficos
+      desenharAbbott(el("grafico-borracha"), ctx, r.c, true, "--pressao", estado.B);
+      desenharResolucao();
+    }
     if (ag) desenharContatoVelocidade(el("grafico-borracha-agua"), curvasContatoVelocidade(), bo.v,
       { x: t("borracha_agua_eixo_x"), real: t("borracha_agua_real"), seco: t("borracha_agua_seco") });
 
     // Desenhos 2D: pneu + pegada ladrilhada com o contato real, e corte pela linha escolhida.
     const mascara = construirMascara(b, r.p, pmax), j = Math.round(bo.corte * (NY_C - 1)), lin = j * NX_C;
     if (ag) desenharPneuAgua(el("tela-pneu"), {
-      v_kmh: bo.v, vp_kmh: ag.vp, lamina_mm: bo.lamina, sulco_mm: bo.sulco,
-      textos: { v: t("aqua_texto_v", { v: num(bo.v, 0) }), vp: t("aqua_texto_vp", { v: num(ag.vp, 0) }) + " · " + t("borracha_agua_carga", { f: num(ag.f * 100, 0) }),
+      v_kmh: bo.v, vp_kmh: ag.vp, lamina_mm: laminaSobPneu(ctx), sulco_mm: bo.sulco,
+      textos: { v: t("aqua_texto_v", { v: num(bo.v, 0) }), vp: (isFinite(ag.vp) ? t("aqua_texto_vp", { v: num(ag.vp, 0) }) : t("aqua_sem_lamina")) + " · " + t("borracha_agua_carga", { f: num(ag.f * 100, 0) }),
         adere: t("aqua_adere"), aquaplana: t("aqua_aquaplana"), pegada: t("aqua_texto_pegada", { p: "{p}" }) },
     });
     else desenharPneu(el("tela-pneu"), {
@@ -123,31 +125,27 @@ registrarAba({
   },
   textos() {
     const bo = estado.borracha, tb = el("tabela-borracha");
-    el("borracha-preset").value = bo.preset;
-    el("borracha-pressao").value = bo.pressao;
-    el("borracha-pressao-valor").textContent = pressaoPneu(bo.pressao);
-    el("borracha-kn").value = bo.carga;
-    el("borracha-kn-valor").textContent = num(bo.carga, 1) + " kN";
-    el("borracha-e").value = Math.log10(bo.E);
-    el("borracha-e-valor").textContent = num(bo.E, bo.E < 10 ? 1 : 0) + " MPa";
-    el("borracha-modelo").value = bo.modelo;
-    el("borracha-corte").value = bo.corte;
-    el("borracha-vista").value = bo.vista;
-    el("borracha-carga").textContent = t(carga.ativa ? "agua_pausar" : "borracha_carregar");
-    el("borracha-camada-tipo").value = bo.camada > 0 ? "camada" : "meio";
-    el("borracha-camada-campo").hidden = !(bo.camada > 0) || bo.modelo !== "solido";
-    el("borracha-camada-bloco").hidden = bo.modelo !== "solido";
-    el("borracha-camada").value = bo.camada || 5; el("borracha-camada-valor").textContent = num(bo.camada || 5, 1) + " mm";
-    el("borracha-agua").checked = bo.agua;
-    el("borracha-agua-controles").hidden = !bo.agua;
-    el("borracha-agua-grafico").hidden = !bo.agua;
-    el("borracha-lamina").value = bo.lamina; el("borracha-lamina-valor").textContent = num(bo.lamina, 1) + " mm";
-    el("borracha-vel").value = bo.v; el("borracha-vel-valor").textContent = num(bo.v, 0) + " km/h";
-    el("borracha-pos").value = bo.pos;
-    el("borracha-pos-valor").textContent = num(bo.pos * 100, 0) + " %" + (rA0() && isFinite(rA0().T_ms) ? " · " + num(bo.pos * rA0().T_ms, 1) + " ms" : "");
-    el("borracha-passar").textContent = t(passagem.ativa ? "agua_pausar" : "borracha_passar");
-    el("borracha-sulco").value = bo.sulco; el("borracha-sulco-valor").textContent = num(bo.sulco, 1) + " mm";
-    el("borracha-agua-fora").hidden = !(bo.agua && bo.pressao > 0.35);
+    mostrarValor("borracha-preset", bo.preset);
+    mostrarValor("borracha-pressao", bo.pressao, pressaoPneu(bo.pressao));
+    mostrarValor("borracha-kn", bo.carga, num(bo.carga, 1) + " kN");
+    mostrarValor("borracha-e", Math.log10(bo.E), num(bo.E, bo.E < 10 ? 1 : 0) + " MPa");
+    mostrarValor("borracha-modelo", bo.modelo);
+    mostrarValor("borracha-corte", bo.corte);
+    mostrarValor("borracha-vista", bo.vista);
+    escrever("borracha-carga", t(carga.ativa ? "agua_pausar" : "borracha_carregar"));
+    mostrarValor("borracha-camada-tipo", bo.camada > 0 ? "camada" : "meio");
+    esconder("borracha-camada-campo", !(bo.camada > 0) || bo.modelo !== "solido");
+    esconder("borracha-camada-bloco", bo.modelo !== "solido");
+    mostrarValor("borracha-camada", bo.camada || 5, num(bo.camada || 5, 1) + " mm");
+    if (el("borracha-agua")) el("borracha-agua").checked = bo.agua;
+    esconder("borracha-agua-controles", !bo.agua);
+    esconder("borracha-agua-grafico", !bo.agua);
+    mostrarValor("borracha-lamina", bo.lamina, num(bo.lamina, 1) + " mm");
+    mostrarValor("borracha-vel", bo.v, num(bo.v, 0) + " km/h");
+    mostrarValor("borracha-pos", bo.pos, num(bo.pos * 100, 0) + " %" + (rA0() && isFinite(rA0().T_ms) ? " · " + num(bo.pos * rA0().T_ms, 1) + " ms" : ""));
+    escrever("borracha-passar", t(passagem.ativa ? "agua_pausar" : "borracha_passar"));
+    mostrarValor("borracha-sulco", bo.sulco, num(bo.sulco, 1) + " mm");
+    esconder("borracha-agua-fora", !(bo.agua && bo.pressao > 0.35));
     el("legenda-molhado").hidden = !(bo.agua && estado.aba === "borracha" && visoes.A);
     if (bo.agua) el("legenda-pressao").hidden = true;
     const rA = estado.A.borracha && estado.A.borracha.resumo;
@@ -179,33 +177,33 @@ registrarAba({
   },
   ligar() {
     const bo = estado.borracha, livre = () => { bo.preset = "livre"; };
-    el("borracha-preset").addEventListener("change", (ev) => {
+    ouvir("borracha-preset", "change", (ev) => {
       pararAnimacoes();
       const v = ev.target.value;
       bo.preset = v;
       if (PNEUS[v]) { bo.geo = PNEUS[v]; bo.pressao = PNEUS[v].pressao_MPa; bo.carga = PNEUS[v].carga_kN; }
       renderizar();
     });
-    el("borracha-pressao").addEventListener("input", (ev) => { pararAnimacoes(); livre(); bo.pressao = Number(ev.target.value); renderizar(); });
-    el("borracha-kn").addEventListener("input", (ev) => { livre(); bo.carga = Number(ev.target.value); renderizar(); });
-    el("borracha-e").addEventListener("input", (ev) => { bo.E = Math.pow(10, Number(ev.target.value)); renderizar(); });   // escala log
-    el("borracha-modelo").addEventListener("change", (ev) => { bo.modelo = ev.target.value; renderizar(); });
-    el("borracha-corte").addEventListener("input", (ev) => { bo.corte = Number(ev.target.value); renderizar(); });
-    el("borracha-vista").addEventListener("change", (ev) => { bo.vista = ev.target.value; renderizar(); });
-    el("borracha-agua").addEventListener("change", (ev) => { bo.agua = ev.target.checked; renderizar(); });
-    el("borracha-camada-tipo").addEventListener("change", (ev) => { bo.camada = ev.target.value === "camada" ? 5 : 0; renderizar(); });
-    el("borracha-camada").addEventListener("input", (ev) => { bo.camada = Number(ev.target.value); renderizar(); });
-    el("borracha-lamina").addEventListener("input", (ev) => { bo.lamina = Number(ev.target.value); renderizar(); });
-    el("borracha-vel").addEventListener("input", (ev) => { bo.v = Number(ev.target.value); renderizar(); });
-    el("borracha-sulco").addEventListener("input", (ev) => { bo.sulco = Number(ev.target.value); renderizar(); });
-    el("borracha-pos").addEventListener("input", (ev) => { passagem.parar(); bo.pos = Number(ev.target.value); renderizar(); });
-    el("borracha-passar").addEventListener("click", () => {
+    ouvir("borracha-pressao", "input", (ev) => { pararAnimacoes(); livre(); bo.pressao = Number(ev.target.value); renderizar(); });
+    ouvir("borracha-kn", "input", (ev) => { livre(); bo.carga = Number(ev.target.value); renderizar(); });
+    ouvir("borracha-e", "input", (ev) => { bo.E = Math.pow(10, Number(ev.target.value)); renderizar(); });   // escala log
+    ouvir("borracha-modelo", "change", (ev) => { bo.modelo = ev.target.value; renderizar(); });
+    ouvir("borracha-corte", "input", (ev) => { bo.corte = Number(ev.target.value); renderizar(); });
+    ouvir("borracha-vista", "change", (ev) => { bo.vista = ev.target.value; renderizar(); });
+    ouvir("borracha-agua", "change", (ev) => { bo.agua = ev.target.checked; renderizar(); });
+    ouvir("borracha-camada-tipo", "change", (ev) => { bo.camada = ev.target.value === "camada" ? 5 : 0; renderizar(); });
+    ouvir("borracha-camada", "input", (ev) => { bo.camada = Number(ev.target.value); renderizar(); });
+    ouvir("borracha-lamina", "input", (ev) => { bo.lamina = Number(ev.target.value); renderizar(); });
+    ouvir("borracha-vel", "input", (ev) => { bo.v = Number(ev.target.value); renderizar(); });
+    ouvir("borracha-sulco", "input", (ev) => { bo.sulco = Number(ev.target.value); renderizar(); });
+    ouvir("borracha-pos", "input", (ev) => { passagem.parar(); bo.pos = Number(ev.target.value); renderizar(); });
+    ouvir("borracha-passar", "click", () => {
       if (passagem.ativa) { passagem.parar(); atualizarTextos(); return; }
       if (bo.pos >= 1 - 1e-6) bo.pos = 0;                         // já na saída: recomeça da entrada
       passagem.iniciar(bo.pos, 1, DURACAO_PASSAGEM_S * (1 - bo.pos), (v) => { bo.pos = v; renderizar(); });
       atualizarTextos();
     });
-    el("borracha-carga").addEventListener("click", () => {
+    ouvir("borracha-carga", "click", () => {
       if (carga.ativa) { carga.parar(); atualizarTextos(); return; }
       livre();
       if (bo.pressao >= PRESSAO_MAX_MPA - 1e-6) bo.pressao = 0;   // já no máximo: recomeça sem carga
@@ -249,7 +247,7 @@ function curvasContatoVelocidade() {
       if (P <= 1e-4) { real.push([v, 0]); seco.push([v, 0]); continue; }
       const c = cotaDaBorracha(g.prep, P / k);
       for (let i = 0; i < g.n; i++) pp[i] = k * Math.max(g.z[i] - c, 0);
-      const sm = contatoSecoMolhado(pp, NX_C, NY_C, { dx: g.dx, h0: Math.max(bo.lamina, 0.01), hcrit: AGUA_FILME.hcrit_mm,
+      const sm = contatoSecoMolhado(pp, NX_C, NY_C, { dx: g.dx, h0: Math.max(laminaSobPneu(ctx), 0.01), hcrit: AGUA_FILME.hcrit_mm,
         T: v > 0 ? peg.comprimento_mm / (v / 3.6 * 1000) : Infinity, eta: AGUA_FILME.eta_MPa_s });
       real.push([v, sm.fracao_contato * 100]); seco.push([v, sm.fracao_seca * 100]);
     }

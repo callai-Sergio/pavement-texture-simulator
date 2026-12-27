@@ -4,10 +4,11 @@
 //           (cada aba lê os seus próprios parâmetros: ver o cabeçalho de aba_*.js)
 "use strict";
 
-// Guias do cabeçalho: uma por aba, ou as do app (APP.guias: { id, aba, texto, ativa(), ativar() }), que podem dividir uma aba.
+// Guias do cabeçalho: uma por aba, ou as do app (APP.guias: { id, aba, texto, ativa(), ativar() }), que podem dividir uma
+// aba ou juntar partes de duas (aba = função que diz qual abrir).
 if (!APP.gemeos) TIPOS_SINTETICOS.length = 0;            // app sem gêmeo sintético
 const GUIAS = APP.guias || ABAS.map((a) => ({ id: a.id, aba: a.id, texto: "aba_" + a.id }));
-function guiaAtual() { return GUIAS.find((g) => g.aba === estado.aba && (!g.ativa || g.ativa())); }
+function guiaAtual() { return GUIAS.find((g) => (g.ativa ? g.ativa() : g.aba === estado.aba)); }
 
 function renderizar() {
   const aba = abaAtual();
@@ -70,6 +71,7 @@ function atualizarTextos() {
   if (legenda && visoes.A) el(legenda).hidden = false;
   for (const b of el("idiomas").children) b.setAttribute("aria-pressed", String(b.dataset.idioma === idiomaAtual));
   abaAtual().textos();
+  if (APP.textos) APP.textos();
   textosDasNotas();
 }
 
@@ -175,7 +177,7 @@ function iniciar() {
     b.type = "button";
     b.dataset.aba = g.id;
     b.setAttribute("role", "tab");
-    b.addEventListener("click", () => { if (g.ativar) g.ativar(); mostrarAba(g.aba); });
+    b.addEventListener("click", () => { pararAnimacoes(); if (g.ativar) g.ativar(); mostrarAba(typeof g.aba === "function" ? g.aba() : g.aba); });
     el("abas").appendChild(b);
   }
   for (const l of IDIOMAS) {
@@ -194,6 +196,7 @@ function iniciar() {
   el("mc-n").addEventListener("input", (ev) => { estado.mc.n = Number(ev.target.value); atualizarTextos(); });
   el("reiniciar").addEventListener("click", () => visoes.A && visoes.A.reiniciarVista());
   for (const a of ABAS) if (a.ligar) a.ligar();
+  if (APP.preparar) APP.preparar();
   posicionarComandos();
 
   try { visoes.A = criarVisao3D(el("tela3d")); } catch (e) { visoes.A = null; mostrarErro(e); }

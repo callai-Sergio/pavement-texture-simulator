@@ -184,6 +184,15 @@ function cabecalho(tabela) {
 }
 
 // Lê um campo do resumo de cada contexto e devolve a lista de textos formatados.
+// Controles que um app pode não ter: sem o elemento na página, não fazem nada.
+function mostrarValor(id, valor, texto) {                  // valor do controle e o texto ao lado (<id>-valor)
+  if (el(id)) el(id).value = valor;
+  if (texto !== undefined && el(id + "-valor")) el(id + "-valor").textContent = texto;
+}
+function esconder(id, sim) { if (el(id)) el(id).hidden = sim; }
+function escrever(id, texto) { if (el(id)) el(id).textContent = texto; }
+function ouvir(id, evento, f) { if (el(id)) el(id).addEventListener(evento, f); }
+
 function deCadaUm(f, casas) {
   return contextos().map((ctx) => { const v = f(ctx); return typeof v === "string" ? v : num(v, casas); });
 }

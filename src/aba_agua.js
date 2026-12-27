@@ -1,7 +1,7 @@
 // aba_agua.js – lâmina d'água por nível (ligada à borda × presa) e água retida depois do escoamento.
 // Endereço: &modo=nivel|retida|sob_borracha|aquaplanagem &nivel=<mm> &direcao=x|y &chuva=<mm/h> &perfil=1 &perfil_pos=<0–1>
 //           &pneu=novo|meio|limite|murcho &lamina=<mm> &vel=<km/h>
-//           (sob_borracha usa a pressão, o E e o modelo de contato da aba Borracha)
+//           (sob_borracha usa a pressão, o E e o modelo de contato da aba Borracha, sempre com a borracha parada)
 "use strict";
 
 const DURACAO_CHUVA_S = 10;
@@ -92,7 +92,7 @@ registrarAba({
   },
   textos() {
     const a = estado.agua, [lo, hi] = faixaDoNivel(), campo = el("agua-nivel"), aqua = a.modo === "aquaplanagem";
-    el("agua-aqua").hidden = !aqua;
+    esconder("agua-aqua", !aqua);
     el("agua-limite-aqua").hidden = !aqua;
     el("faixa-aqua").hidden = !aqua;
     el("agua-modo").value = a.modo;
@@ -235,8 +235,8 @@ function folgaSobBorracha(ctx, r) {
 
 function renderizarSobBorracha(ctx, principal) {
   const a = estado.agua, bo = estado.borracha, sup = ctx.sup, z = ctx.z, n = z.length, c_ = ctx.agua;
-  const r = contatoAtual(ctx, bo.modelo, ORCAMENTO_MS / contextos().length), g = ctx.borracha.grade;
-  const chave = [bo.pressao, bo.E, bo.modelo, a.direcao].join("|");
+  const r = contatoAtual(ctx, bo.modelo, ORCAMENTO_MS / contextos().length, true), g = ctx.borracha.grade;
+  const chave = [bo.pressao, bo.E, bo.modelo, bo.camada, a.direcao].join("|");
   if (!r.pronto) reagendar("agua");
   else if (c_.chaveEsc !== chave) {
     const h = folgaSobBorracha(ctx, r), ex = resolverEscoamento(h, NX_C, NY_C, g.dx, g.dy, "x"), ey = resolverEscoamento(h, NX_C, NY_C, g.dx, g.dy, "y");
@@ -321,7 +321,7 @@ function renderizarAqua(ctx, principal) {
     textos: { x: t("aqua_eixo_x"), y: t("aqua_eixo_y"), v: t("aqua_texto_v", { v: num(q.v_kmh, 0) }), pavdrn: t("aqua_leg_pavdrn"), horne: t("aqua_leg_horne") } });
 }
 
-function textosAqua() {
+function textosDoPneuNaAgua() {                             // controles do pneu, da lâmina e da velocidade
   const q = estado.aqua;
   el("aqua-pneu").value = q.pneu;
   el("aqua-pressao").value = q.pressao_bar; el("aqua-pressao-valor").textContent = num(q.pressao_bar, 1) + " bar (" + num(q.pressao_bar * 14.50377, 0) + " psi)";
@@ -340,6 +340,11 @@ function textosAqua() {
   el("aqua-avisos").textContent = avisos.join(" ");
   el("aqua-avisos").hidden = !avisos.length;
   el("aqua-velocidade").value = q.v_kmh; el("aqua-velocidade-valor").textContent = num(q.v_kmh, 0) + " km/h";
+}
+
+function textosAqua() {
+  const q = estado.aqua;
+  textosDoPneuNaAgua();
   const ta = el("tabela-agua");
   cabecalho(ta);
   linha(ta, t("aqua_r_textura"), deCadaUm((ctx) => texturaPeloMPD(ctx.sup.parametros.MPD), 2), "mm");

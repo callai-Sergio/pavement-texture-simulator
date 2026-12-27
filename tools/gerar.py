@@ -45,7 +45,7 @@ ABA_EXIGE = {"atrito": ["pendulo"], "series": ["agua", "pendulo"]}
 APPS = {
     "completo": {"abas": ABAS, "sem_campos": []},
     "pendulo": {"abas": ["pendulo"], "sem_campos": ["psd_medicoes"], "config": "apps/pendulo.js", "painel": "apps/pendulo.painel.html"},
-    "agua": {"abas": ["superficie", "agua", "borracha"], "sem_campos": ["perfis"]},
+    "agua": {"abas": ["agua", "borracha"], "sem_campos": ["perfis", "psd_medicoes"], "config": "apps/agua.js", "painel": "apps/agua.painel.html"},
 }
 
 

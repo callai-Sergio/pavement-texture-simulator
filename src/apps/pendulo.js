@@ -96,6 +96,7 @@ const APP = {
       pt: [
         "Primeira versão do app só do pêndulo SRT, separado do simulador completo. Modelos, pavimentos e números são os mesmos.",
         "Guias Seco e Molhado no lugar da caixa “Superfície molhada”.",
+        "No celular, a posição da sapata e “Soltar o pêndulo” ficam logo abaixo do 3D.",
         "Ajustes da borracha e do perfil recolhidos em “Avançado”, com os mesmos valores iniciais.",
         "Tutorial próprio, só com o que o app tem.",
         "Continuam só no simulador completo: curva IFI, incerteza (Monte Carlo), gêmeo sintético e as abas Superfície, Água, Borracha, Filtros, Atrito e Séries.",
@@ -103,6 +104,7 @@ const APP = {
       en: [
         "First version of the app for the SRT pendulum only, split from the full simulator. Models, pavements and numbers are the same.",
         "Dry and Wet tabs instead of the “Wet surface” checkbox.",
+        "On a phone, the slider position and “Release the pendulum” sit right below the 3D view.",
         "Rubber and profile settings folded under “Advanced”, with the same initial values.",
         "Its own tutorial, covering only what the app has.",
         "Still only in the full simulator: IFI curve, uncertainty (Monte Carlo), synthetic twin and the Surface, Water, Rubber, Filters, Friction and Series tabs.",
@@ -110,6 +112,7 @@ const APP = {
       de: [
         "Erste Version der App nur für das SRT-Pendel, vom vollständigen Simulator getrennt. Modelle, Beläge und Zahlen sind dieselben.",
         "Reiter Trocken und Nass statt des Kästchens „Nasse Oberfläche“.",
+        "Auf dem Handy stehen die Gleiterposition und „Pendel loslassen“ direkt unter der 3D-Ansicht.",
         "Einstellungen zu Gummi und Profil unter „Erweitert“ eingeklappt, mit denselben Anfangswerten.",
         "Eigene Anleitung, nur zu dem, was die App enthält.",
         "Weiterhin nur im vollständigen Simulator: IFI-Kurve, Unsicherheit (Monte Carlo), synthetischer Zwilling und die Reiter Oberfläche, Wasser, Gummi, Filter, Reibung und Serien.",

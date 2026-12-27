@@ -143,6 +143,18 @@ function corDeFundo() {
   return [(v >> 16) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
 }
 
+// Comandos principais de um app (#comandos): no painel; em tela estreita, onde o painel fica depois dos gráficos, vão para
+// logo abaixo do 3D, para a animação ser vista ao tocar no botão.
+function posicionarComandos() {
+  const bloco = el("comandos"), estreita = matchMedia("(max-width: 820px)");
+  if (!bloco) return;
+  const lugar = document.createComment("comandos");
+  bloco.before(lugar);
+  const mover = () => (estreita.matches ? el("vista3d") : lugar).after(bloco);
+  estreita.addEventListener("change", mover);
+  mover();
+}
+
 function iniciar() {
   const args = new URLSearchParams(location.search);
   const sel = el("sel-superficie"), comp = el("sel-comparar");
@@ -182,6 +194,7 @@ function iniciar() {
   el("mc-n").addEventListener("input", (ev) => { estado.mc.n = Number(ev.target.value); atualizarTextos(); });
   el("reiniciar").addEventListener("click", () => visoes.A && visoes.A.reiniciarVista());
   for (const a of ABAS) if (a.ligar) a.ligar();
+  posicionarComandos();
 
   try { visoes.A = criarVisao3D(el("tela3d")); } catch (e) { visoes.A = null; mostrarErro(e); }
   if (!visoes.A) el("sem-webgl").hidden = false;

@@ -12,6 +12,7 @@ com o SRT medido (pêndulo e Persson) **não** o preveem.
 **App Pêndulo SRT, versão 0.1** (26/12/2026; página própria, `tools/gerar.py --app pendulo`, ainda não publicada)
 - Primeira versão do app só do pêndulo, separado do simulador completo. Modelos, pavimentos e números são os mesmos.
 - Guias Seco e Molhado no lugar da caixa "Superfície molhada".
+- No celular, a posição da sapata e "Soltar o pêndulo" ficam logo abaixo do 3D.
 - Ajustes da borracha e do perfil recolhidos em "Avançado", com os mesmos valores iniciais.
 - Tutorial próprio, só com o que o app tem, e nota de alterações no rodapé ("Versão 0.1 · O que mudou").
 - Continuam só no simulador completo: curva IFI, incerteza (Monte Carlo), gêmeo sintético e as abas Superfície, Água,

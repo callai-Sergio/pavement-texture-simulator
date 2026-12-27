@@ -121,7 +121,7 @@ def test_todos_os_textos_existem_nos_tres_idiomas():
     corpo += "\n".join("{" + f.read_text(encoding="utf-8") + "\nNOTAS[APP.id] = [APP.notas || [], APP.tutorial || []]; }"
                        for f in sorted((src / "apps").glob("*.js")))
     corpo += "\nconsole.log(JSON.stringify({textos: TEXTOS, notas: NOTAS}));"
-    r = subprocess.run([node, "-e", "const location = {search: ''};\n" + corpo], capture_output=True, text=True, timeout=30)
+    r = subprocess.run([node, "-"], input="const location = {search: ''};\n" + corpo, capture_output=True, text=True, timeout=30)
     assert r.returncode == 0, r.stderr
     textos, notas = json.loads(r.stdout).values()
     for chave, v in textos.items():
@@ -145,7 +145,7 @@ def test_todos_os_textos_existem_nos_tres_idiomas():
 
 SONDA_CELULAR = """<script>
 setTimeout(() => {
-  const r = {largura: innerWidth, rolagem: document.documentElement.scrollWidth, toque: null,
+  const r = {largura: innerWidth, rolagem: document.documentElement.scrollWidth, toque: null, comandos: el("comandos") && el("comandos").previousElementSibling.id,
              vistas: [...document.querySelectorAll("#tela3d, #caixa-b:not([hidden]) #tela3d-b")].map((c) => c.clientHeight + "x" + c.clientWidth)};
   try {
     const lig = new URLSearchParams(location.search).get("ligar_comparacao");     // liga a comparação depois de abrir
@@ -195,6 +195,7 @@ def conferir_celular(pagina, query):
     assert res["largura"] == 390 and res["rolagem"] <= 390, res
     assert res["toque"] == {"aproximou": True, "girou": True}, res
     assert len(set(res["vistas"])) == 1, res          # na comparação as duas vistas 3D têm o mesmo tamanho (mesmo zoom aparente)
+    return res
 
 
 def test_agua_tempo_de_chuva_ate_a_lamina(pagina):
@@ -479,7 +480,7 @@ def test_app_do_pendulo_tem_nota_de_alteracoes(pagina, pagina_do_app, lang, titu
 
 @pytest.mark.parametrize("query", ["sup=12", "sup=8&comparar=12&agua_p=1"])
 def test_app_do_pendulo_no_celular(pagina_do_app, query):
-    conferir_celular(pagina_do_app("pendulo"), query)
+    assert conferir_celular(pagina_do_app("pendulo"), query)["comandos"] == "vista3d"      # botão logo abaixo do 3D
 
 
 def test_janela_de_escala_refaz_o_pendulo(pagina):

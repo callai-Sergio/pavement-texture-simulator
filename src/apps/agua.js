@@ -175,7 +175,7 @@ const APP = {
         "Pneu, lâmina d'água e velocidade são escolhidos uma vez e valem para as duas guias do pneu. No simulador completo são valores separados.",
         "A lâmina calculada pela chuva vale também para o contato sob o pneu. A lâmina inicial é de 2,5 mm, dentro da faixa dos ensaios.",
         "Correção, também no simulador completo: o tempo do outflow meter usa sempre a borracha parada. Antes, a pista molhada da aba Borracha mudava esse tempo sem avisar.",
-        "Tutorial próprio, só com o que o app tem.",
+        "Tutorial próprio, só com o que o app tem, e links para os outros apps ao lado das guias.",
         "Continuam só no simulador completo: borracha seca em detalhe, pneu de caminhão, incerteza (Monte Carlo), gêmeo sintético e as abas Superfície, Filtros, Pêndulo, Atrito e Séries.",
       ],
       en: [
@@ -184,7 +184,7 @@ const APP = {
         "Tyre, water film and speed are set once and apply to both tyre tabs. In the full simulator they are separate values.",
         "The film computed from rainfall also applies to the contact under the tyre. The initial film is 2.5 mm, within the range of the tests.",
         "Fix, also in the full simulator: the outflow meter time always uses the rubber at rest. Before, the wet road of the Rubber tab changed that time without notice.",
-        "Its own tutorial, covering only what the app has.",
+        "Its own tutorial, covering only what the app has, and links to the other apps next to the tabs.",
         "Still only in the full simulator: dry rubber in detail, truck tyre, uncertainty (Monte Carlo), synthetic twin and the Surface, Filters, Pendulum, Friction and Series tabs.",
       ],
       de: [
@@ -193,7 +193,7 @@ const APP = {
         "Reifen, Wasserfilm und Geschwindigkeit werden einmal gewählt und gelten für beide Reifen-Reiter. Im vollständigen Simulator sind es getrennte Werte.",
         "Der aus dem Regen berechnete Film gilt auch für den Kontakt unter dem Reifen. Der Anfangswert ist 2,5 mm, innerhalb des Versuchsbereichs.",
         "Korrektur, auch im vollständigen Simulator: Die Zeit des Ausflussmessers gilt immer für den ruhenden Gummi. Vorher änderte die nasse Fahrbahn des Reiters Gummi diese Zeit ohne Hinweis.",
-        "Eigene Anleitung, nur zu dem, was die App enthält.",
+        "Eigene Anleitung, nur zu dem, was die App enthält, und Links zu den anderen Apps neben den Reitern.",
         "Weiterhin nur im vollständigen Simulator: trockener Gummi im Detail, Lkw-Reifen, Unsicherheit (Monte Carlo), synthetischer Zwilling und die Reiter Oberfläche, Filter, Pendel, Reibung und Serien.",
       ],
     },

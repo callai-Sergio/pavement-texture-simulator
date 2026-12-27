@@ -78,9 +78,11 @@ input[type=range] { accent-color: var(--destaque); }
 .idiomas button[aria-pressed=true] { background: var(--ativo); border-color: var(--ativo); color: var(--sobre-ativo); }
 
 .abas {
-  display: flex; gap: 4px; padding: 0 24px; background: var(--cartao);
-  border-bottom: 1px solid var(--borda); overflow-x: auto;
+  flex: 1 1 auto; min-width: 0; display: flex; gap: 4px; padding: 0 24px; overflow-x: auto;
 }
+.barra-abas { display: flex; flex-wrap: wrap; align-items: center; background: var(--cartao); border-bottom: 1px solid var(--borda); }
+.outros { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 6px 24px; font-size: 12.5px; color: var(--suave); }
+.outros a { color: var(--texto); text-underline-offset: 2px; }
 .abas button {
   border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none;
   padding: 12px 14px 9px; white-space: nowrap; color: var(--suave); font-size: 16px;
@@ -219,6 +221,7 @@ footer a { color: inherit; }
   header .campo > span { flex: 0 0 34%; }
   header .campo > select { flex: 1; min-width: 0; }
   .abas { padding: 0 8px; }
+  .outros { padding: 6px 16px 8px; }
   .abas button { padding: 11px 9px 8px; font-size: 15px; }
   .painel { padding: 20px 16px 24px; }
   h2 { font-size: 32px; }
@@ -297,7 +300,14 @@ footer a { color: inherit; }
   <button id="tutorial-abrir" class="botao-tutorial" type="button"><span aria-hidden="true">?</span> <span data-t="tutorial_botao"></span></button>
 </header>
 
-<nav class="abas" id="abas" role="tablist"></nav>
+<div class="barra-abas">
+  <nav class="abas" id="abas" role="tablist"></nav>
+  <nav class="outros" id="outros-apps"><span data-t="outros_apps"></span>
+    <a data-app="pendulo" href="https://callai-sergio.github.io/pavement-texture-simulator/build/pendulo/" data-t="outros_pendulo"></a>
+    <a data-app="agua" href="https://callai-sergio.github.io/pavement-texture-simulator/build/agua/" data-t="outros_agua"></a>
+    <a data-app="completo" href="https://callai-sergio.github.io/pavement-texture-simulator/build/" data-t="outros_completo"></a>
+  </nav>
+</div>
 
 <main>
   <section class="palco">
@@ -1091,6 +1101,10 @@ const TEXTOS = {
     en: "Project {projeto} · core {versao} · {n} surfaces · one measurement point per surface (MPD closest to the median)",
     de: "Projekt {projeto} · Kern {versao} · {n} Oberflächen · ein Messpunkt je Oberfläche (MPD am nächsten am Median)",
   },
+  outros_apps: { pt: "Outros apps:", en: "Other apps:", de: "Andere Apps:" },
+  outros_pendulo: { pt: "Pêndulo SRT", en: "SRT pendulum", de: "SRT-Pendel" },
+  outros_agua: { pt: "Água no pavimento", en: "Water on the pavement", de: "Wasser auf der Fahrbahn" },
+  outros_completo: { pt: "Simulador completo", en: "Full simulator", de: "Vollständiger Simulator" },
   agua_modo: { pt: "Modo", en: "Mode", de: "Modus" },
   agua_modo_nivel: { pt: "Enchimento por nível", en: "Filling by level", de: "Füllen nach Pegel" },
   agua_modo_retida: { pt: "Água retida após escoar", en: "Water retained after run-off", de: "Restwasser nach Abfluss" },
@@ -1542,7 +1556,6 @@ Object.assign(TEXTOS, {
   notas_botao: { pt: "Versão {v} · O que mudou", en: "Version {v} · What changed", de: "Version {v} · Was sich geändert hat" },
   notas_titulo: { pt: "O que mudou", en: "What changed", de: "Was sich geändert hat" },
   notas_versao: { pt: "Versão {v} · {data}", en: "Version {v} · {data}", de: "Version {v} · {data}" },
-  notas_completo: { pt: "Abrir o simulador completo", en: "Open the full simulator", de: "Vollständigen Simulator öffnen" },
   tutorial_fechar: { pt: "Fechar", en: "Close", de: "Schließen" },
   tutorial_indice: { pt: "Ir para", en: "Go to", de: "Springen zu" },
   tutorial_iaaft: {
@@ -6794,8 +6807,6 @@ function fecharTutorial() {
 // A página completa não tem notas próprias (as dela estão no CHANGELOG.md) e fica sem o botão.
 "use strict";
 
-const SIMULADOR_COMPLETO = "https://callai-sergio.github.io/pavement-texture-simulator/build/";
-
 function criarNotas() {
   const criar = (tag, props) => Object.assign(document.createElement(tag), props);
   const janela = criar("dialog", { id: "notas", className: "tutorial" }), caixa = criar("div", { className: "tutorial-caixa" });
@@ -6820,9 +6831,6 @@ function criarNotas() {
       for (const texto of nota[idiomaAtual] || nota.pt) lista.append(criar("li", { textContent: texto }));
       corpo.append(criar("h3", { textContent: t("notas_versao", { v: nota.versao, data }) }), lista);
     }
-    const p = criar("p", { className: "sub" });
-    p.append(criar("a", { href: SIMULADOR_COMPLETO, target: "_blank", rel: "noopener", textContent: t("notas_completo") }));
-    corpo.append(p);
   };
 }
 const textosDasNotas = APP.notas ? criarNotas() : () => {};
@@ -6898,6 +6906,10 @@ function atualizarTextos() {
   for (const x of document.querySelectorAll(".legenda")) x.hidden = true;
   const legenda = abaAtual().legenda;
   if (legenda && visoes.A) el(legenda).hidden = false;
+  for (const a of document.querySelectorAll("#outros-apps a")) {      // os outros apps abrem no mesmo idioma e pavimento
+    a.hidden = a.dataset.app === APP.id;
+    a.search = "?lang=" + idiomaAtual + "&sup=" + A.indice;
+  }
   for (const b of el("idiomas").children) b.setAttribute("aria-pressed", String(b.dataset.idioma === idiomaAtual));
   abaAtual().textos();
   if (APP.textos) APP.textos();

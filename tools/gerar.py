@@ -3,7 +3,7 @@
 gerar.py – Monta o HTML autônomo do simulador (abre com duplo clique, sem servidor e sem internet) a partir
 do pacote de superfícies. Nada é carregado de fora: CSS, JavaScript e dados vão embutidos na página.
 
-    python tools/gerar.py [dados/superficies_publicas.json] [--app completo|pendulo|agua] [-o build/index.html]
+    python tools/gerar.py [dados/superficies_publicas.json] [--app completo|pendulo|agua | --todos] [-o build/index.html]
 
 Cada app é uma lista de abas (APPS); os scripts e os trechos de HTML que entram na página saem dela.
 
@@ -116,20 +116,24 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("pacote", type=Path, nargs="?", default=RAIZ / "dados" / "superficies_publicas.json")
     ap.add_argument("--app", choices=list(APPS), default="completo", help="qual página montar (padrão: completo)")
+    ap.add_argument("--todos", action="store_true", help="monta as páginas de todos os apps em build/")
     ap.add_argument("-o", "--saida", type=Path, help="padrão: build/index.html (completo) ou build/<app>/index.html")
     ap.add_argument("--permitir-nomes-reais", action="store_true",
                     help="aceita pacote não anonimizado (só para uso pessoal; não publicar)")
     args = ap.parse_args(argv)
-    saida = args.saida or RAIZ / "build" / ("" if args.app == "completo" else args.app) / "index.html"
+    if args.todos and args.saida:
+        ap.error("--todos monta sempre em build/: não use com -o")
 
     dados = json.loads(args.pacote.read_text(encoding="utf-8"))
     if dados.get("formato") != "texturelab-superficies" or dados.get("versao_formato") != 1:
         raise SystemExit("Pacote não é texturelab-superficies versão 1.")
     if not dados.get("anonimizado") and not args.permitir_nomes_reais:
         raise SystemExit("Pacote não anonimizado: rode tools/anonimizar.py (ou use --permitir-nomes-reais).")
-    saida.parent.mkdir(parents=True, exist_ok=True)
-    saida.write_text(montar_html(dados, args.app), encoding="utf-8")
-    print(f"{saida}  ({saida.stat().st_size / 1e6:.1f} MB, {len(dados['superficies'])} superfícies)")
+    for app in APPS if args.todos else [args.app]:
+        saida = args.saida or RAIZ / "build" / ("" if app == "completo" else app) / "index.html"
+        saida.parent.mkdir(parents=True, exist_ok=True)
+        saida.write_text(montar_html(dados, app), encoding="utf-8")
+        print(f"{saida}  ({saida.stat().st_size / 1e6:.1f} MB, {len(dados['superficies'])} superfícies)")
     return 0
 
 

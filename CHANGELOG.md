@@ -7,9 +7,13 @@ O número da versão é o `versionName` do app; o `versionCode` sobe a cada APK 
 Nenhum modelo está validado contra medição de campo (nível C do white paper). Os dois modelos de atrito comparados
 com o SRT medido (pêndulo e Persson) **não** o preveem.
 
-## Próxima versão (branch `feat/sapata-zener-fracionario`)
+## 1.7 — 27/12/2026 (versionCode 8)
 
-**App Água no pavimento, versão 0.1** (27/12/2026; página própria, `tools/gerar.py --app agua`, ainda não publicada)
+**Três apps publicados:** Pêndulo SRT (`build/pendulo/`), Água no pavimento (`build/agua/`) e o simulador completo, no
+mesmo endereço de antes (`build/`). Cada um tem links para os outros ao lado das guias, no mesmo idioma e pavimento.
+`python tools/gerar.py --todos` monta as três páginas; `android/build_apk.sh <app>` monta o APK de cada uma.
+
+**App Água no pavimento, versão 0.1** (27/12/2026)
 - Primeira versão do app só da água, separado do simulador completo. Modelos e pavimentos são os mesmos.
 - Três guias (Chuva e poças, Sob o pneu, Aquaplanagem) no lugar da lista "Modo" e da caixa de pista molhada.
 - Pneu, lâmina d'água e velocidade são escolhidos uma vez e valem para as duas guias do pneu. No simulador completo
@@ -26,7 +30,7 @@ com o SRT medido (pêndulo e Persson) **não** o preveem.
 - Água sob a borracha: mudar a espessura da camada de borracha (aba Borracha) refaz o escoamento.
 - Nomes compridos de controles quebram em duas linhas, em vez de criar rolagem lateral no painel.
 
-**App Pêndulo SRT, versão 0.1** (26/12/2026; página própria, `tools/gerar.py --app pendulo`, ainda não publicada)
+**App Pêndulo SRT, versão 0.1** (27/12/2026)
 - Primeira versão do app só do pêndulo, separado do simulador completo. Modelos, pavimentos e números são os mesmos.
 - Guias Seco e Molhado no lugar da caixa "Superfície molhada".
 - No celular, a posição da sapata e "Soltar o pêndulo" ficam logo abaixo do 3D.

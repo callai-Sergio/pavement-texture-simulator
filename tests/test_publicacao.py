@@ -79,9 +79,10 @@ def test_nenhum_texto_livre_no_pacote(pacote):
         assert not DATA.search(texto), (caminho, texto)
 
 
-def test_pagina_sem_caminhos_nem_datas(pacote, tmp_path):
+@pytest.mark.parametrize("app", list(gerar.APPS))
+def test_pagina_sem_caminhos_nem_datas(pacote, tmp_path, app):
     saida = tmp_path / "index.html"
-    assert gerar.main([str(PACOTE), "-o", str(saida)]) == 0
+    assert gerar.main([str(PACOTE), "--app", app, "-o", str(saida)]) == 0
     html = saida.read_text(encoding="utf-8")
     sem_dados = re.sub(r'<script type="application/json" id="dados">.*?</script>', "", html, flags=re.S)
     for padrao in [r"/home/", r"/data/", r"[A-Za-z]:\\\\", r"\.laz\b", r"_PRIVADA", r"chave_anonimizacao"]:
@@ -129,13 +130,25 @@ def test_nenhum_nome_real_em_lugar_nenhum(pacote, tmp_path):
             assert not re.search(rf"(?<![A-Za-z0-9]){re.escape(p)}(?![A-Za-z0-9])", texto_sem_b64), (f.name, p)
 
 
-def test_pagina_versionada_esta_em_dia_com_o_codigo(tmp_path):
-    """build/index.html vai para o Git: tem de ser exatamente a página que o código atual gera a partir do pacote
-    público (senão alguém altera src/ e esquece de remontar). Para corrigir: python tools/gerar.py."""
-    versionada = RAIZ / "build" / "index.html"
-    r = subprocess.run(["git", "ls-files", "--error-unmatch", "build/index.html"], cwd=RAIZ, capture_output=True, text=True)
-    if r.returncode != 0 or not PACOTE.exists():
-        pytest.skip("página ainda não versionada")
+@pytest.mark.parametrize("app", list(gerar.APPS))
+def test_pagina_versionada_esta_em_dia_com_o_codigo(tmp_path, app):
+    """As páginas de build/ vão para o Git: têm de ser exatamente as que o código atual gera a partir do pacote público
+    (senão alguém altera src/ e esquece de remontar). Para corrigir: python tools/gerar.py --todos."""
+    nome = "build/index.html" if app == "completo" else f"build/{app}/index.html"
+    r = subprocess.run(["git", "ls-files", "--error-unmatch", nome], cwd=RAIZ, capture_output=True, text=True)
+    assert r.returncode == 0, f"{nome} fora do Git"
     saida = tmp_path / "index.html"
-    assert gerar.main([str(PACOTE), "-o", str(saida)]) == 0
-    assert saida.read_bytes() == versionada.read_bytes(), "build/index.html desatualizada: rode tools/gerar.py e faça commit"
+    assert gerar.main([str(PACOTE), "--app", app, "-o", str(saida)]) == 0
+    assert saida.read_bytes() == (RAIZ / nome).read_bytes(), f"{nome} desatualizada: rode tools/gerar.py --todos e faça commit"
+
+
+def test_apps_android_com_a_versao_da_nota_de_alteracoes():
+    """android/apps/<app>/app.conf: mesma versão da nota mais nova do app; identificador próprio."""
+    ids = set()
+    for app in (a for a in gerar.APPS if a != "completo"):
+        conf = dict(l.split("=", 1) for l in (RAIZ / "android" / "apps" / app / "app.conf").read_text().splitlines() if "=" in l and l[0] != "#")
+        notas = (RAIZ / "src" / "apps" / f"{app}.js").read_text(encoding="utf-8").split("notas: [", 1)[1]
+        assert conf["VERSAO"] == re.search(r'versao: "([\d.]+)"', notas).group(1), app
+        assert conf["CODIGO"].isdigit()
+        ids.add(conf["ID"])
+    assert len(ids) == len(gerar.APPS) - 1 and "com.sergiocallai.texturesimulator" not in ids
